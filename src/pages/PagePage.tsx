@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { FileText, Info, Settings, Globe, MapPin, Tag, Users, Flag } from 'lucide-react';
+import { getSocket } from '../utils/socket';
 import { TopicBadges } from '../components/CommunityUi';
 import { ReportButton } from '../components/SystemReport';
 import { api, ApiError } from '../utils/api';
@@ -34,7 +35,7 @@ const PostsTab: React.FC<{ page: Page }> = ({ page }) => {
     load();
   }, [load]);
 
-  const mine = posts.filter((p) => p.pageId === page.id).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  const mine = posts.filter((p) => p.pageId === page.id).sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned) || new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()); // bài ghim đứng đầu
 
   return (
     <div>
@@ -98,6 +99,14 @@ export const PagePage: React.FC = () => {
     setTab('posts');
     load();
   }, [load]);
+
+  // Realtime: có người theo dõi / đánh giá / quản trị viên khác sửa trang → tải lại số liệu ngay
+  useEffect(() => {
+    const socket = getSocket();
+    const onChanged = ({ pageId }: { pageId: string }) => pageId === id && void load();
+    socket.on('page:changed', onChanged);
+    return () => void socket.off('page:changed', onChanged);
+  }, [id, load]);
 
   const { act, busy } = useManageAction(load);
 

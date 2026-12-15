@@ -54,6 +54,8 @@ const postSchema = new Schema(
       type: new Schema({ options: [new Schema({ text: { type: String, required: true }, votes: [{ type: Schema.Types.ObjectId, ref: 'User' }] }, { _id: false })], multiple: { type: Boolean, default: false }, endsAt: Date }, { _id: false }),
       default: undefined,
     },
+    // Bài thông báo của quản trị viên nhóm (nổi bật, luôn đứng đầu danh sách bài của nhóm)
+    announcement: { type: Boolean, default: false },
   },
   { timestamps: true }
 );

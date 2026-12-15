@@ -5,7 +5,7 @@ vi.mock('../../src/utils/api', async () => (await import('./fakeServer')).apiMod
 vi.mock('../../src/utils/socket', async () => (await import('./fakeServer')).socketModule);
 
 import { installBrowserStubs, renderApp, feedLoaded, post, screen, waitFor, within, act, triggerIntersection } from './harness';
-import { db, calls, serverEmit } from './fakeServer';
+import { db, calls, serverEmit, makeUser } from './fakeServer';
 import { flushSignals, resetSignals, recordVisibility, queueSignal } from '../../src/utils/postSignals';
 import { pollTimeLeft, pollEnded } from '../../src/utils/community';
 import { cleanPoll, emptyPoll } from '../../src/utils/poll';
@@ -206,6 +206,77 @@ describe('Bình chọn thăm dò', () => {
   });
 });
 
+describe('Ghim bài và thông báo của nhóm / trang', () => {
+  const groupPosts = () => {
+    const author = db.users.find((u) => u.id === 'f1')!;
+    const base = { author, privacy: 'only_me' as const, reactions: [], commentsCount: 0, sharesCount: 0, isSaved: false, groupId: 'g1', groupName: 'Nhóm Công Khai', groupStatus: 'approved' as const };
+    return [
+      { ...base, id: 'gp-old', content: 'Bài cũ được ghim', createdAt: new Date(Date.now() - 9e6).toISOString(), pinned: true },
+      { ...base, id: 'gp-new', content: 'Bài mới nhất', createdAt: new Date().toISOString(), pinned: false },
+      { ...base, id: 'gp-notice', content: 'Thông báo của nhóm', createdAt: new Date(Date.now() - 5e6).toISOString(), pinned: false, announcement: true },
+    ] as Post[];
+  };
+
+  it('nhóm: thông báo đứng đầu, rồi bài ghim, rồi bài mới; có nhãn 📢 và 📌', async () => {
+    renderApp('/groups/g1', { seed: withPosts(...groupPosts()) });
+    await screen.findByText('Thông báo của nhóm');
+    const order = [...document.querySelectorAll('article')].map((a) => a.id);
+    expect(order.slice(0, 3)).toEqual(['post-gp-notice', 'post-gp-old', 'post-gp-new']);
+    expect(within(document.getElementById('post-gp-notice')!).getByText(/📢 Thông báo/)).toBeTruthy();
+    expect(within(document.getElementById('post-gp-old')!).getByText(/📌 Đã ghim/)).toBeTruthy();
+  });
+
+  it('quản trị viên nhóm ghim / bỏ ghim qua menu; thành viên thường không thấy mục ghim', async () => {
+    const { user } = renderApp('/groups/g1', { seed: withPosts(...groupPosts()) });
+    const card = () => within(document.getElementById('post-gp-new')!);
+    await screen.findByText('Bài mới nhất');
+    await user.click(card().getByRole('button', { name: 'Tuỳ chọn bài viết' }));
+    await user.click(card().getByRole('button', { name: 'Ghim vào đầu nhóm' }));
+    expect(await screen.findByText('Đã ghim bài viết.')).toBeTruthy();
+    await waitFor(() => expect(within(document.getElementById('post-gp-new')!).getByText(/📌 Đã ghim/)).toBeTruthy());
+    expect(calls.some((c) => c.method === 'POST' && c.path === '/groups/g1/posts/gp-new/pin')).toBe(true);
+    await user.click(card().getByRole('button', { name: 'Tuỳ chọn bài viết' }));
+    await user.click(card().getByRole('button', { name: 'Bỏ ghim bài viết' }));
+    expect(await screen.findByText('Đã bỏ ghim bài viết.')).toBeTruthy();
+  });
+
+  it('thành viên thường (g3) không có mục ghim', async () => {
+    const seed = () => void db.posts.unshift({ ...groupPosts()[1], id: 'gp3', groupId: 'g3', groupName: 'Nhóm Của Bạn Một', content: 'Bài nhóm 3' } as Post);
+    const { user } = renderApp('/groups/g3', { seed });
+    const card = await screen.findByText('Bài nhóm 3');
+    await user.click(within(card.closest('article') as HTMLElement).getByRole('button', { name: 'Tuỳ chọn bài viết' }));
+    expect(screen.queryByRole('button', { name: /Ghim vào đầu nhóm/ })).toBeNull();
+  });
+
+  it('quản trị viên nhóm thấy ô "đăng dưới dạng thông báo"; gửi announcement = true', async () => {
+    const { user } = renderApp('/groups/g1');
+    await user.click(await screen.findByText(/Viết gì đó cho nhóm/));
+    const dialog = await screen.findByRole('dialog');
+    await user.type(within(dialog).getByRole('textbox'), 'Họp nhóm tối nay');
+    await user.click(within(dialog).getByLabelText(/Đăng dưới dạng thông báo của nhóm/));
+    await user.click(within(dialog).getByRole('button', { name: 'Đăng vào nhóm' }));
+    await waitFor(() => expect(calls.find((c) => c.path === '/groups/g1/posts')?.body).toMatchObject({ announcement: true }));
+  });
+
+  it('thành viên thường không thấy ô thông báo khi đăng vào nhóm', async () => {
+    const { user } = renderApp('/groups/g3');
+    await user.click(await screen.findByText(/Viết gì đó cho nhóm/));
+    expect(within(await screen.findByRole('dialog')).queryByLabelText(/Đăng dưới dạng thông báo/)).toBeNull();
+  });
+
+  it('trang: bài ghim lên đầu; quản trị viên ghim qua menu', async () => {
+    const author = db.me;
+    const base = { author, privacy: 'public' as const, reactions: [], commentsCount: 0, sharesCount: 0, isSaved: false, pageId: 'pg2', pageName: 'Tiệm Của Tôi' };
+    const posts = [{ ...base, id: 'pp-new', content: 'Bài trang mới', createdAt: new Date().toISOString(), pinned: false }, { ...base, id: 'pp-old', content: 'Bài trang cũ ghim', createdAt: new Date(Date.now() - 9e6).toISOString(), pinned: true }] as Post[];
+    const { user } = renderApp('/pages/pg2', { seed: withPosts(...posts) });
+    await screen.findByText('Bài trang mới');
+    expect([...document.querySelectorAll('article')].map((a) => a.id).slice(0, 2)).toEqual(['post-pp-old', 'post-pp-new']);
+    await user.click(within(document.getElementById('post-pp-new')!).getByRole('button', { name: 'Tuỳ chọn bài viết' }));
+    await user.click(within(document.getElementById('post-pp-new')!).getByRole('button', { name: 'Ghim vào đầu trang' }));
+    await waitFor(() => expect(calls.some((c) => c.path === '/pages/pg2/posts/pp-new/pin')).toBe(true));
+  });
+});
+
 describe('Chủ đề và gợi ý nhóm', () => {
   it('trang Nhóm: tab Khám phá hiện mục "Gợi ý cho bạn" kèm lý do; tab khác thì không', async () => {
     const { user } = renderApp('/groups');
@@ -259,6 +330,31 @@ describe('Chủ đề và gợi ý nhóm', () => {
   });
 });
 
+describe('Realtime của nhóm', () => {
+  it('group:updated của nhóm đang xem → tải lại thông tin; của nhóm khác thì bỏ qua', async () => {
+    renderApp('/groups/g1');
+    await screen.findByRole('heading', { name: 'Nhóm Công Khai' });
+    const before = calls.filter((c) => c.method === 'GET' && c.path === '/groups/g1').length;
+    act(() => serverEmit('group:updated', { groupId: 'g2' }));
+    expect(calls.filter((c) => c.method === 'GET' && c.path === '/groups/g1').length).toBe(before);
+    db.groups[0].name = 'Tên mới của nhóm';
+    act(() => serverEmit('group:updated', { groupId: 'g1' }));
+    expect(await screen.findByRole('heading', { name: 'Tên mới của nhóm' })).toBeTruthy();
+  });
+
+  it('thông báo về nhóm này (vd được duyệt vào nhóm) → trang nhóm tự cập nhật; thông báo nhóm khác thì không', async () => {
+    renderApp('/groups/g2');
+    await screen.findByRole('heading', { name: 'Nhóm Riêng Tư' });
+    expect(screen.getByRole('button', { name: 'Xin tham gia' })).toBeTruthy();
+    db.members.g2.push({ user: db.me, role: 'member', status: 'active', joinedAt: new Date().toISOString() });
+    const note = (targetId: string) => ({ id: `n-${targetId}`, userId: 'u1', actor: makeUser('f1', 'Bạn Một'), type: 'system', content: 'đã chấp nhận yêu cầu', targetId, targetType: 'group', isRead: false, createdAt: new Date().toISOString() });
+    act(() => serverEmit('notification:new', note('g1')));
+    expect(screen.queryByRole('button', { name: 'Rời nhóm' })).toBeNull();
+    act(() => serverEmit('notification:new', note('g2')));
+    expect(await screen.findByRole('button', { name: 'Rời nhóm' })).toBeTruthy();
+  });
+});
+
 describe('Trang (fanpage): gợi ý, chủ đề, liên hệ, CTA', () => {
   it('tab Khám phá có "Gợi ý cho bạn" kèm lý do; lọc chủ đề gọi ?topic=', async () => {
     const { user } = renderApp('/pages');
@@ -291,6 +387,14 @@ describe('Trang (fanpage): gợi ý, chủ đề, liên hệ, CTA', () => {
     await waitFor(() => expect(calls.find((c) => c.method === 'POST' && c.path === '/pages')?.body).toMatchObject({ topics: ['sach'] }));
   });
 
+  it('page:changed của trang đang xem → tải lại số liệu (số người theo dõi); của trang khác thì bỏ qua', async () => {
+    renderApp('/pages/pg1');
+    await screen.findByText(/5 người theo dõi/);
+    act(() => serverEmit('page:changed', { pageId: 'pg9' }));
+    db.pages[0].followersCount = 7;
+    act(() => serverEmit('page:changed', { pageId: 'pg1' }));
+    expect(await screen.findByText(/7 người theo dõi/)).toBeTruthy();
+  });
 });
 
 describe('Xu hướng ở bảng tin', () => {

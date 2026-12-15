@@ -44,6 +44,7 @@ export interface Post {
   exploration?: boolean; // chỉ có ở bảng tin "Dành cho bạn": bài khám phá (chủ đề ngoài sở thích)
   why?: string[]; // chỉ có ở bảng tin "Dành cho bạn": các lý do bài được gợi ý ("Vì sao tôi thấy bài này?")
   poll?: Poll; // bài có thăm dò ý kiến
+  announcement?: boolean; // bài thông báo của quản trị viên nhóm (luôn đứng đầu)
   privacy: Privacy;
   feeling?: string;
   location?: string;

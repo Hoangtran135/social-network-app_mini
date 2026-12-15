@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { Lock, Users, FileText, Info, ShieldCheck, Clock, Flag } from 'lucide-react';
 import { ReportButton } from '../components/SystemReport';
+import { getSocket } from '../utils/socket';
 import { TopicBadges } from '../components/CommunityUi';
 import { api, ApiError } from '../utils/api';
 import { Group } from '../types';
@@ -47,7 +48,9 @@ const PostsTab: React.FC<{ group: Group }> = ({ group }) => {
     return <EmptyState icon={Lock} title="Đây là nhóm riêng tư" description="Hãy tham gia nhóm để xem bài viết và trò chuyện cùng các thành viên." />;
 
   const inGroup = posts.filter((p) => p.groupId === group.id);
-  const byNewest = (a: { createdAt: string }, b: { createdAt: string }) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+  // Bài thông báo đứng đầu, rồi bài ghim, rồi mới nhất
+  const rank = (p: { announcement?: boolean; pinned?: boolean }) => Number(!!p.announcement) * 2 + Number(!!p.pinned);
+  const byNewest = (a: { createdAt: string; announcement?: boolean; pinned?: boolean }, b: { createdAt: string; announcement?: boolean; pinned?: boolean }) => rank(b) - rank(a) || new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
   const mine = inGroup.filter((p) => p.groupStatus === 'pending' && p.author.id === currentUser?.id).sort(byNewest);
   const approved = inGroup.filter((p) => p.groupStatus !== 'pending').sort(byNewest);
 
@@ -63,7 +66,7 @@ const PostsTab: React.FC<{ group: Group }> = ({ group }) => {
           )}
         </>
       )}
-      {composing && <PostFormModal groupId={group.id} groupName={group.name} onClose={() => setComposing(false)} />}
+      {composing && <PostFormModal groupId={group.id} groupName={group.name} canAnnounce={group.myRole === 'owner' || group.myRole === 'admin'} onClose={() => setComposing(false)} />}
 
       {mine.length > 0 && (
         <div className="mb-5">
@@ -145,6 +148,19 @@ export const GroupPage: React.FC = () => {
   }, [load, initialTab]);
 
   const { act, busy } = useManageAction(load);
+
+  // Realtime: quản trị viên sửa nhóm, hoặc có thông báo về nhóm này (được duyệt, bị đuổi, có yêu cầu mới...) → tải lại ngay, không cần tải lại trang
+  useEffect(() => {
+    const socket = getSocket();
+    const onUpdated = ({ groupId }: { groupId: string }) => groupId === id && void load();
+    const onNotification = (n: { targetType?: string; targetId?: string }) => n.targetType === 'group' && n.targetId === id && void load();
+    socket.on('group:updated', onUpdated);
+    socket.on('notification:new', onNotification);
+    return () => {
+      socket.off('group:updated', onUpdated);
+      socket.off('notification:new', onNotification);
+    };
+  }, [id, load]);
 
   // Từ thông báo: tab Quản trị hiện ra thì cuộn tới đúng mục và viền sáng 2 giây
   useEffect(() => {

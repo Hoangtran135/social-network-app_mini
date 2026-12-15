@@ -57,6 +57,7 @@ export function postToJson(p: Doc, viewerId?: string) {
     video: p.video || undefined,
     topics: p.topics || [],
     poll: p.poll?.options?.length ? pollToJson(p.poll, viewerId) : undefined,
+    announcement: p.announcement || undefined,
     privacy: p.privacy,
     feeling: p.feeling,
     location: p.location,

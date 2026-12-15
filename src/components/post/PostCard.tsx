@@ -63,7 +63,7 @@ const MenuItem: React.FC<{ icon: LucideIcon; label: string; onClick: () => void;
 /** focusCommentId: mở sẵn khung bình luận và cuộn tới bình luận này (từ thông báo). */
 export const PostCard: React.FC<{ post: Post; groupRole?: GroupRole | null; pageAdmin?: boolean; focusCommentId?: string }> = ({ post, groupRole = null, pageAdmin = false, focusCommentId }) => {
   const { currentUser } = useAuth();
-  const { toggleReaction, toggleSavePost, togglePinPost, sharePost, sharePostToChat, getOrCreateConversation, deletePost, hidePost, toggleComments, showToast, friends, deleteGroupPost, reportGroupPost, deletePagePost } = useSocial();
+  const { toggleReaction, toggleSavePost, togglePinPost, sharePost, sharePostToChat, getOrCreateConversation, deletePost, hidePost, toggleComments, showToast, friends, deleteGroupPost, reportGroupPost, deletePagePost, togglePinCommunityPost } = useSocial();
   const { openChat } = useChatWindows();
   const confirm = useConfirm();
 
@@ -155,6 +155,7 @@ export const PostCard: React.FC<{ post: Post; groupRole?: GroupRole | null; page
               {post.feeling && <span className="text-xs text-slate-500"> {feelingText(post.feeling)}</span>}
             </div>
             <div className="flex items-center flex-wrap gap-x-1.5 text-xs text-slate-400 mt-0.5">
+              {post.announcement && <span className="text-amber-600 font-semibold">📢 Thông báo ·</span>}
               {post.pinned && <span className="text-blue-600 font-semibold">📌 Đã ghim ·</span>}
               <span>{timeAgo(post.createdAt)}</span>
               {post.updatedAt && (
@@ -191,6 +192,9 @@ export const PostCard: React.FC<{ post: Post; groupRole?: GroupRole | null; page
               />
               {isGroupPost && !isOwner && !!groupRole && post.groupStatus !== 'pending' && <MenuItem icon={Flag} label="Báo cáo bài viết" onClick={run(() => setReportOpen(true))} />}
               {!isOwner && <MenuItem icon={Flag} label="Báo cáo vi phạm" onClick={run(() => setSystemReportOpen(true))} />}
+              {((canModerate && post.groupStatus !== 'pending') || (pageAdmin && !!post.pageId)) && (
+                <MenuItem icon={Pin} label={post.pinned ? 'Bỏ ghim bài viết' : isGroupPost ? 'Ghim vào đầu nhóm' : 'Ghim vào đầu trang'} onClick={run(() => togglePinCommunityPost(post))} />
+              )}
               {pageAdmin && !isOwner && !!post.pageId && (
                 <MenuItem
                   icon={Trash2}

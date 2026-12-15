@@ -30,7 +30,7 @@ export function registerGroupPosts(router: Router) {
       filter.hiddenBy = { $ne: me };
     }
     const { limit, skip } = pageParams(req.query, 30);
-    const [posts, blockedIds] = await Promise.all([PostModel.find(filter).sort({ createdAt: -1 }).limit(limit).skip(skip).populate(POPULATE), getBlockedIds(me)]);
+    const [posts, blockedIds] = await Promise.all([PostModel.find(filter).sort({ announcement: -1, pinned: -1, createdAt: -1 }).limit(limit).skip(skip).populate(POPULATE), getBlockedIds(me)]);
     res.json({ posts: posts.filter((p: Doc) => !blockedIds.has(getId(p.author))).map((p: Doc) => postToJson(p, me)) });
   });
 
@@ -39,6 +39,7 @@ export function registerGroupPosts(router: Router) {
     const { group, membership } = res.locals;
     const me = req.userId;
     if (!req.body.content && !req.body.images?.length && !req.body.video && !req.body.poll) return res.status(400).json({ error: 'Bài viết không được để trống.' });
+    if (req.body.announcement && !isGroupAdmin(membership)) return res.status(403).json({ error: 'Chỉ quản trị viên nhóm mới đăng được bài thông báo.' });
 
     const needsApproval = group.postApproval && membership.role === 'member';
     const post = await PostModel.create({
@@ -63,6 +64,19 @@ export function registerGroupPosts(router: Router) {
   });
 
   /** Duyệt bài chờ duyệt (quản trị viên): bài hiện cho cả nhóm. */
+  /** Ghim / bỏ ghim một bài đã duyệt của nhóm (quản trị viên, tối đa 3 bài ghim): bài ghim luôn đứng đầu danh sách. */
+  router.post('/:id/posts/:postId/pin', withGroup, requireAdmin, async (req, res) => {
+    const { group } = res.locals;
+    const post = await PostModel.findOne({ _id: req.params.postId, group: group._id, groupStatus: 'approved' });
+    if (!post) return res.status(404).json({ error: 'Không tìm thấy bài viết.' });
+    if (!post.pinned && (await PostModel.countDocuments({ group: group._id, pinned: true })) >= 3) return res.status(400).json({ error: 'Chỉ ghim được tối đa 3 bài trong nhóm.' });
+    post.pinned = !post.pinned;
+    await post.save();
+    await post.populate(POPULATE);
+    res.json({ post: postToJson(post, req.userId) });
+    await emitToGroupMembers(group.id, 'post:update', { post: postToJson(post) }, { exclude: req.userId });
+  });
+
   router.post('/:id/posts/:postId/approve', withGroup, requireAdmin, async (req, res) => {
     const { group } = res.locals;
     const post = await PostModel.findOneAndUpdate({ _id: req.params.postId, group: group._id, groupStatus: 'pending' }, { groupStatus: 'approved' }, { returnDocument: 'after' }).populate(POPULATE);

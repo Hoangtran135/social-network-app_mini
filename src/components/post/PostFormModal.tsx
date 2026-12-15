@@ -20,7 +20,7 @@ import { PollDraft, cleanPoll, emptyPoll } from '../../utils/poll';
 
 const FEELINGS = ['hạnh phúc 😊', 'hào hứng 🌟', 'thư giãn ☕', 'tuyệt vời 🌄', 'đang ăn 🍕', 'đang du lịch ✈️', 'đang code 💻', 'yêu đời ❤️'];
 
-export const PostFormModal: React.FC<{ post?: Post; wallOwner?: User; groupId?: string; groupName?: string; pageId?: string; pageName?: string; onClose: () => void }> = ({ post, wallOwner, groupId, groupName, pageId, pageName, onClose }) => {
+export const PostFormModal: React.FC<{ post?: Post; wallOwner?: User; groupId?: string; groupName?: string; pageId?: string; pageName?: string; canAnnounce?: boolean; onClose: () => void }> = ({ post, wallOwner, groupId, groupName, pageId, pageName, canAnnounce = false, onClose }) => {
   const { createPost, createGroupPost, createPagePost, updatePost, friends } = useSocial();
   const { currentUser } = useAuth();
   const isEdit = !!post;
@@ -35,6 +35,7 @@ export const PostFormModal: React.FC<{ post?: Post; wallOwner?: User; groupId?: 
   const [topics, setTopics] = useState<string[]>(post?.topics || []); // nhãn chủ đề: để trống = hệ thống tự gán theo nội dung
   const [panel, setPanel] = useState<'feelings' | 'tags' | 'location' | 'topics' | null>(null);
   const [poll, setPoll] = useState<PollDraft | null>(null); // thăm dò ý kiến (chỉ khi đăng mới)
+  const [announcement, setAnnouncement] = useState(false); // quản trị viên nhóm: đăng dưới dạng thông báo của nhóm
   const validPoll = cleanPoll(poll);
 
   const mention = useMention(content, setContent, friends, (f) => setTaggedIds((ids) => (ids.includes(f.id) ? ids : [...ids, f.id])));
@@ -54,7 +55,7 @@ export const PostFormModal: React.FC<{ post?: Post; wallOwner?: User; groupId?: 
     // Sửa bài gửi cả chuỗi rỗng để XOÁ vị trí; đăng mới thì bỏ trống = không gửi
     if (isEdit) updatePost(post.id, { content, privacy, feeling: feeling || undefined, images, video: video || undefined, topics, location: location.trim() });
     else if (pageId) createPagePost(pageId, { content, images, video: video || undefined, poll: validPoll });
-    else if (groupId) createGroupPost(groupId, { content, images, video: video || undefined, feeling: feeling || undefined, location: location.trim() || undefined, poll: validPoll });
+    else if (groupId) createGroupPost(groupId, { content, images, video: video || undefined, feeling: feeling || undefined, location: location.trim() || undefined, poll: validPoll, announcement: announcement || undefined });
     else createPost({ ...data, location: location.trim() || undefined, wallOwner, taggedUserIds: taggedIds });
     onClose();
   };
@@ -163,6 +164,11 @@ export const PostFormModal: React.FC<{ post?: Post; wallOwner?: User; groupId?: 
           </div>
         )}
         {poll && <PollEditor value={poll} onChange={setPoll} onRemove={() => setPoll(null)} />}
+        {canAnnounce && groupId && !isEdit && (
+          <label className="flex items-center gap-2 text-xs font-semibold text-amber-700 bg-amber-50 rounded-xl px-3 py-2 cursor-pointer">
+            <input type="checkbox" checked={announcement} onChange={(e) => setAnnouncement(e.target.checked)} className="accent-amber-600" /> 📢 Đăng dưới dạng thông báo của nhóm (luôn đứng đầu)
+          </label>
+        )}
         {panel === 'topics' && (
           <div>
             <p className="text-xs text-slate-500 mb-2">Chọn tối đa 3 nhãn. Bỏ trống thì hệ thống tự gán theo nội dung bài.</p>

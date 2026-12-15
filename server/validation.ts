@@ -213,6 +213,7 @@ export const setMemberRoleSchema = z.object({ role: z.enum(['admin', 'member']) 
 export const transferGroupSchema = z.object({ userId: id });
 export const createGroupPostSchema = z.object({
   poll: pollInput.optional(),
+  announcement: z.boolean().optional(),
   content: text(10000).default(''),
   images: z.array(url).max(20).optional(),
   video: url.optional(),

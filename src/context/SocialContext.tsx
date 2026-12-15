@@ -607,7 +607,7 @@ function useSocialState() {
     },
 
     /** Đăng bài vào nhóm. Nhóm bật duyệt bài thì bài ở trạng thái chờ duyệt. */
-    createGroupPost: (groupId: string, data: { content: string; images?: string[]; video?: string; feeling?: string; location?: string; poll?: PollInput }) =>
+    createGroupPost: (groupId: string, data: { content: string; images?: string[]; video?: string; feeling?: string; location?: string; poll?: PollInput; announcement?: boolean }) =>
       attempt(async () => {
         const { post } = await api.post<{ post: Post }>(`/groups/${groupId}/posts`, data);
         setPosts((list) => [post, ...list.filter((p) => p.id !== post.id)]);
@@ -620,6 +620,15 @@ function useSocialState() {
       attempt(async () => {
         replacePost((await api.post<{ post: Post }>(`/posts/${postId}/vote`, { options })).post);
       }, 'Không thể bình chọn.'),
+
+    /** Quản trị viên ghim / bỏ ghim một bài của nhóm hoặc trang (bài ghim luôn đứng đầu). */
+    togglePinCommunityPost: (post: Post) =>
+      attempt(async () => {
+        const path = post.groupId ? `/groups/${post.groupId}/posts/${post.id}/pin` : `/pages/${post.pageId}/posts/${post.id}/pin`;
+        const { post: fresh } = await api.post<{ post: Post }>(path);
+        replacePost(fresh);
+        showToast(fresh.pinned ? 'Đã ghim bài viết.' : 'Đã bỏ ghim bài viết.');
+      }, 'Không thể ghim bài viết.'),
 
     /** Quản trị viên xoá bài của người khác khỏi nhóm. */
     deleteGroupPost: (groupId: string, postId: string) =>

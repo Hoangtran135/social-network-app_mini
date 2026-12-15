@@ -168,6 +168,86 @@ describe('Thăm dò ý kiến', () => {
   });
 });
 
+describe('Ghim bài và bài thông báo của nhóm', () => {
+  const setup = async () => {
+    const owner = await signUp(app);
+    const admin = await signUp(app);
+    const member = await signUp(app);
+    const group = await mkGroup(owner);
+    await addMember(group, owner, admin, 'admin');
+    await addMember(group, owner, member);
+    return { owner, admin, member, group };
+  };
+  const gpost = async (u: TestUser, g: { id: string }, content: string, extra: Record<string, unknown> = {}) => (await api(u).post(`/api/groups/${g.id}/posts`).send({ content, ...extra })).body.post as { id: string };
+  const list = async (u: TestUser, g: { id: string }) => ((await api(u).get(`/api/groups/${g.id}/posts`)).body.posts as { id: string; pinned: boolean; announcement?: boolean }[]);
+
+  it('quản trị viên ghim → bài lên đầu dù cũ; bỏ ghim → về đúng chỗ; thành viên thường không ghim được; tối đa 3 bài', async () => {
+    const { owner, admin, member, group } = await setup();
+    const old = await gpost(member, group, 'Bài cũ');
+    for (let i = 0; i < 3; i++) await gpost(member, group, `Bài mới ${i}`);
+    expect((await api(member).post(`/api/groups/${group.id}/posts/${old.id}/pin`)).status).toBe(403);
+    expect((await api(admin).post(`/api/groups/${group.id}/posts/${old.id}/pin`)).body.post.pinned).toBe(true);
+    expect((await list(member, group))[0]).toMatchObject({ id: old.id, pinned: true });
+    expect((await api(owner).post(`/api/groups/${group.id}/posts/${old.id}/pin`)).body.post.pinned).toBe(false);
+    expect((await list(member, group))[0].id).not.toBe(old.id);
+
+    const three = [await gpost(owner, group, 'G1'), await gpost(owner, group, 'G2'), await gpost(owner, group, 'G3'), await gpost(owner, group, 'G4')];
+    for (const p of three.slice(0, 3)) expect((await api(owner).post(`/api/groups/${group.id}/posts/${p.id}/pin`)).status).toBe(200);
+    const over = await api(owner).post(`/api/groups/${group.id}/posts/${three[3].id}/pin`);
+    expect(over.status).toBe(400);
+    expect(over.body.error).toMatch(/tối đa 3/);
+  });
+
+  it('chỉ ghim bài đã duyệt của chính nhóm đó: bài không có / bài chờ duyệt / bài nhóm khác → 404', async () => {
+    const { owner, member, group } = await setup();
+    await api(owner).patch(`/api/groups/${group.id}`).send({ postApproval: true });
+    const pending = await gpost(member, group, 'Chờ duyệt');
+    expect((await api(owner).post(`/api/groups/${group.id}/posts/${pending.id}/pin`)).status).toBe(404);
+    expect((await api(owner).post(`/api/groups/${group.id}/posts/${bogusId}/pin`)).status).toBe(404);
+    const other = await mkGroup(owner, { name: 'Nhóm khác' });
+    const foreign = await gpost(owner, other, 'Bài nhóm khác');
+    expect((await api(owner).post(`/api/groups/${group.id}/posts/${foreign.id}/pin`)).status).toBe(404);
+  });
+
+  it('ghim phát realtime post:update cho thành viên (trừ người ghim)', async () => {
+    const { owner, member, group } = await setup();
+    const p = await gpost(member, group, 'Sẽ được ghim');
+    const inbox = await listen(member, ['post:update']);
+    await api(owner).post(`/api/groups/${group.id}/posts/${p.id}/pin`);
+    await settle();
+    expect((inbox['post:update'][0] as { post: { id: string; pinned: boolean } }).post).toMatchObject({ id: p.id, pinned: true });
+  });
+
+  it('bài THÔNG BÁO: chỉ quản trị viên đăng được (thành viên thường → 403); luôn đứng đầu, trước cả bài ghim', async () => {
+    const { owner, member, group } = await setup();
+    expect((await api(member).post(`/api/groups/${group.id}/posts`).send({ content: 'Giả làm thông báo', announcement: true })).status).toBe(403);
+    const normal = await gpost(member, group, 'Bài thường');
+    await api(owner).post(`/api/groups/${group.id}/posts/${normal.id}/pin`);
+    const notice = await gpost(owner, group, 'Họp nhóm tối nay', { announcement: true });
+    const posts = await list(member, group);
+    expect(posts[0]).toMatchObject({ id: notice.id, announcement: true });
+    expect(posts[1].id).toBe(normal.id);
+  });
+});
+
+describe('Ghim bài của trang', () => {
+  it('quản trị viên trang ghim → bài lên đầu; người khác → 403; tối đa 3; bài không có → 404', async () => {
+    const owner = await signUp(app);
+    const fan = await signUp(app);
+    const page = await mkPage(owner);
+    const first = (await api(owner).post(`/api/pages/${page.id}/posts`).send({ content: 'Bài đầu' })).body.post;
+    for (let i = 0; i < 3; i++) await api(owner).post(`/api/pages/${page.id}/posts`).send({ content: `Bài ${i}` });
+    expect((await api(fan).post(`/api/pages/${page.id}/posts/${first.id}/pin`)).status).toBe(403);
+    expect((await api(owner).post(`/api/pages/${page.id}/posts/${first.id}/pin`)).body.post.pinned).toBe(true);
+    expect((await api(fan).get(`/api/pages/${page.id}/posts`)).body.posts[0].id).toBe(first.id);
+    expect((await api(owner).post(`/api/pages/${page.id}/posts/${bogusId}/pin`)).status).toBe(404);
+    const others = (await api(owner).get(`/api/pages/${page.id}/posts`)).body.posts.slice(1, 4);
+    for (const p of others.slice(0, 2)) await api(owner).post(`/api/pages/${page.id}/posts/${p.id}/pin`);
+    expect((await api(owner).post(`/api/pages/${page.id}/posts/${others[2].id}/pin`)).status).toBe(400);
+    expect((await api(owner).post(`/api/pages/${page.id}/posts/${first.id}/pin`)).body.post.pinned).toBe(false);
+  });
+});
+
 describe('Chủ đề của nhóm / trang và gợi ý theo sở thích', () => {
   it('tự gán chủ đề theo tên + mô tả; chọn tay thì dùng; sửa tên → gán lại; sửa không liên quan → giữ', async () => {
     const owner = await signUp(app);
@@ -302,6 +382,20 @@ describe('Xu hướng (/api/trending)', () => {
 });
 
 describe('Realtime bổ sung', () => {
+  it('sửa thông tin nhóm → thành viên khác nhận group:updated (người sửa thì không)', async () => {
+    const owner = await signUp(app);
+    const member = await signUp(app);
+    const outsider = await signUp(app);
+    const group = await mkGroup(owner);
+    await addMember(group, owner, member);
+    const inbox = { owner: await listen(owner, ['group:updated']), member: await listen(member, ['group:updated']), outsider: await listen(outsider, ['group:updated']) };
+    await api(owner).patch(`/api/groups/${group.id}`).send({ description: 'Mô tả mới' });
+    await settle();
+    expect(inbox.member['group:updated']).toEqual([{ groupId: group.id }]);
+    expect(inbox.owner['group:updated']).toHaveLength(0);
+    expect(inbox.outsider['group:updated']).toHaveLength(0);
+  });
+
   it('đánh dấu thông báo đã đọc → các tab khác của chính mình nhận notifications:read; người khác không', async () => {
     const a = await signUp(app);
     const b = await signUp(app);

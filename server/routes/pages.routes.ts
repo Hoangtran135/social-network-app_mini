@@ -7,6 +7,7 @@ import { UserModel } from '../models/User';
 import { createNotification } from '../createNotification';
 import { requireAuth } from '../jwtAuth';
 import { validate, createPageSchema, updatePageSchema, pageAdminSchema, createPagePostSchema } from '../validation';
+import { emitToUsers } from '../socketServer';
 import { rankPages } from '../recommend';
 import { buildPoll } from '../polls';
 import { pageToJson, postToJson, userToJson, getId, Doc } from '../formatResponse';
@@ -52,6 +53,10 @@ pagesRouter.get('/suggested', async (req, res) => {
   res.json({ pages: ranked.map(({ item, reasons }) => ({ ...pageToJson(item, req.userId, false), reasons })) });
 });
 
+/** Báo cho chủ trang + quản trị viên (trừ người gây ra) rằng trang có thay đổi cần cập nhật (số người theo dõi, đánh giá mới...). */
+const emitToPageAdmins = (page: Doc, actorId: string, event = 'page:changed') =>
+  emitToUsers([getId(page.owner), ...page.admins.map(getId)].filter((id) => id !== actorId), event, { pageId: page.id });
+
 /** Danh sách trang. scope: mine = trang mình quản trị; following = trang mình theo dõi; còn lại (discover) = trang chưa theo dõi / không quản trị. */
 pagesRouter.get('/', async (req, res) => {
   const me = req.userId;
@@ -94,6 +99,7 @@ pagesRouter.patch('/:id', withPage, requirePageAdmin, validate(updatePageSchema)
   if (req.body.name !== undefined || req.body.description !== undefined || req.body.topics !== undefined) page.topics = topicsFor(`${page.name} ${page.description}`, req.body.topics);
   await page.save();
   res.json({ page: pageToJson(page, req.userId, following) });
+  emitToPageAdmins(page, req.userId);
 });
 
 /** Xoá trang (chủ trang): xoá cả bài viết, bình luận và lượt theo dõi. */
@@ -118,6 +124,7 @@ pagesRouter.post('/:id/follow', withPage, async (req, res) => {
   if (inserted) {
     await PageModel.updateOne({ _id: page._id }, { $inc: { followersCount: 1 } });
     page.followersCount = (page.followersCount || 0) + 1;
+    emitToPageAdmins(page, me); // quản trị viên đang mở trang thấy số người theo dõi nhảy ngay
     if (getId(page.owner) !== me) await createNotification({ user: getId(page.owner), actor: me, type: 'system', content: `đã theo dõi trang "${page.name}" của bạn.`, targetId: page.id, targetType: 'page' });
   }
   res.json({ page: pageToJson(page, me, true) });
@@ -130,6 +137,7 @@ pagesRouter.delete('/:id/follow', withPage, async (req, res) => {
   if (removed) {
     await PageModel.updateOne({ _id: page._id }, [{ $set: { followersCount: { $max: [0, { $subtract: [{ $ifNull: ['$followersCount', 0] }, 1] }] } } }], { updatePipeline: true });
     page.followersCount = Math.max(0, page.followersCount - 1);
+    emitToPageAdmins(page, req.userId);
   }
   res.json({ page: pageToJson(page, req.userId, false) });
 });
@@ -176,7 +184,7 @@ pagesRouter.delete('/:id/admins/:userId', withPage, async (req, res) => {
 /** Bài viết của trang (công khai, mới nhất trước). */
 pagesRouter.get('/:id/posts', withPage, async (req, res) => {
   const { limit, skip } = pageParams(req.query, 30);
-  const posts = await PostModel.find({ page: res.locals.page._id }).sort({ createdAt: -1 }).limit(limit).skip(skip).populate(POPULATE);
+  const posts = await PostModel.find({ page: res.locals.page._id }).sort({ pinned: -1, createdAt: -1 }).limit(limit).skip(skip).populate(POPULATE);
   res.json({ posts: posts.map((p: Doc) => postToJson(p, req.userId)) });
 });
 
@@ -188,6 +196,18 @@ pagesRouter.post('/:id/posts', withPage, requirePageAdmin, validate(createPagePo
   await post.populate(POPULATE);
   res.json({ post: postToJson(post, req.userId) });
   emitToAllowedViewers('public', req.userId, 'post:new', { post: postToJson(post) });
+});
+
+/** Ghim / bỏ ghim một bài của trang (tối đa 3 bài ghim): bài ghim luôn đứng đầu danh sách bài của trang. */
+pagesRouter.post('/:id/posts/:postId/pin', withPage, requirePageAdmin, async (req, res) => {
+  const post = await PostModel.findOne({ _id: req.params.postId, page: res.locals.page._id });
+  if (!post) return res.status(404).json({ error: 'Không tìm thấy bài viết.' });
+  if (!post.pinned && (await PostModel.countDocuments({ page: res.locals.page._id, pinned: true })) >= 3) return res.status(400).json({ error: 'Chỉ ghim được tối đa 3 bài trên trang.' });
+  post.pinned = !post.pinned;
+  await post.save();
+  await post.populate(POPULATE);
+  res.json({ post: postToJson(post, req.userId) });
+  emitToAllowedViewers('public', req.userId, 'post:update', { post: postToJson(post) });
 });
 
 /** Xoá bài của trang (chủ trang + quản trị viên, kể cả bài do người khác đăng). */

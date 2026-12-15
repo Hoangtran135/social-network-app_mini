@@ -6,7 +6,7 @@ import { PostModel } from '../../models/Post';
 import { validate, createGroupSchema, updateGroupSchema, joinGroupSchema } from '../../validation';
 import { groupToJson, getId, Doc } from '../../formatResponse';
 import { isBlockedBetween } from '../../privacyRules';
-import { isGroupAdmin } from '../../groupRules';
+import { isGroupAdmin, emitToGroupMembers } from '../../groupRules';
 import { UserModel } from '../../models/User';
 import { rankGroups } from '../../recommend';
 import { TOPIC_IDS, topicsFor } from '../../topics';
@@ -77,6 +77,7 @@ export function registerGroupCore(router: Router) {
     if (req.body.name !== undefined || req.body.description !== undefined || req.body.topics !== undefined) group.topics = topicsFor(`${group.name} ${group.description}`, req.body.topics);
     await group.save();
     res.json({ group: groupToJson(group, membership) });
+    emitToGroupMembers(group.id, 'group:updated', { groupId: group.id }, { exclude: req.userId }); // thành viên đang mở trang nhóm thấy thông tin mới ngay
   });
 
   /** Xoá nhóm (chủ nhóm): xoá cả thành viên, bài viết, bình luận và báo cáo. */

@@ -621,7 +621,7 @@ route('POST', '/groups/([^/]+)/posts', (m, b) => {
   const needs = g.postApproval && gRole(g) === 'member';
   const post: Post = {
     id: nextId('p'), author: db.me, content: b.content, images: b.images?.length ? b.images : undefined, video: b.video, privacy: 'only_me', feeling: b.feeling, location: b.location,
-    poll: b.poll ? fakePoll(b.poll) : undefined, createdAt: iso(0), reactions: [], commentsCount: 0, sharesCount: 0, isSaved: false, pinned: false, groupId: g.id, groupName: g.name, groupStatus: needs ? 'pending' : 'approved',
+    poll: b.poll ? fakePoll(b.poll) : undefined, announcement: b.announcement || undefined, createdAt: iso(0), reactions: [], commentsCount: 0, sharesCount: 0, isSaved: false, pinned: false, groupId: g.id, groupName: g.name, groupStatus: needs ? 'pending' : 'approved',
   };
   db.posts.unshift(post);
   return { post };
@@ -856,6 +856,19 @@ route('POST', '/posts/([^/]+)/vote', (m, b) => {
   poll!.myVotes = picks;
   poll!.totalVoters = Math.max(...poll!.options.map((o) => o.votes), poll!.myVotes.length ? 1 : 0);
   return { post: withSaved(post) };
+});
+route('POST', '/groups/([^/]+)/posts/([^/]+)/pin', (m) => {
+  const g = findGroup(m[1]);
+  if (!gIsAdmin(g)) fail(403, 'Chỉ quản trị viên nhóm mới có quyền này.');
+  const post = findPost(m[2]);
+  post.pinned = !post.pinned;
+  return { post };
+});
+route('POST', '/pages/([^/]+)/posts/([^/]+)/pin', (m) => {
+  requirePageAdmin(findPage(m[1]));
+  const post = findPost(m[2]);
+  post.pinned = !post.pinned;
+  return { post };
 });
 
 /** Xử lý một request giả. `db.failNext.add("POST /posts")` làm request kế tiếp tới route đó trả lỗi 500. */
