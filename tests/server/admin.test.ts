@@ -282,6 +282,7 @@ describe('Kiểm duyệt bài viết, reel, bình luận', () => {
     const group = await mkGroup(a);
     await api(a).patch(`/api/groups/${group.id}`).send({ postApproval: true });
     await api(member).post(`/api/groups/${group.id}/join`).send({});
+    await api(a).post(`/api/groups/${group.id}/members/${member.id}/approve`);
     const pending = (await api(member).post(`/api/groups/${group.id}/posts`).send({ content: 'chờ duyệt' })).body.post;
     expect((await api(admin).delete(`/api/admin/posts/${pending.id}`)).status).toBe(200);
     expect(await PostModel.findById(pending.id)).toBeNull();

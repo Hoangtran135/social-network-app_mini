@@ -14,10 +14,29 @@ const STYLES = {
   info: { color: 'bg-slate-900', Icon: Info },
 };
 
-export const Toast: React.FC = () => {
-  const { toast, dismissToast } = useSocial();
+type ToastData = NonNullable<ReturnType<typeof useSocial>['toast']>;
+
+/** Chữ của toast bấm được (thông báo / tin nhắn mới): bấm vào mở đúng nội dung (bài viết, bình luận, nhóm, cửa sổ chat...) rồi tắt toast. Tách riêng để toast thường không cần Router. */
+const OpenableText: React.FC<{ toast: ToastData }> = ({ toast }) => {
+  const { dismissToast } = useSocial();
   const openNotification = useOpenNotification();
   const { openChat } = useChatWindows();
+  return (
+    <button
+      onClick={() => {
+        if (toast.notification) openNotification(toast.notification);
+        else openChat(toast.conversationId!);
+        dismissToast();
+      }}
+      className="pointer-events-auto min-w-0 flex-1 text-left break-words hover:underline"
+    >
+      {toast.message}
+    </button>
+  );
+};
+
+export const Toast: React.FC = () => {
+  const { toast } = useSocial();
   if (!toast) return null;
   const { color, Icon } = STYLES[toast.type];
 
@@ -25,21 +44,7 @@ export const Toast: React.FC = () => {
     <div role={toast.type === 'error' ? 'alert' : 'status'} className="fixed bottom-20 sm:bottom-6 right-4 left-4 sm:right-auto sm:left-6 z-[70] pointer-events-none">
       <div className={`animate-pop flex items-center gap-3 px-5 py-3.5 rounded-xl shadow-xl text-white text-sm font-medium sm:max-w-sm ${color}`}>
         <Icon className="w-5 h-5 shrink-0" />
-        {toast.notification || toast.conversationId ? (
-          // Toast của thông báo / tin nhắn mới: bấm vào là mở đúng nội dung (bài viết, bình luận, nhóm, cửa sổ chat...) rồi tắt toast
-          <button
-            onClick={() => {
-              if (toast.notification) openNotification(toast.notification);
-              else openChat(toast.conversationId!);
-              dismissToast();
-            }}
-            className="pointer-events-auto min-w-0 flex-1 text-left break-words hover:underline"
-          >
-            {toast.message}
-          </button>
-        ) : (
-          <span className="min-w-0 break-words">{toast.message}</span>
-        )}
+        {toast.notification || toast.conversationId ? <OpenableText toast={toast} /> : <span className="min-w-0 break-words">{toast.message}</span>}
         {toast.action && (
           <button onClick={toast.action.onClick} className="pointer-events-auto ml-1 px-2.5 py-1 rounded-lg bg-white/20 hover:bg-white/30 text-xs font-semibold shrink-0">
             {toast.action.label}

@@ -131,10 +131,12 @@ describe('Danh sách đang theo dõi', () => {
     expect((await as(app, a).get('/api/users/me/following')).body.users).toEqual([]);
   });
 
-  it('bạn bè và theo dõi độc lập nhau', async () => {
+  it('kết bạn tự theo dõi; bỏ theo dõi không huỷ kết bạn, huỷ kết bạn không huỷ theo dõi', async () => {
     const a = await signUp(app);
     const b = await signUp(app);
     await befriend(app, a, b);
+    expect((await as(app, a).get('/api/users/me/following')).body.users).toHaveLength(1); // kết bạn → tự động theo dõi
+    await as(app, a).delete(`/api/users/${b.id}/follow`);
     expect((await as(app, a).get('/api/users/me/following')).body.users).toEqual([]);
     await as(app, a).post(`/api/users/${b.id}/follow`);
     await as(app, a).delete(`/api/friends/${b.id}`);

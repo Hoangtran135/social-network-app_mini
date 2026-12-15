@@ -422,6 +422,12 @@ route('PATCH', '/messages/conversations/([^/]+)/nickname', (m, b) => {
   const systemMessage = addMessage(m[1], { kind: 'system', senderId: '', content: b.nickname ? `đã đặt biệt danh "${b.nickname}"` : 'đã xóa biệt danh' });
   return { conversation, systemMessage };
 });
+route('PATCH', '/messages/conversations/([^/]+)/theme', (m, b) => {
+  const conversation = db.conversations.find((c) => c.id === m[1])!;
+  conversation.themeColor = b.color;
+  const systemMessage = addMessage(m[1], { kind: 'system', senderId: '', content: 'đã đổi màu chủ đề của cuộc trò chuyện.' });
+  return { conversation, systemMessage };
+});
 route('DELETE', '/messages/conversations/([^/]+)/messages/([^/]+)', (m) => {
   const message = db.messages[m[1]].find((x) => x.id === m[2])!;
   Object.assign(message, { isRecalled: true, content: '', attachments: undefined, reactions: undefined });
@@ -508,12 +514,10 @@ route('DELETE', '/groups/([^/]+)', (m) => {
 route('POST', '/groups/([^/]+)/join', (m, b) => {
   const g = findGroup(m[1]);
   if (gMembership(g)) fail(409, gMembership(g)!.status === 'active' ? 'Bạn đã là thành viên của nhóm này.' : 'Bạn đã gửi yêu cầu tham gia, đang chờ duyệt.');
-  if (g.privacy === 'public') db.members[g.id].push({ user: db.me, role: 'member', status: 'active', joinedAt: iso(0) });
-  else {
-    const answers: string[] = b.answers || [];
-    if (g.joinQuestions.length && (answers.length !== g.joinQuestions.length || answers.some((a) => !a))) fail(400, 'Vui lòng trả lời tất cả câu hỏi trước khi xin tham gia.');
-    db.members[g.id].push({ user: db.me, role: 'member', status: 'pending', joinedAt: iso(0), answers: g.joinQuestions.map((question, i) => ({ question, answer: answers[i] })) });
-  }
+  // MỌI nhóm (kể cả công khai) đều phải chờ duyệt
+  const answers: string[] = b.answers || [];
+  if (g.joinQuestions.length && (answers.length !== g.joinQuestions.length || answers.some((a) => !a))) fail(400, 'Vui lòng trả lời tất cả câu hỏi trước khi xin tham gia.');
+  db.members[g.id].push({ user: db.me, role: 'member', status: 'pending', joinedAt: iso(0), answers: g.joinQuestions.map((question, i) => ({ question, answer: answers[i] })) });
   return { group: groupJson(g) };
 });
 route('DELETE', '/groups/([^/]+)/join', (m) => {

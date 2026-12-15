@@ -171,8 +171,10 @@ describe('Nhóm', () => {
     const mine = await mkGroup(owner, { name: `Du lịch ${t} của tôi` });
     const withFriend = await mkGroup(owner, { name: `Du lịch ${t} có bạn` });
     const other = await mkGroup(owner, { name: `Du lịch ${t} khác` });
-    await api(me).post(`/api/groups/${mine.id}/join`).send({});
-    await api(friend).post(`/api/groups/${withFriend.id}/join`).send({});
+    for (const [user, g] of [[me, mine], [friend, withFriend]] as const) {
+      await api(user).post(`/api/groups/${g.id}/join`).send({});
+      await api(owner).post(`/api/groups/${g.id}/members/${user.id}/approve`);
+    }
     const res = await search(me, `Du lịch ${t}`);
     expect(res.groups.map((g) => g.group.id)).toEqual([mine.id, withFriend.id, other.id]);
     expect(res.groups.map((g) => g.reasons)).toEqual([['Nhóm của bạn'], ['1 bạn bè đã tham gia'], []]);

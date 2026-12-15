@@ -184,20 +184,41 @@ describe('Cửa sổ chat', () => {
   it('đặt biệt danh → đổi tên hiển thị + tin nhắn hệ thống', async () => {
     const { user } = await openChat();
     await user.click(screen.getByRole('button', { name: 'Tuỳ chọn' }));
-    await user.click(screen.getByText('Đặt biệt danh'));
-    await user.type(screen.getByPlaceholderText(/Biệt danh cho Bạn Một/), 'Bạn thân');
-    await user.click(screen.getByRole('button', { name: 'Lưu' }));
+    await user.click(screen.getByRole('button', { name: 'Biệt danh' }));
+    const dialog = screen.getByRole('dialog', { name: 'Biệt danh' });
+    // hộp thoại liệt kê cả hai người: người kia trước, mình cuối
+    expect(within(dialog).getAllByRole('textbox').map((i) => i.getAttribute('aria-label'))).toEqual(['Biệt danh của Bạn Một', 'Biệt danh của Trần Xuân Hoàng']);
+    await user.type(within(dialog).getByLabelText('Biệt danh của Bạn Một'), 'Bạn thân{Enter}');
+    await user.click(screen.getByRole('button', { name: 'Đóng' }));
     expect(await screen.findByText('Bạn thân', { selector: 'div.font-semibold' })).toBeTruthy();
     expect(screen.getByText(/đã đặt biệt danh "Bạn thân"/)).toBeTruthy();
+    expect(db.conversations[0].nicknames).toEqual({ f1: 'Bạn thân' });
   });
 
-  it('menu tuỳ chọn: link xem trang cá nhân; đổi màu chủ đề được lưu trên trình duyệt', async () => {
+  it('biệt danh: đặt cho chính mình, xoá bằng cách để trống, không đổi gì thì không gọi server', async () => {
+    const { user } = await openChat();
+    await user.click(screen.getByRole('button', { name: 'Tuỳ chọn' }));
+    await user.click(screen.getByRole('button', { name: 'Biệt danh' }));
+    const dialog = screen.getByRole('dialog', { name: 'Biệt danh' });
+    await user.click(within(dialog).getByLabelText('Biệt danh của Bạn Một')); // chỉ focus rồi rời đi
+    await user.click(within(dialog).getByLabelText('Biệt danh của Trần Xuân Hoàng'));
+    expect(calls.some((c) => c.path.endsWith('/nickname'))).toBe(false);
+    await user.type(within(dialog).getByLabelText('Biệt danh của Trần Xuân Hoàng'), 'Hoàng{Enter}');
+    await waitFor(() => expect(db.conversations[0].nicknames).toEqual({ u1: 'Hoàng' }));
+    await user.clear(within(dialog).getByLabelText('Biệt danh của Trần Xuân Hoàng'));
+    await user.click(within(dialog).getByLabelText('Biệt danh của Bạn Một'));
+    await waitFor(() => expect(db.conversations[0].nicknames).toEqual({}));
+  });
+
+  it('menu tuỳ chọn: link xem trang cá nhân; đổi màu chủ đề được lưu trên server (cả hai bên cùng thấy)', async () => {
     const { user, location } = await openChat();
     await user.click(screen.getByRole('button', { name: 'Tuỳ chọn' }));
     const swatches = document.querySelectorAll('.grid-cols-8 button');
     expect(swatches).toHaveLength(8);
     await user.click(swatches[3]);
-    expect(localStorage.getItem('chatTheme:cv1')).toBe('#dc2626');
+    await waitFor(() => expect(db.conversations[0].themeColor).toBe('#dc2626'));
+    expect(calls.some((c) => c.method === 'PATCH' && c.path === '/messages/conversations/cv1/theme')).toBe(true);
+    expect(await screen.findByText(/đã đổi màu chủ đề/)).toBeTruthy();
     await user.click(screen.getByRole('link', { name: 'Xem trang cá nhân' }));
     expect(location()).toBe('/profile/f1');
   });

@@ -56,7 +56,10 @@ const api = (u: TestUser) => as(app, u);
 async function setup(groupData: Record<string, unknown> = {}) {
   const [owner, admin, member, other, outsider] = await Promise.all([1, 2, 3, 4, 5].map(() => signUp(app)));
   const g = (await api(owner).post('/api/groups').send({ name: 'Nhóm realtime', ...groupData })).body.group;
-  for (const u of [admin, member, other]) await api(u).post(`/api/groups/${g.id}/join`).send({});
+  for (const u of [admin, member, other]) {
+    await api(u).post(`/api/groups/${g.id}/join`).send({});
+    await api(owner).post(`/api/groups/${g.id}/members/${u.id}/approve`); // mọi nhóm đều phải được duyệt
+  }
   await api(owner).patch(`/api/groups/${g.id}/members/${admin.id}`).send({ role: 'admin' });
   const inbox = {
     owner: await listen(owner),

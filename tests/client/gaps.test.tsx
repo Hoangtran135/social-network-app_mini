@@ -223,7 +223,7 @@ describe('Thông báo — nhánh hiếm', () => {
     expect(calls.some((c) => c.path === '/notifications/sys/read')).toBe(true);
   });
 
-  it('thông báo về bài chưa có trong bảng tin → tải bài đó từ server rồi mở', async () => {
+  it('thông báo về bài chưa có trong bảng tin → tải bài đó từ server rồi mở trang bài viết', async () => {
     const { user, location } = renderApp('/notifications', {
       seed: () => {
         db.posts = bulk(25);
@@ -231,15 +231,16 @@ describe('Thông báo — nhánh hiếm', () => {
       },
     });
     await user.click(await screen.findByText(/thích bài cũ/));
-    await waitFor(() => expect(location()).toBe('/'));
+    await waitFor(() => expect(location()).toBe('/post/b24'));
     expect(calls.some((c) => c.path === '/posts/b24')).toBe(true);
     expect(await screen.findByText('Bài số 24')).toBeTruthy();
   });
 
-  it('thông báo về bài không còn tồn tại → vẫn về bảng tin, không lỗi', async () => {
+  it('thông báo về bài không còn tồn tại → mở trang bài viết và báo không tìm thấy, không lỗi', async () => {
     const { user, location } = renderApp('/notifications', { seed: () => void db.notifications.unshift({ id: 'gone', userId: 'u1', actor: makeUser('f1', 'Bạn Một'), type: 'like', content: 'thích bài đã xoá', targetId: 'khong-co', targetType: 'post', isRead: false, createdAt: new Date().toISOString() }) });
     await user.click(await screen.findByText(/thích bài đã xoá/));
-    await waitFor(() => expect(location()).toBe('/'));
+    await waitFor(() => expect(location()).toBe('/post/khong-co'));
+    expect(await screen.findByText('Không tìm thấy bài viết')).toBeTruthy();
   });
 
   it('friend_request realtime → tải lại danh sách lời mời để có nút Chấp nhận', async () => {
@@ -310,9 +311,8 @@ describe('Chat — nhánh hiếm', () => {
     await user.click(screen.getByRole('button', { name: 'Tin nhắn' }));
     await user.click(await screen.findByText('Bạn: Chào bạn'));
     await user.click(await screen.findByRole('button', { name: 'Tuỳ chọn' }));
-    await user.click(screen.getByText('Đặt biệt danh'));
-    await user.type(screen.getByPlaceholderText(/Biệt danh cho/), 'BD');
-    await user.click(screen.getByRole('button', { name: 'Lưu' }));
+    await user.click(screen.getByRole('button', { name: 'Biệt danh' }));
+    await user.type(screen.getByLabelText('Biệt danh của Bạn Một'), 'BD{Enter}');
     await waitFor(() => expect(db.conversations[0].nicknames).toEqual({ f1: 'BD' }));
     expect(db.conversations[1].nicknames).toEqual({});
   });

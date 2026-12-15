@@ -26,12 +26,12 @@ const mkGroup = async (owner: TestUser, data: Record<string, unknown> = {}): Pro
   if (res.status !== 200) throw new Error(`Tạo nhóm thất bại: ${res.status} ${JSON.stringify(res.body)}`);
   return res.body.group;
 };
-/** Cho `user` vào nhóm (nhóm riêng tư: tự trả lời câu hỏi + chủ nhóm duyệt). role = 'admin' thì chủ nhóm nâng quyền. */
+/** Cho `user` vào nhóm: xin tham gia (tự trả lời câu hỏi nếu có) + chủ nhóm duyệt — MỌI nhóm đều phải duyệt. role = 'admin' thì chủ nhóm nâng quyền. */
 const addMember = async (g: G, owner: TestUser, user: TestUser, role: 'member' | 'admin' = 'member') => {
   const answers = ((g.joinQuestions as string[]) || []).map(() => 'có');
   const joined = await api(user).post(`/api/groups/${g.id}/join`).send({ answers });
   if (joined.status !== 200) throw new Error(`Vào nhóm thất bại: ${joined.status} ${JSON.stringify(joined.body)}`);
-  if (g.privacy === 'private') await api(owner).post(`/api/groups/${g.id}/members/${user.id}/approve`);
+  await api(owner).post(`/api/groups/${g.id}/members/${user.id}/approve`);
   if (role === 'admin') await api(owner).patch(`/api/groups/${g.id}/members/${user.id}`).send({ role: 'admin' });
 };
 const group = async (u: TestUser, g: G) => (await api(u).get(`/api/groups/${g.id}`)).body.group;
@@ -81,8 +81,8 @@ describe('Danh sách nhóm', () => {
     const u = await signUp(app);
     const pub = await mkGroup(owner, { name: 'Công khai Alpha' });
     const priv = await mkGroup(owner, { name: 'Riêng tư Alpha', privacy: 'private' });
-    await api(u).post(`/api/groups/${pub.id}/join`).send({});
-    await api(u).post(`/api/groups/${priv.id}/join`).send({});
+    await addMember(pub, owner, u); // vào nhóm công khai (đã được duyệt)
+    await api(u).post(`/api/groups/${priv.id}/join`).send({}); // nhóm riêng tư: đang chờ duyệt
 
     const mine = (await api(u).get('/api/groups?scope=mine')).body.groups as G[];
     expect(mine.map((g) => g.id)).toEqual([pub.id]);
@@ -154,13 +154,17 @@ describe('Sửa / xoá nhóm', () => {
 });
 
 describe('Tham gia nhóm', () => {
-  it('nhóm công khai → vào luôn, số thành viên tăng; vào lần 2 → 409', async () => {
+  it('nhóm công khai cũng phải chờ duyệt: chưa tăng số thành viên; được duyệt mới thành thành viên; xin lần 2 → 409', async () => {
     const owner = await signUp(app);
     const u = await signUp(app);
     const g = await mkGroup(owner);
     const res = await api(u).post(`/api/groups/${g.id}/join`).send({});
     expect(res.status).toBe(200);
-    expect(res.body.group).toMatchObject({ membersCount: 2, myRole: 'member', myStatus: 'active' });
+    expect(res.body.group).toMatchObject({ membersCount: 1, myRole: null, myStatus: 'pending' });
+    expect((await api(u).post(`/api/groups/${g.id}/join`).send({})).body.error).toMatch(/đang chờ duyệt/);
+    expect((await notifs(owner)).find((n) => n.actor.id === u.id)?.content).toMatch(/xin tham gia/);
+    await api(owner).post(`/api/groups/${g.id}/members/${u.id}/approve`);
+    expect((await group(u, g))).toMatchObject({ membersCount: 2, myRole: 'member', myStatus: 'active' });
     const again = await api(u).post(`/api/groups/${g.id}/join`).send({});
     expect(again.status).toBe(409);
     expect(again.body.error).toMatch(/đã là thành viên/);
@@ -200,12 +204,13 @@ describe('Tham gia nhóm', () => {
     ]);
   });
 
-  it('nhóm công khai bỏ qua câu hỏi; người bị chủ nhóm chặn không vào được', async () => {
+  it('nhóm công khai có câu hỏi vẫn bắt trả lời; người bị chủ nhóm chặn không xin vào được', async () => {
     const owner = await signUp(app);
     const u = await signUp(app);
     const blockedUser = await signUp(app);
     const g = await mkGroup(owner, { joinQuestions: ['Q?'] });
-    expect((await api(u).post(`/api/groups/${g.id}/join`).send({})).status).toBe(200);
+    expect((await api(u).post(`/api/groups/${g.id}/join`).send({})).status).toBe(400);
+    expect((await api(u).post(`/api/groups/${g.id}/join`).send({ answers: ['Vì tôi thích'] })).status).toBe(200);
     await api(owner).post(`/api/users/${blockedUser.id}/block`);
     const res = await api(blockedUser).post(`/api/groups/${g.id}/join`).send({});
     expect(res.status).toBe(403);
@@ -221,7 +226,10 @@ describe('Tham gia nhóm', () => {
     const users = await Promise.all(Array.from({ length: 8 }, () => signUp(app)));
     const g = await mkGroup(owner);
     await Promise.all(users.map((u) => api(u).post(`/api/groups/${g.id}/join`).send({})));
-    expect((await group(owner, g)).membersCount).toBe(9);
+    expect((await group(owner, g)).membersCount).toBe(1); // mới xin vào, chưa ai được duyệt
+    expect((await group(owner, g)).pendingMembersCount).toBe(8);
+    await Promise.all(users.map((u) => api(owner).post(`/api/groups/${g.id}/members/${u.id}/approve`)));
+    expect((await group(owner, g)).membersCount).toBe(9); // duyệt song song vẫn đếm đủ
   });
 });
 

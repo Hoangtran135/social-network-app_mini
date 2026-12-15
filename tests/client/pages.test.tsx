@@ -326,11 +326,11 @@ describe('Trang Thông báo', () => {
     expect(await screen.findByText('Chưa có thông báo nào')).toBeTruthy();
   });
 
-  it('bấm thông báo về bài viết → đánh dấu đã đọc và về bảng tin', async () => {
+  it('bấm thông báo về bài viết → đánh dấu đã đọc và mở đúng bài đó', async () => {
     const { user, location } = renderApp('/notifications');
     await screen.findByText('Bạn có 2 thông báo chưa đọc');
     await user.click(within(main()).getByText(/đã thả cảm xúc về bài viết của bạn/));
-    await waitFor(() => expect(location()).toBe('/'));
+    await waitFor(() => expect(location()).toBe('/post/p2'));
     expect(calls.some((c) => c.method === 'PATCH' && c.path === '/notifications/n1/read')).toBe(true);
   });
 
@@ -341,11 +341,11 @@ describe('Trang Thông báo', () => {
     await waitFor(() => expect(location()).toBe('/profile/s2'));
   });
 
-  it('thông báo bài đăng lên tường → mở trang cá nhân chủ tường', async () => {
+  it('thông báo bài đăng lên tường người khác → vẫn mở đúng bài đó ở trang bài viết', async () => {
     const { user, location } = renderApp('/notifications', { seed: () => void Object.assign(db.posts[1], { wallOwnerId: 'f1' }) });
     await screen.findByText('Bạn có 2 thông báo chưa đọc');
     await user.click(within(main()).getByText(/đã thả cảm xúc về bài viết của bạn/));
-    await waitFor(() => expect(location()).toBe('/profile/f1'));
+    await waitFor(() => expect(location()).toBe('/post/p2'));
   });
 
   it('đủ một trang → nút "Xem thêm thông báo" tải trang tiếp', async () => {

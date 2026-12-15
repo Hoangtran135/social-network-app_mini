@@ -683,7 +683,7 @@ describe('Sửa bình luận realtime và toast thông báo bấm được', () 
     await screen.findByText('Bạn có 2 thông báo chưa đọc');
     act(() => serverEmit('notification:new', { id: 'nt', userId: 'u1', actor: makeUser('f2', 'Bạn Hai'), type: 'comment', content: 'đã bình luận về bài viết của bạn: "hello..."', targetId: 'p2', targetType: 'post', isRead: false, createdAt: new Date().toISOString() }));
     await user.click(await screen.findByRole('button', { name: /Bạn Hai đã bình luận về bài viết của bạn/ }));
-    await waitFor(() => expect(location()).toBe('/'));
+    await waitFor(() => expect(location()).toBe('/post/p2'));
     expect(screen.queryByRole('button', { name: /Bạn Hai đã bình luận về bài viết của bạn/ })).toBeNull();
   });
 });
