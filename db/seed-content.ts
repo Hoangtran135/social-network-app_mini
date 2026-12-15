@@ -177,3 +177,52 @@ export function normalPost(ctx: PostContext) {
 
 /** Thời điểm hết hạn của một story: 24 giờ sau lúc tạo. */
 export const storyExpiry = (createdAt: Date) => new Date(createdAt.getTime() + DAY);
+
+// ---------- Thăm dò ý kiến mẫu ----------
+const POLL_BANK = [
+  { question: 'Cuối tuần này bạn thích đi du lịch ở đâu?', options: ['Biển', 'Núi', 'Phố cổ', 'Ở nhà nghỉ ngơi'] },
+  { question: 'Bữa sáng yêu thích của bạn là gì?', options: ['Phở', 'Bánh mì', 'Xôi', 'Cà phê và bánh ngọt'] },
+  { question: 'Bạn hay nghe nhạc vào lúc nào?', options: ['Khi làm việc', 'Khi đi đường', 'Trước khi ngủ', 'Cả ngày'] },
+  { question: 'Môn thể thao bạn muốn thử tiếp theo?', options: ['Chạy bộ', 'Bơi lội', 'Yoga', 'Đạp xe'] },
+  { question: 'Thể loại phim bạn thích nhất?', options: ['Hành động', 'Tâm lý', 'Hoạt hình', 'Kinh dị'] },
+  { question: 'Bạn đọc sách giấy hay sách điện tử?', options: ['Sách giấy', 'Sách điện tử', 'Cả hai'] },
+  { question: 'Bạn đang dùng hệ điều hành nào cho laptop?', options: ['Windows', 'macOS', 'Linux'] },
+  { question: 'Thú cưng nào dễ thương nhất?', options: ['Chó', 'Mèo', 'Thỏ', 'Hamster'] },
+  { question: 'Bạn chơi game trên nền tảng nào?', options: ['PC', 'Console', 'Điện thoại'] },
+  { question: 'Điều gì quan trọng nhất khi khởi nghiệp?', options: ['Ý tưởng', 'Đội ngũ', 'Vốn', 'Thời điểm'] },
+  { question: 'Loại cây bạn muốn trồng trên ban công?', options: ['Rau thơm', 'Hoa hồng', 'Sen đá', 'Cây ăn quả'] },
+  { question: 'Bạn dùng kem chống nắng bao lâu một lần?', options: ['Mỗi ngày', 'Khi đi nắng', 'Hiếm khi'] },
+];
+
+/** Một bài thăm dò: câu hỏi làm nội dung, mỗi lựa chọn có số phiếu ngẫu nhiên từ các tài khoản cho trước. */
+export function pollPostFields(voters: string[]) {
+  const { question, options } = pick(POLL_BANK);
+  const pool = sample(voters, randInt(3, Math.min(60, voters.length)));
+  const buckets: string[][] = options.map(() => []);
+  for (const voter of pool) buckets[randInt(0, options.length - 1)].push(voter);
+  return {
+    content: question,
+    poll: { options: options.map((text, i) => ({ text, votes: buckets[i] })), multiple: chance(0.15), endsAt: chance(0.3) ? new Date(Date.now() + randInt(1, 6) * DAY) : undefined },
+  };
+}
+
+/** Thông tin liên hệ + nút kêu gọi hành động mẫu cho một trang (theo tên trang). */
+export function pageContact(name: string, index: number) {
+  const slug = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').toLowerCase().replace(/[^a-z0-9]+/g, '');
+  const labels = ['shop', 'book', 'learn', 'contact', 'call', 'sign_up'] as const;
+  return {
+    phone: `09${String(10000000 + index * 7919).slice(0, 8)}`,
+    email: `lienhe@${slug.slice(0, 12)}.vn`,
+    hours: pick(['8:00 – 21:00 hằng ngày', '9:00 – 18:00 (Thứ Hai – Thứ Bảy)', '7:00 – 22:00 mỗi ngày', 'Mở cửa cả tuần, 24/7']),
+    cta: chance(0.75) ? { label: pick(labels), url: `https://${slug.slice(0, 12)}.example.vn` } : undefined,
+  };
+}
+
+/** Nhận xét mẫu của khách cho một trang, tương ứng số sao. */
+export const REVIEW_TEXTS: Record<number, string[]> = {
+  5: ['Rất tuyệt vời, nhân viên nhiệt tình!', 'Chất lượng vượt mong đợi, sẽ quay lại.', 'Mình rất hài lòng, xin cảm ơn trang.'],
+  4: ['Khá tốt, còn một vài điểm nhỏ cần cải thiện.', 'Dịch vụ ổn, giá hợp lý.'],
+  3: ['Tạm được, mong trang cải thiện thêm.', 'Bình thường, không có gì nổi bật.'],
+  2: ['Chưa như kỳ vọng, phản hồi hơi chậm.'],
+  1: ['Trải nghiệm không tốt, hy vọng trang xem xét lại.'],
+};

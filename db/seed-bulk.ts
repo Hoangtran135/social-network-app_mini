@@ -11,12 +11,19 @@ import { GroupModel } from '../server/models/Group';
 import { GroupMemberModel, ROLE_RANK } from '../server/models/GroupMember';
 import { PageModel } from '../server/models/Page';
 import { PageFollowModel } from '../server/models/PageFollow';
+import { PageReviewModel } from '../server/models/PageReview';
 import { StoryModel } from '../server/models/Story';
 import { extractHashtags } from '../server/hashtags';
-import { chance, hoursAgo, pick, randInt, sample, daysAgo } from './seed-random';
+import { TOPIC_IDS, topicsFor, topicIdByLabel } from '../server/topics';
+import { GROUP_TOPIC, PAGE_IMAGE_TAG, GENERAL_COMMENTS } from './seed-topics';
+
+/** Bình luận cho bài thăm dò (nêu lựa chọn của mình). */
+const GENERAL_COMMENTS_POLL = ['Mình chọn phương án đầu tiên!', 'Khó chọn quá, mỗi cái một vẻ.', 'Mình bình chọn rồi nhé, kết quả thú vị ghê.', ...GENERAL_COMMENTS];
+import { PURPOSES } from '../server/validation';
+import { chance, hoursAgo, pick, randInt, sample, daysAgo, weighted } from './seed-random';
 import {
   CITIES, FIRST, GROUP_NAMES, LAST, MIDDLE, PAGE_NAMES, REACTION_TYPES, STORY_EMOJIS, STORY_GRADIENTS, TOPICS, VIDEOS, WORKPLACES,
-  groupPost, normalPost, pagePost, reelPost, storyExpiry, storyText,
+  groupPost, normalPost, pagePost, reelPost, pollPostFields, pageContact, REVIEW_TEXTS, storyExpiry, storyText,
 } from './seed-content';
 
 // DỮ LIỆU LỚN để thử hiệu năng và tìm kiếm: 500 tài khoản + 10.000 bài viết đa dạng (bài ngắn / dài, nhiều ảnh, video, check-in, gắn thẻ,
@@ -62,6 +69,7 @@ async function resetBulk() {
     posts: (await PostModel.deleteMany({ _id: { $in: postIds } })).deletedCount,
     groupMembers: (await GroupMemberModel.deleteMany({ $or: [{ group: { $in: groupIds } }, { user: { $in: userIds } }] })).deletedCount,
     groups: (await GroupModel.deleteMany({ _id: { $in: groupIds } })).deletedCount,
+    pageReviews: (await PageReviewModel.deleteMany({ $or: [{ page: { $in: pageIds } }, { user: { $in: userIds } }] })).deletedCount,
     pageFollows: (await PageFollowModel.deleteMany({ $or: [{ page: { $in: pageIds } }, { user: { $in: userIds } }] })).deletedCount,
     pages: (await PageModel.deleteMany({ _id: { $in: pageIds } })).deletedCount,
     follows: (await FollowModel.deleteMany({ $or: [{ follower: { $in: userIds } }, { following: { $in: userIds } }] })).deletedCount,
@@ -89,11 +97,14 @@ async function createUsers() {
       location: pick(CITIES),
       joinDate: daysAgo(900),
       isOnline: chance(0.1),
+      // Câu hỏi lúc đăng ký: 2–4 chủ đề quan tâm + 1–3 mục đích sử dụng (để thuật toán gợi ý có dữ liệu)
+      interests: sample(TOPIC_IDS, randInt(2, 4)),
+      purposes: sample(PURPOSES, randInt(1, 3)),
     };
   });
-  const users = await insertInBatches<{ _id: Id; name: string }>(UserModel, docs);
+  const users = await insertInBatches<{ _id: Id; name: string; interests: string[] }>(UserModel, docs);
   log(`${users.length} tài khoản`);
-  return { ids: users.map((u) => u._id), names: new Map(users.map((u) => [String(u._id), u.name])) };
+  return { ids: users.map((u) => u._id), names: new Map(users.map((u) => [String(u._id), u.name])), interests: new Map(users.map((u) => [String(u._id), u.interests])) };
 }
 
 /** Cặp người không trùng, không tự nối với mình: mỗi người chọn `min`–`max` người khác. */
@@ -133,6 +144,7 @@ async function createGroups(userIds: Id[]): Promise<SeededGroup[]> {
       privacy: isPrivate ? 'private' : 'public',
       joinQuestions: isPrivate ? ['Vì sao bạn muốn tham gia nhóm?'] : [],
       postApproval: chance(0.25),
+      topics: GROUP_TOPIC[name] ? [topicIdByLabel(GROUP_TOPIC[name])!] : topicsFor(name),
       owner: pick(userIds),
     };
   });
@@ -159,11 +171,13 @@ type SeededPage = { id: Id; name: string; owner: Id };
 
 /** Tạo trang cùng người theo dõi. */
 async function createPages(userIds: Id[]): Promise<SeededPage[]> {
-  const pageDocs = PAGE_NAMES.map((name) => ({
+  const pageDocs = PAGE_NAMES.map((name, i) => ({
     name,
     category: pick(['brand', 'business', 'community', 'public_figure', 'entertainment', 'education']),
     description: `Trang chính thức của ${name}. Theo dõi để cập nhật tin mới mỗi ngày.`,
     address: pick(CITIES),
+    topics: topicsFor(`${name} ${PAGE_IMAGE_TAG[name] ?? ''}`),
+    ...pageContact(name, i),
     owner: pick(userIds),
   }));
   const pages = await insertInBatches<{ _id: Id; owner: Id }>(PageModel, pageDocs);
@@ -172,21 +186,44 @@ async function createPages(userIds: Id[]): Promise<SeededPage[]> {
   const counts = new Map<string, number>();
   follows.forEach((f) => counts.set(String(f.page), (counts.get(String(f.page)) || 0) + 1));
   await PageModel.bulkWrite(pages.map((p) => ({ updateOne: { filter: { _id: p._id }, update: { $set: { followersCount: counts.get(String(p._id)) || 0 } } } })));
-  log(`${pages.length} trang, ${follows.length} lượt theo dõi trang`);
+  // Đánh giá của khách: 4–40 đánh giá mỗi trang, thiên về điểm cao như thật; lưu sẵn điểm trung bình trên trang
+  const reviews = pages.flatMap((p) =>
+    sample(userIds.filter((u) => String(u) !== String(p.owner)), randInt(4, 40)).map((user) => {
+      const rating = weighted([[5, 40], [4, 30], [3, 15], [2, 8], [1, 7]] as const);
+      return { page: p._id, user, rating, text: chance(0.7) ? pick(REVIEW_TEXTS[rating]) : '', createdAt: daysAgo(300) };
+    })
+  );
+  await insertInBatches(PageReviewModel, reviews);
+  const stats = new Map<string, { sum: number; n: number }>();
+  reviews.forEach((r) => stats.set(String(r.page), { sum: (stats.get(String(r.page))?.sum ?? 0) + r.rating, n: (stats.get(String(r.page))?.n ?? 0) + 1 }));
+  await PageModel.bulkWrite(pages.map((p) => { const s = stats.get(String(p._id))!; return { updateOne: { filter: { _id: p._id }, update: { $set: { ratingAvg: Math.round((s.sum / s.n) * 10) / 10, ratingCount: s.n } } } }; }));
+  log(`${pages.length} trang, ${follows.length} lượt theo dõi trang, ${reviews.length} đánh giá`);
   return pages.map((p, i) => ({ id: p._id, name: PAGE_NAMES[i], owner: p.owner }));
 }
 
 /** Cảm xúc ngẫu nhiên của một bài (mỗi người một cảm xúc; ~30% bài chưa có ai thả). */
-const randomReactions = (users: Id[]) => sample(users, chance(0.3) ? 0 : randInt(1, 14)).map((userId) => ({ type: pick(REACTION_TYPES), userId }));
+/** Người thả cảm xúc thiên về những người có sở thích trùng chủ đề của bài (70%) — như thật: ai thích làm đẹp thì hay thích bài làm đẹp. */
+const randomReactions = (users: Id[], interested: Id[] = []) => {
+  const count = chance(0.3) ? 0 : randInt(1, 14);
+  const fromInterested = sample(interested, Math.round(count * 0.7));
+  const reactors = [...new Map([...fromInterested, ...sample(users, count - fromInterested.length)].map((id) => [String(id), id])).values()];
+  return reactors.map((userId) => ({ type: pick(REACTION_TYPES), userId }));
+};
 
 /** Dựng 10.000 bài theo cơ cấu SHARE: bài thường (nhiều kiểu), bài nhóm, bài trang, reel. */
 async function createPosts(users: Awaited<ReturnType<typeof createUsers>>, groups: SeededGroup[], pages: SeededPage[]) {
   const { ids: userIds, names } = users;
   const counts = { normal: Math.round(POSTS * SHARE.normal), group: Math.round(POSTS * SHARE.group), page: Math.round(POSTS * SHARE.page), reel: 0 };
   counts.reel = POSTS - counts.normal - counts.group - counts.page;
-  const withReactions = (fields: Record<string, unknown>) => ({ createdAt: daysAgo(365), reactions: randomReactions(userIds), ...fields });
+  // Nhãn chủ đề tự gán theo nội dung (đúng như server làm khi đăng bài); người thích bài thiên về người cùng sở thích
+  const interestedIn = new Map<string, Id[]>(TOPIC_IDS.map((t) => [t, userIds.filter((id) => users.interests.get(String(id))?.includes(t))]));
+  const withReactions = (fields: Record<string, unknown>) => {
+    const topics = topicsFor(String(fields.content ?? ''));
+    return { createdAt: daysAgo(365), topics, reactions: randomReactions(userIds, topics.flatMap((t) => interestedIn.get(t) ?? [])), ...fields };
+  };
   const stringIds = userIds.map(String);
 
+  const pinnedCount = new Map<string, number>();
   const posts: Record<string, unknown>[] = [];
   const commentPools: string[][] = []; // song song với posts: bình luận phù hợp với nội dung từng bài
   const add = (post: Record<string, unknown>, comments: string[]) => {
@@ -195,18 +232,34 @@ async function createPosts(users: Awaited<ReturnType<typeof createUsers>>, group
   };
   for (let i = 0; i < counts.normal; i++) {
     const author = pick(userIds);
+    if (chance(0.025)) {
+      add({ ...pollPostFields(stringIds), author, privacy: 'public', createdAt: daysAgo(60) }, GENERAL_COMMENTS_POLL);
+      continue;
+    }
     const { post, comments } = normalPost({ authorId: String(author), userIds: stringIds, names });
     add({ ...post, author }, comments);
   }
   for (let i = 0; i < counts.group; i++) {
     const g = pick(groups);
+    const isOwnerPost = chance(0.08); // một số bài do chủ nhóm đăng: có thể là thông báo hoặc bài ghim (tối đa 3 bài ghim mỗi nhóm)
+    const pinned = isOwnerPost && (pinnedCount.get(String(g.id)) ?? 0) < 3 && chance(0.4);
+    if (pinned) pinnedCount.set(String(g.id), (pinnedCount.get(String(g.id)) ?? 0) + 1);
+    if (chance(0.04)) {
+      const poll = pollPostFields(stringIds);
+      add({ ...poll, author: pick(g.members), privacy: 'only_me', group: g.id, groupStatus: 'approved' }, GENERAL_COMMENTS_POLL);
+      continue;
+    }
     const { fields, comments } = groupPost(g.name);
-    add({ ...fields, author: pick(g.members), privacy: 'only_me', group: g.id, groupStatus: 'approved' }, comments);
+    add({ ...fields, author: isOwnerPost ? g.members[0] : pick(g.members), privacy: 'only_me', group: g.id, groupStatus: 'approved', pinned, announcement: isOwnerPost && !pinned && chance(0.3) }, comments);
   }
   for (let i = 0; i < counts.page; i++) {
     const p = pick(pages);
+    if (chance(0.04)) {
+      add({ ...pollPostFields(stringIds), author: p.owner, privacy: 'public', page: p.id }, GENERAL_COMMENTS_POLL);
+      continue;
+    }
     const { fields, comments } = pagePost(p.name);
-    add({ ...fields, author: p.owner, privacy: 'public', page: p.id }, comments);
+    add({ ...fields, author: p.owner, privacy: 'public', page: p.id, pinned: i < pages.length }, comments); // bài đầu tiên của mỗi trang được ghim
   }
   for (let i = 0; i < counts.reel; i++) {
     const { content, comments } = reelPost();
