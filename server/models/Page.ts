@@ -5,6 +5,9 @@ import mongoose, { Schema } from 'mongoose';
 
 export const PAGE_CATEGORIES = ['brand', 'business', 'community', 'public_figure', 'entertainment', 'education', 'nonprofit', 'other'] as const;
 
+/** Nhãn nút kêu gọi hành động của trang (giao diện hiển thị tiếng Việt tương ứng). */
+export const PAGE_CTA_LABELS = ['contact', 'shop', 'book', 'learn', 'call', 'sign_up'] as const;
+
 const pageSchema = new Schema(
   {
     name: { type: String, required: true },
@@ -20,6 +23,14 @@ const pageSchema = new Schema(
     followersCount: { type: Number, default: 0 },
     // Chủ đề của trang (như nhóm): dùng để gợi ý trang theo sở thích
     topics: [String],
+    // Thông tin liên hệ + nút kêu gọi hành động (CTA) hiện ở đầu trang
+    phone: String,
+    email: String,
+    hours: String,
+    cta: { label: { type: String, enum: PAGE_CTA_LABELS }, url: String },
+    // Điểm đánh giá trung bình (1–5) và số lượt đánh giá — cập nhật mỗi khi có đánh giá mới (server/routes/pages.routes.ts)
+    ratingAvg: { type: Number, default: 0 },
+    ratingCount: { type: Number, default: 0 },
   },
   { timestamps: true }
 );

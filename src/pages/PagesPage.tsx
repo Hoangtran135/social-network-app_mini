@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Search, Flag, Plus } from 'lucide-react';
 import { api } from '../utils/api';
-import { ReasonLine, TopicBadges, TopicFilterBar } from '../components/CommunityUi';
+import { ReasonLine, Stars, TopicBadges, TopicFilterBar } from '../components/CommunityUi';
 import { Page } from '../types';
 import { CreatePageModal } from '../components/page/CreatePageModal';
 import { categoryLabel } from '../components/page/pageUi';
@@ -21,6 +21,11 @@ const PageCard: React.FC<{ page: Page }> = ({ page }) => (
       <p className="mt-1 text-xs text-slate-500">
         {categoryLabel(page.category)} · {page.followersCount} người theo dõi
       </p>
+      {!!page.ratingCount && (
+        <p className="mt-1 flex items-center gap-1 text-xs text-slate-500">
+          <Stars value={page.ratingAvg ?? 0} className="w-3.5 h-3.5" /> {page.ratingAvg?.toFixed(1)} ({page.ratingCount})
+        </p>
+      )}
       {page.description && <p className="mt-2 text-xs text-slate-500 line-clamp-2 break-words">{page.description}</p>}
       <div className="mt-2">
         <TopicBadges topics={page.topics} limit={2} />

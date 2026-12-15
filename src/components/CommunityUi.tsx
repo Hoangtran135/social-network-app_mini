@@ -1,5 +1,5 @@
 import React from 'react';
-import { Lightbulb } from 'lucide-react';
+import { Lightbulb, Star } from 'lucide-react';
 import { TOPICS, topicById } from '../utils/topics';
 import { TabButton } from './ui';
 
@@ -38,3 +38,12 @@ export const ReasonLine: React.FC<{ reasons?: string[] }> = ({ reasons }) =>
       <Lightbulb className="w-3.5 h-3.5 shrink-0 mt-px" /> <span>{reasons.join(' · ')}</span>
     </p>
   ) : null;
+
+/** Hiển thị điểm sao (0–5, làm tròn nửa sao) kèm số liệu. */
+export const Stars: React.FC<{ value: number; className?: string }> = ({ value, className = 'w-4 h-4' }) => (
+  <span className="inline-flex" role="img" aria-label={`${value} trên 5 sao`}>
+    {[1, 2, 3, 4, 5].map((i) => (
+      <Star key={i} className={`${className} ${value >= i - 0.25 ? 'fill-amber-400 text-amber-400' : value >= i - 0.75 ? 'fill-amber-200 text-amber-400' : 'text-slate-300'}`} />
+    ))}
+  </span>
+);

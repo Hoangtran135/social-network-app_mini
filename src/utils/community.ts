@@ -1,5 +1,7 @@
 // Nhãn tiếng Việt cho các giá trị của nhóm / trang / thăm dò.
 
+export const CTA_LABELS = { contact: 'Liên hệ', shop: 'Mua ngay', book: 'Đặt lịch', learn: 'Tìm hiểu thêm', call: 'Gọi ngay', sign_up: 'Đăng ký' } as const;
+
 /** Thời gian còn lại của thăm dò: "Còn 3 giờ", "Còn 2 ngày", "Đã kết thúc"; không có hạn → rỗng. */
 export function pollTimeLeft(endsAt: string | undefined, now = Date.now()) {
   if (!endsAt) return '';

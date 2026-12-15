@@ -1,5 +1,5 @@
 import { seedAdmin, registerAdminRoutes, type AdminDb } from './fakeAdmin';
-import type { Poll, Trending, User, Post, Comment, Story, Conversation, Message, FriendRequest, NotificationItem, Group, GroupMember, Page } from '../../src/types';
+import type { PageInsights, Poll, PageReview, Trending, User, Post, Comment, Story, Conversation, Message, FriendRequest, NotificationItem, Group, GroupMember, Page } from '../../src/types';
 
 // BACKEND GIẢ trong bộ nhớ cho test giao diện: thay module src/utils/api + src/utils/socket.
 // Nó mô phỏng các endpoint mà frontend gọi, đủ trung thực để test cả luồng (đăng nhập → xem bảng tin → đăng bài → bình luận...).
@@ -30,6 +30,8 @@ interface Db {
   admin: AdminDb;
   suggestionReasons: Record<string, string[]>;
   trending: Trending;
+  reviews: Record<string, PageReview[]>; // đánh giá theo id trang
+  insights: PageInsights; // thống kê trả về cho mọi trang
   groups: Group[]; members: Record<string, GroupMember[]>; reports: { id: string; groupId: string; postId: string; reporterId: string; reason: string }[];
 }
 
@@ -88,6 +90,8 @@ export function resetDb() {
     admin: seedAdmin(),
     suggestionReasons: { s1: ['2 bạn chung', 'Cùng quan tâm: Làm đẹp'] } as Record<string, string[]>,
     trending: { topics: [{ id: 'lam-dep', label: 'Làm đẹp', count: 5 }, { id: 'du-lich', label: 'Du lịch', count: 3 }], hashtags: [{ tag: 'dulich', count: 4 }] } as Trending,
+    reviews: {} as Record<string, PageReview[]>,
+    insights: { followers: [], newFollowers: 0, totals: { followers: 0, posts: 0, reactions: 0, comments: 0, shares: 0 }, topPosts: [], rating: { avg: 0, count: 0 } } as PageInsights,
     ...seedGroups(me, f1, f2, s1, s2),
     ...seedPages(me, f1, f2),
   });
@@ -869,6 +873,37 @@ route('POST', '/pages/([^/]+)/posts/([^/]+)/pin', (m) => {
   const post = findPost(m[2]);
   post.pinned = !post.pinned;
   return { post };
+});
+
+const reviewSummary = (pageId: string) => {
+  const list = db.reviews[pageId] ?? [];
+  const page = findPage(pageId);
+  page.ratingCount = list.length;
+  page.ratingAvg = list.length ? Math.round((list.reduce((sum, r) => sum + r.rating, 0) / list.length) * 10) / 10 : 0;
+  return { avg: page.ratingAvg, count: list.length, histogram: [1, 2, 3, 4, 5].map((star) => list.filter((r) => r.rating === star).length) };
+};
+route('GET', '/pages/([^/]+)/reviews', (m, _b, q) => {
+  findPage(m[1]);
+  const list = db.reviews[m[1]] ?? [];
+  const skip = Number(q.get('skip')) || 0;
+  return { reviews: list.slice(skip, skip + (Number(q.get('limit')) || 20)), mine: list.find((r) => r.mine) ?? null, summary: reviewSummary(m[1]) };
+});
+route('POST', '/pages/([^/]+)/reviews', (m, b) => {
+  const pg = findPage(m[1]);
+  if (pgRole(pg)) fail(403, 'Quản trị viên không thể tự đánh giá trang của mình.');
+  const list = (db.reviews[pg.id] ??= []);
+  const existing = list.find((r) => r.mine);
+  if (existing) Object.assign(existing, { rating: b.rating, text: b.text ?? '', updatedAt: iso(0) });
+  else list.unshift({ id: nextId('rv'), user: db.me, rating: b.rating, text: b.text ?? '', createdAt: iso(0), updatedAt: iso(0), mine: true });
+  return { review: list.find((r) => r.mine), summary: reviewSummary(pg.id) };
+});
+route('DELETE', '/pages/([^/]+)/reviews', (m) => {
+  db.reviews[m[1]] = (db.reviews[m[1]] ?? []).filter((r) => !r.mine);
+  return { ok: true, summary: reviewSummary(m[1]) };
+});
+route('GET', '/pages/([^/]+)/insights', (m) => {
+  requirePageAdmin(findPage(m[1]));
+  return db.insights;
 });
 
 /** Xử lý một request giả. `db.failNext.add("POST /posts")` làm request kế tiếp tới route đó trả lỗi 500. */

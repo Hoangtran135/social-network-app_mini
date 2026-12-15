@@ -342,6 +342,88 @@ describe('Chủ đề của nhóm / trang và gợi ý theo sở thích', () => 
   });
 });
 
+describe('Đánh giá trang', () => {
+  it('đánh giá → điểm trung bình + số lượt + phân bố sao; đánh giá lại thì CẬP NHẬT (không thêm); xoá → tính lại; chủ trang được báo một lần', async () => {
+    const owner = await signUp(app);
+    const a = await signUp(app);
+    const b = await signUp(app);
+    const page = await mkPage(owner);
+    const first = await api(a).post(`/api/pages/${page.id}/reviews`).send({ rating: 5, text: '  Rất tốt  ' });
+    expect(first.body.review).toMatchObject({ rating: 5, text: 'Rất tốt', mine: true });
+    expect(first.body.summary).toEqual({ ratingAvg: 5, ratingCount: 1 });
+    await api(b).post(`/api/pages/${page.id}/reviews`).send({ rating: 2 });
+    await api(a).post(`/api/pages/${page.id}/reviews`).send({ rating: 4, text: 'Sau khi dùng thử thì 4 sao' });
+    const list = (await api(owner).get(`/api/pages/${page.id}/reviews`)).body;
+    expect(list.summary).toEqual({ avg: 3, count: 2, histogram: [0, 1, 0, 1, 0] });
+    expect(list.reviews).toHaveLength(2);
+    expect(list.mine).toBeNull();
+    expect((await api(a).get(`/api/pages/${page.id}/reviews`)).body.mine).toMatchObject({ rating: 4, text: 'Sau khi dùng thử thì 4 sao' });
+    expect((await api(a).get(`/api/pages/${page.id}`)).body.page).toMatchObject({ ratingAvg: 3, ratingCount: 2 });
+    const notes = (await api(owner).get('/api/notifications')).body.notifications as { content: string }[];
+    expect(notes.filter((n) => /đã đánh giá \d sao/.test(n.content))).toHaveLength(2); // a và b, lần sửa của a không báo lại
+
+    const removed = await api(a).delete(`/api/pages/${page.id}/reviews`);
+    expect(removed.body.summary).toEqual({ ratingAvg: 2, ratingCount: 1 });
+    await api(b).delete(`/api/pages/${page.id}/reviews`);
+    expect((await api(owner).get(`/api/pages/${page.id}`)).body.page).toMatchObject({ ratingAvg: 0, ratingCount: 0 });
+  });
+
+  it('quản trị viên (kể cả chủ trang) không tự đánh giá; người bị chặn với chủ trang không đánh giá được; dữ liệu sai → 400; trang lạ → 404', async () => {
+    const owner = await signUp(app);
+    const admin = await signUp(app);
+    const blocked = await signUp(app);
+    const page = await mkPage(owner);
+    await api(owner).post(`/api/pages/${page.id}/admins`).send({ userId: admin.id });
+    expect((await api(owner).post(`/api/pages/${page.id}/reviews`).send({ rating: 5 })).status).toBe(403);
+    expect((await api(admin).post(`/api/pages/${page.id}/reviews`).send({ rating: 5 })).status).toBe(403);
+    await api(owner).post(`/api/users/${blocked.id}/block`);
+    expect((await api(blocked).post(`/api/pages/${page.id}/reviews`).send({ rating: 5 })).status).toBe(403);
+    const fan = await signUp(app);
+    for (const body of [{}, { rating: 0 }, { rating: 6 }, { rating: 2.5 }, { rating: '5' }, { rating: 5, text: 'x'.repeat(1001) }]) expect((await api(fan).post(`/api/pages/${page.id}/reviews`).send(body)).status).toBe(400);
+    expect((await api(fan).post(`/api/pages/${bogusId}/reviews`).send({ rating: 5 })).status).toBe(404);
+    expect((await request(app).post(`/api/pages/${page.id}/reviews`).send({ rating: 5 })).status).toBe(401);
+  });
+
+  it('danh sách có phân trang (limit / skip); đánh giá của người đã bị xoá tài khoản bị bỏ qua', async () => {
+    const owner = await signUp(app);
+    const page = await mkPage(owner);
+    const users = await Promise.all(Array.from({ length: 3 }, () => signUp(app)));
+    for (const u of users) await api(u).post(`/api/pages/${page.id}/reviews`).send({ rating: 3 });
+    expect((await api(owner).get(`/api/pages/${page.id}/reviews?limit=2`)).body.reviews).toHaveLength(2);
+    expect((await api(owner).get(`/api/pages/${page.id}/reviews?limit=2&skip=2`)).body.reviews).toHaveLength(1);
+    await mongoose.connection.collection('users').deleteOne({ _id: new mongoose.Types.ObjectId(users[0].id) });
+    expect((await api(owner).get(`/api/pages/${page.id}/reviews`)).body.reviews).toHaveLength(2);
+  });
+});
+
+describe('Thông tin liên hệ và nút kêu gọi hành động (CTA) của trang', () => {
+  it('lưu điện thoại, email, giờ mở cửa, CTA; sửa từng phần; gỡ CTA bằng null; trang cũ không có CTA', async () => {
+    const owner = await signUp(app);
+    const fan = await signUp(app);
+    const page = (await api(owner).post('/api/pages').send({ name: 'Tiệm bánh', phone: '0901 234 567', email: 'tiem@bakery.vn', hours: '8:00 – 21:00', cta: { label: 'shop', url: 'https://shop.example/banh' } })).body.page;
+    expect(page).toMatchObject({ phone: '0901 234 567', email: 'tiem@bakery.vn', hours: '8:00 – 21:00', cta: { label: 'shop', url: 'https://shop.example/banh' } });
+    expect((await api(fan).get(`/api/pages/${page.id}`)).body.page.cta).toEqual({ label: 'shop', url: 'https://shop.example/banh' });
+    const edited = await api(owner).patch(`/api/pages/${page.id}`).send({ hours: '9:00 – 20:00' });
+    expect(edited.body.page).toMatchObject({ hours: '9:00 – 20:00', phone: '0901 234 567', cta: { label: 'shop' } });
+    expect((await api(owner).patch(`/api/pages/${page.id}`).send({ cta: null })).body.page.cta).toBeUndefined();
+    expect((await mkPage(owner, { name: 'Trang không CTA' })) as unknown as { cta?: unknown }).not.toHaveProperty('cta');
+  });
+
+  it('kiểm tra: CTA cần địa chỉ http(s) và nhãn hợp lệ; số điện thoại / email sai → 400; chỉ quản trị viên sửa', async () => {
+    const owner = await signUp(app);
+    const fan = await signUp(app);
+    const page = await mkPage(owner);
+    const patch = (body: Record<string, unknown>) => api(owner).patch(`/api/pages/${page.id}`).send(body);
+    expect((await patch({ cta: { label: 'shop', url: 'javascript:alert(1)' } })).status).toBe(400);
+    expect((await patch({ cta: { label: 'shop', url: '' } })).status).toBe(400);
+    expect((await patch({ cta: { label: 'hack', url: 'https://a.vn' } })).status).toBe(400);
+    expect((await patch({ phone: 'abc' })).status).toBe(400);
+    expect((await patch({ email: 'khong-phai-email' })).status).toBe(400);
+    expect((await patch({ phone: '', email: '' })).status).toBe(200); // để trống = xoá
+    expect((await api(fan).patch(`/api/pages/${page.id}`).send({ phone: '0901234567' })).status).toBe(403);
+  });
+});
+
 describe('Xu hướng (/api/trending)', () => {
   it('đếm chủ đề và hashtag của bài công khai trong 48 giờ; bỏ bài riêng tư, bài nhóm, reel, bài quá cũ; kết quả được nhớ 60 giây', async () => {
     await PostModel.deleteMany({});
@@ -394,6 +476,25 @@ describe('Realtime bổ sung', () => {
     expect(inbox.member['group:updated']).toEqual([{ groupId: group.id }]);
     expect(inbox.owner['group:updated']).toHaveLength(0);
     expect(inbox.outsider['group:updated']).toHaveLength(0);
+  });
+
+  it('theo dõi / bỏ theo dõi / đánh giá / sửa trang → chủ trang và quản trị viên nhận page:changed (người gây ra thì không)', async () => {
+    const owner = await signUp(app);
+    const admin = await signUp(app);
+    const fan = await signUp(app);
+    const page = await mkPage(owner);
+    await api(owner).post(`/api/pages/${page.id}/admins`).send({ userId: admin.id });
+    const inbox = { owner: await listen(owner, ['page:changed']), admin: await listen(admin, ['page:changed']), fan: await listen(fan, ['page:changed']) };
+    await api(fan).post(`/api/pages/${page.id}/follow`);
+    await api(fan).delete(`/api/pages/${page.id}/follow`);
+    await api(fan).post(`/api/pages/${page.id}/reviews`).send({ rating: 5 });
+    await api(fan).delete(`/api/pages/${page.id}/reviews`);
+    await api(admin).patch(`/api/pages/${page.id}`).send({ hours: '24/7' });
+    await settle();
+    expect(inbox.owner['page:changed']).toHaveLength(5);
+    expect(inbox.admin['page:changed']).toHaveLength(4); // trừ lần admin tự sửa
+    expect(inbox.fan['page:changed']).toHaveLength(0);
+    expect(inbox.owner['page:changed'][0]).toEqual({ pageId: page.id });
   });
 
   it('đánh dấu thông báo đã đọc → các tab khác của chính mình nhận notifications:read; người khác không', async () => {

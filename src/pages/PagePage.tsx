@@ -1,8 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { FileText, Info, Settings, Globe, MapPin, Tag, Users, Flag } from 'lucide-react';
+import { FileText, Info, Settings, Globe, MapPin, Tag, Users, Flag, Phone, Mail, Clock, Star, ExternalLink } from 'lucide-react';
 import { getSocket } from '../utils/socket';
-import { TopicBadges } from '../components/CommunityUi';
+import { PageReviews } from '../components/page/PageReviews';
+import { Stars, TopicBadges } from '../components/CommunityUi';
+import { CTA_LABELS } from '../utils/community';
 import { ReportButton } from '../components/SystemReport';
 import { api, ApiError } from '../utils/api';
 import { Page } from '../types';
@@ -18,7 +20,7 @@ import { EmptyState, ErrorState, PageLoading, PostSkeleton, TabButton, SquareAva
 // Trang một Trang / fanpage (/pages/:id): ảnh bìa, tên, danh mục, số người theo dõi, nút Theo dõi,
 // và các tab Bài viết (chủ trang / quản trị viên đăng bài với tư cách trang) · Giới thiệu · Quản trị (chỉ quản trị viên).
 
-type Tab = 'posts' | 'about' | 'admin';
+type Tab = 'posts' | 'about' | 'reviews' | 'admin';
 
 const PostsTab: React.FC<{ page: Page }> = ({ page }) => {
   const { posts, loadPagePosts } = useSocial();
@@ -57,6 +59,9 @@ const AboutTab: React.FC<{ page: Page }> = ({ page }) => {
     [Users, 'Người theo dõi', `${page.followersCount} người`],
     ...(page.website ? ([[Globe, 'Website', <a key="w" href={page.website} target="_blank" rel="noreferrer noopener" className="text-blue-600 hover:underline break-all">{page.website}</a>]] as [typeof Tag, string, React.ReactNode][]) : []),
     ...(page.address ? ([[MapPin, 'Địa chỉ', page.address]] as [typeof Tag, string, React.ReactNode][]) : []),
+    ...(page.phone ? ([[Phone, 'Điện thoại', <a key="p" href={`tel:${page.phone}`} className="text-blue-600 hover:underline">{page.phone}</a>]] as [typeof Tag, string, React.ReactNode][]) : []),
+    ...(page.email ? ([[Mail, 'Email', <a key="e" href={`mailto:${page.email}`} className="text-blue-600 hover:underline break-all">{page.email}</a>]] as [typeof Tag, string, React.ReactNode][]) : []),
+    ...(page.hours ? ([[Clock, 'Giờ mở cửa', page.hours]] as [typeof Tag, string, React.ReactNode][]) : []),
   ];
   return (
     <div className="card p-5 sm:p-6 space-y-5">
@@ -126,6 +131,11 @@ export const PagePage: React.FC = () => {
             <h1 className="text-2xl font-bold tracking-tight text-slate-900 break-words">{page.name}</h1>
             <p className="mt-1 text-xs text-slate-500">
               {categoryLabel(page.category)} · <span>{page.followersCount} người theo dõi</span>
+              {!!page.ratingCount && (
+                <span className="inline-flex items-center gap-1 ml-2 align-middle">
+                  <Stars value={page.ratingAvg ?? 0} className="w-3.5 h-3.5" /> {page.ratingAvg?.toFixed(1)} ({page.ratingCount})
+                </span>
+              )}
               {page.myRole && <span className="ml-2 font-semibold text-blue-700 bg-blue-50 rounded-full px-2 py-0.5">{page.myRole === 'owner' ? 'Chủ trang' : 'Quản trị viên'}</span>}
             </p>
             <div className="mt-1.5">
@@ -136,6 +146,11 @@ export const PagePage: React.FC = () => {
             <ReportButton targetType="page" targetId={page.id} label="Báo cáo trang" className="icon-btn">
               <Flag className="w-4 h-4" />
             </ReportButton>
+          )}
+          {page.cta && (
+            <a href={page.cta.url} target="_blank" rel="noreferrer noopener" className="btn-secondary shrink-0">
+              {CTA_LABELS[page.cta.label]} <ExternalLink className="w-4 h-4" />
+            </a>
           )}
           <button onClick={toggleFollow} disabled={busy} aria-pressed={page.isFollowing} className={`${page.isFollowing ? 'btn-secondary' : 'btn-primary'} btn-stable shrink-0`}>
             {page.isFollowing ? 'Đang theo dõi' : 'Theo dõi'}
@@ -151,6 +166,9 @@ export const PagePage: React.FC = () => {
           <TabButton icon={Info} active={tab === 'about'} onClick={() => setTab('about')}>
             Giới thiệu
           </TabButton>
+          <TabButton icon={Star} active={tab === 'reviews'} onClick={() => setTab('reviews')}>
+            Đánh giá{!!page.ratingCount && ` (${page.ratingCount})`}
+          </TabButton>
           {page.myRole && (
             <TabButton icon={Settings} active={tab === 'admin'} onClick={() => setTab('admin')}>
               Quản trị
@@ -162,6 +180,7 @@ export const PagePage: React.FC = () => {
       <div className="max-w-3xl mx-auto">
         {tab === 'posts' && <PostsTab page={page} />}
         {tab === 'about' && <AboutTab page={page} />}
+        {tab === 'reviews' && <PageReviews page={page} reload={load} />}
         {tab === 'admin' && page.myRole && <PageAdminTab page={page} reload={load} />}
       </div>
     </div>

@@ -5,9 +5,10 @@ import request from 'supertest';
 import mongoose from 'mongoose';
 import type { Express } from 'express';
 import { setupSocketServer } from '../../server/socketServer';
-import { buildApp, connectTestDb, disconnectTestDb, signUp, as, TestUser } from './helpers';
+import { buildApp, connectTestDb, disconnectTestDb, signUp, as, bogusId, TestUser } from './helpers';
 import { PostModel } from '../../server/models/Post';
 import { UserModel } from '../../server/models/User';
+import { PageFollowModel } from '../../server/models/PageFollow';
 
 // "Vì sao tôi thấy bài này", chống spam trong gợi ý, sự kiện của nhóm (tạo / tham gia / quan tâm / xoá, realtime) và thống kê của trang.
 
@@ -125,3 +126,50 @@ describe('Chống spam / nội dung kém chất lượng trong gợi ý', () => 
   });
 });
 
+describe('Thống kê của trang (/api/pages/:id/insights)', () => {
+  it('chỉ quản trị viên xem; trả đủ 14 ngày, người theo dõi mới theo ngày, tổng tương tác, 3 bài nổi bật, điểm đánh giá', async () => {
+    const owner = await signUp(app);
+    const fans = await Promise.all(Array.from({ length: 5 }, () => signUp(app)));
+    const page = (await api(owner).post('/api/pages').send({ name: 'Trang thống kê' })).body.page as { id: string };
+    for (const f of fans) await api(f).post(`/api/pages/${page.id}/follow`);
+    // lùi 2 người theo dõi về hôm kia và 1 người về 30 ngày trước (ngoài khoảng 14 ngày)
+    const follows = await PageFollowModel.find({ page: page.id }).sort({ createdAt: 1 });
+    await PageFollowModel.collection.updateOne({ _id: follows[0]._id }, { $set: { createdAt: new Date(Date.now() - 2 * 86_400_000) } });
+    await PageFollowModel.collection.updateOne({ _id: follows[1]._id }, { $set: { createdAt: new Date(Date.now() - 2 * 86_400_000) } });
+    await PageFollowModel.collection.updateOne({ _id: follows[2]._id }, { $set: { createdAt: new Date(Date.now() - 30 * 86_400_000) } });
+
+    const big = (await api(owner).post(`/api/pages/${page.id}/posts`).send({ content: 'Bài nổi bật nhất' })).body.post;
+    const mid = (await api(owner).post(`/api/pages/${page.id}/posts`).send({ content: 'Bài vừa vừa' })).body.post;
+    for (let i = 0; i < 4; i++) await api(owner).post(`/api/pages/${page.id}/posts`).send({ content: `Bài thường ${i}` });
+    for (const f of fans) await api(f).post(`/api/posts/${big.id}/react`).send({ type: 'like' });
+    await api(fans[0]).post(`/api/posts/${big.id}/share`).send({});
+    await api(fans[1]).post('/api/comments').send({ postId: mid.id, content: 'Hay' });
+    await api(fans[2]).post(`/api/pages/${page.id}/reviews`).send({ rating: 4 });
+
+    expect((await api(fans[0]).get(`/api/pages/${page.id}/insights`)).status).toBe(403);
+    expect((await request(app).get(`/api/pages/${page.id}/insights`)).status).toBe(401);
+    expect((await api(owner).get(`/api/pages/${bogusId}/insights`)).status).toBe(404);
+
+    const res = (await api(owner).get(`/api/pages/${page.id}/insights`)).body;
+    expect(res.followers).toHaveLength(14);
+    expect(res.followers.every((d: { date: string }) => /^\d{4}-\d{2}-\d{2}$/.test(d.date))).toBe(true);
+    expect(res.followers.map((d: { date: string }) => d.date)).toEqual([...res.followers.map((d: { date: string }) => d.date)].sort());
+    expect(res.newFollowers).toBe(4); // 5 theo dõi − 1 người ngoài 14 ngày
+    expect(res.followers.reduce((s: number, d: { count: number }) => s + d.count, 0)).toBe(4);
+    expect(res.followers.at(-1).count).toBe(2); // hôm nay: 2 người; hôm kia: 2 người
+    expect(res.followers.at(-3).count).toBe(2);
+    expect(res.totals).toEqual({ followers: 5, posts: 6, reactions: 5, comments: 1, shares: 1 });
+    expect(res.topPosts.map((p: { content: string }) => p.content).slice(0, 2)).toEqual(['Bài nổi bật nhất', 'Bài vừa vừa']);
+    expect(res.topPosts).toHaveLength(3);
+    expect(res.topPosts[0]).toMatchObject({ reactions: 5 });
+    expect(res.rating).toEqual({ avg: 4, count: 1 });
+  });
+
+  it('trang chưa có gì → toàn số 0, không lỗi', async () => {
+    const owner = await signUp(app);
+    const page = (await api(owner).post('/api/pages').send({ name: 'Trang trống' })).body.page;
+    const res = (await api(owner).get(`/api/pages/${page.id}/insights`)).body;
+    expect(res).toMatchObject({ newFollowers: 0, totals: { followers: 0, posts: 0, reactions: 0, comments: 0, shares: 0 }, topPosts: [], rating: { avg: 0, count: 0 } });
+    expect(res.followers).toHaveLength(14);
+  });
+});

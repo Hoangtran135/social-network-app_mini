@@ -1,12 +1,13 @@
 import { Router, RequestHandler } from 'express';
 import { PageModel } from '../models/Page';
+import { PageReviewModel } from '../models/PageReview';
 import { PageFollowModel } from '../models/PageFollow';
 import { PostModel } from '../models/Post';
 import { CommentModel } from '../models/Comment';
 import { UserModel } from '../models/User';
 import { createNotification } from '../createNotification';
 import { requireAuth } from '../jwtAuth';
-import { validate, createPageSchema, updatePageSchema, pageAdminSchema, createPagePostSchema } from '../validation';
+import { validate, createPageSchema, updatePageSchema, pageAdminSchema, createPagePostSchema, reviewSchema } from '../validation';
 import { emitToUsers } from '../socketServer';
 import { rankPages } from '../recommend';
 import { buildPoll } from '../polls';
@@ -85,7 +86,7 @@ pagesRouter.get('/', async (req, res) => {
 
 /** Tạo trang: người tạo là chủ trang. */
 pagesRouter.post('/', validate(createPageSchema), async (req, res) => {
-  const page = await PageModel.create({ ...req.body, topics: topicsFor(`${req.body.name} ${req.body.description}`, req.body.topics), owner: req.userId });
+  const page = await PageModel.create({ ...req.body, cta: req.body.cta ?? undefined, topics: topicsFor(`${req.body.name} ${req.body.description}`, req.body.topics), owner: req.userId });
   await page.populate(['owner', 'admins']);
   res.json({ page: pageToJson(page, req.userId, false) });
 });
@@ -95,7 +96,9 @@ pagesRouter.get('/:id', withPage, (req, res) => res.json({ page: pageToJson(res.
 /** Sửa trang (chủ trang + quản trị viên). */
 pagesRouter.patch('/:id', withPage, requirePageAdmin, validate(updatePageSchema), async (req, res) => {
   const { page, following } = res.locals;
-  Object.assign(page, req.body);
+  const { cta, ...rest } = req.body;
+  Object.assign(page, rest);
+  if (cta !== undefined) page.cta = cta ?? undefined; // null = gỡ nút kêu gọi hành động
   if (req.body.name !== undefined || req.body.description !== undefined || req.body.topics !== undefined) page.topics = topicsFor(`${page.name} ${page.description}`, req.body.topics);
   await page.save();
   res.json({ page: pageToJson(page, req.userId, following) });
@@ -143,6 +146,42 @@ pagesRouter.delete('/:id/follow', withPage, async (req, res) => {
 });
 
 /** Danh sách người theo dõi (chỉ quản trị viên của trang). */
+/**
+ * Thống kê của trang (chỉ quản trị viên): người theo dõi mới theo từng ngày trong 14 ngày qua (đủ 14 mốc, ngày không có = 0), tổng tương tác của bài,
+ * 3 bài nổi bật nhất (điểm = cảm xúc + 2×bình luận + 3×chia sẻ) và điểm đánh giá.
+ */
+pagesRouter.get('/:id/insights', withPage, requirePageAdmin, async (_req, res) => {
+  const { page } = res.locals;
+  const DAYS = 14;
+  const VN = 7 * 3_600_000; // chia ngày theo giờ Việt Nam (UTC+7), không phụ thuộc múi giờ máy chủ
+  const today = new Date(Date.now() + VN);
+  today.setUTCHours(0, 0, 0, 0);
+  const start = new Date(today.getTime() - (DAYS - 1) * 86_400_000 - VN); // 0h giờ VN của ngày đầu tiên
+  const [perDay, posts] = await Promise.all([
+    PageFollowModel.aggregate([{ $match: { page: page._id, createdAt: { $gte: start } } }, { $group: { _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt', timezone: '+07:00' } }, count: { $sum: 1 } } }]),
+    PostModel.find({ page: page._id }).select('content reactions commentsCount sharesCount viewsCount createdAt').lean(),
+  ]);
+  const byDay = new Map<string, number>(perDay.map((r: { _id: string; count: number }) => [r._id, r.count]));
+  const followers = Array.from({ length: DAYS }, (_, i) => {
+    const date = new Date(today.getTime() - (DAYS - 1 - i) * 86_400_000).toISOString().slice(0, 10);
+    return { date, count: byDay.get(date) ?? 0 };
+  });
+  const score = (p: Doc) => p.reactions.length + 2 * p.commentsCount + 3 * p.sharesCount;
+  res.json({
+    followers,
+    newFollowers: followers.reduce((sum, d) => sum + d.count, 0),
+    totals: {
+      followers: page.followersCount || 0,
+      posts: posts.length,
+      reactions: posts.reduce((sum: number, p: Doc) => sum + p.reactions.length, 0),
+      comments: posts.reduce((sum: number, p: Doc) => sum + p.commentsCount, 0),
+      shares: posts.reduce((sum: number, p: Doc) => sum + p.sharesCount, 0),
+    },
+    topPosts: [...posts].sort((a: Doc, b: Doc) => score(b) - score(a)).slice(0, 3).map((p: Doc) => ({ id: getId(p), content: (p.content || '').slice(0, 100), reactions: p.reactions.length, comments: p.commentsCount, shares: p.sharesCount, createdAt: p.createdAt })),
+    rating: { avg: page.ratingAvg || 0, count: page.ratingCount || 0 },
+  });
+});
+
 pagesRouter.get('/:id/followers', withPage, requirePageAdmin, async (req, res) => {
   const { limit, skip } = pageParams(req.query, 50);
   const follows = await PageFollowModel.find({ page: res.locals.page._id }).sort({ createdAt: -1 }).limit(limit).skip(skip).populate('user');
@@ -208,6 +247,58 @@ pagesRouter.post('/:id/posts/:postId/pin', withPage, requirePageAdmin, async (re
   await post.populate(POPULATE);
   res.json({ post: postToJson(post, req.userId) });
   emitToAllowedViewers('public', req.userId, 'post:update', { post: postToJson(post) });
+});
+
+// ----- Đánh giá trang -----
+
+/** Cập nhật điểm trung bình + số lượt đánh giá lưu sẵn trên trang (tính lại từ toàn bộ đánh giá). */
+async function refreshRating(pageId: unknown) {
+  const [row] = await PageReviewModel.aggregate([{ $match: { page: pageId } }, { $group: { _id: null, avg: { $avg: '$rating' }, count: { $sum: 1 } } }]);
+  const summary = { ratingAvg: row ? Math.round(row.avg * 10) / 10 : 0, ratingCount: row?.count ?? 0 };
+  await PageModel.updateOne({ _id: pageId }, summary);
+  return summary;
+}
+
+const reviewToJson = (r: Doc, viewerId: string) => ({ id: getId(r), user: userToJson(r.user), rating: r.rating, text: r.text || '', createdAt: r.createdAt, updatedAt: r.updatedAt, mine: getId(r.user) === viewerId });
+
+/** Đánh giá của trang: danh sách (mới nhất trước), đánh giá của mình và phân bố số sao. */
+pagesRouter.get('/:id/reviews', withPage, async (req, res) => {
+  const { limit, skip } = pageParams(req.query, 20);
+  const pageId = res.locals.page._id;
+  const [reviews, mine, histogramRows] = await Promise.all([
+    PageReviewModel.find({ page: pageId }).sort({ createdAt: -1 }).limit(limit).skip(skip).populate('user'),
+    PageReviewModel.findOne({ page: pageId, user: req.userId }).populate('user'),
+    PageReviewModel.aggregate([{ $match: { page: pageId } }, { $group: { _id: '$rating', n: { $sum: 1 } } }]),
+  ]);
+  const histogram = [1, 2, 3, 4, 5].map((star) => histogramRows.find((r: { _id: number; n: number }) => r._id === star)?.n ?? 0);
+  res.json({
+    reviews: reviews.filter((r: Doc) => r.user).map((r: Doc) => reviewToJson(r, req.userId)),
+    mine: mine ? reviewToJson(mine, req.userId) : null,
+    summary: { avg: res.locals.page.ratingAvg || 0, count: res.locals.page.ratingCount || 0, histogram },
+  });
+});
+
+/** Đánh giá (hoặc sửa đánh giá) một trang: 1–5 sao + nhận xét. Quản trị viên không tự đánh giá trang mình; người bị chặn với chủ trang không đánh giá được. */
+pagesRouter.post('/:id/reviews', withPage, validate(reviewSchema), async (req, res) => {
+  const { page } = res.locals;
+  const me = req.userId;
+  if (isAdminOf(page, me)) return res.status(403).json({ error: 'Quản trị viên không thể tự đánh giá trang của mình.' });
+  if (await isBlockedBetween(me, getId(page.owner))) return res.status(403).json({ error: 'Không thể đánh giá trang này.' });
+  const existing = await PageReviewModel.findOne({ page: page._id, user: me }).select('_id');
+  const review = await PageReviewModel.findOneAndUpdate({ page: page._id, user: me }, { rating: req.body.rating, text: req.body.text }, { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true }).populate('user');
+  const summary = await refreshRating(page._id);
+  if (!existing) await createNotification({ user: getId(page.owner), actor: me, type: 'system', content: `đã đánh giá ${req.body.rating} sao cho trang "${page.name}" của bạn.`, targetId: page.id, targetType: 'page' });
+  res.json({ review: reviewToJson(review, me), summary });
+  emitToPageAdmins(page, me);
+});
+
+/** Xoá đánh giá của mình. */
+pagesRouter.delete('/:id/reviews', withPage, async (req, res) => {
+  const { page } = res.locals;
+  await PageReviewModel.deleteOne({ page: page._id, user: req.userId });
+  const summary = await refreshRating(page._id);
+  res.json({ ok: true, summary });
+  emitToPageAdmins(page, req.userId);
 });
 
 /** Xoá bài của trang (chủ trang + quản trị viên, kể cả bài do người khác đăng). */

@@ -217,6 +217,12 @@ export interface Page {
   isFollowing: boolean;
   admins?: User[]; // chỉ có khi mình là quản trị viên: chủ trang + các quản trị viên
   topics?: string[]; // chủ đề của trang
+  phone?: string;
+  email?: string;
+  hours?: string;
+  cta?: { label: 'contact' | 'shop' | 'book' | 'learn' | 'call' | 'sign_up'; url: string }; // nút kêu gọi hành động
+  ratingAvg?: number; // điểm đánh giá trung bình 0–5
+  ratingCount?: number;
   reasons?: string[]; // chỉ có ở danh sách gợi ý
 }
 
@@ -357,7 +363,32 @@ export interface Poll {
   myVotes: number[]; // chỉ số các lựa chọn mình đã chọn
 }
 
+export interface PageReview {
+  id: string;
+  user: User;
+  rating: number;
+  text: string;
+  createdAt: string;
+  updatedAt: string;
+  mine: boolean;
+}
+
+export interface ReviewSummary {
+  avg: number;
+  count: number;
+  histogram: number[]; // số lượt đánh giá 1..5 sao
+}
+
 export interface Trending {
   topics: { id: string; label: string; count: number }[];
   hashtags: { tag: string; count: number }[];
+}
+
+// ----- Sự kiện của nhóm, thống kê của trang -----
+export interface PageInsights {
+  followers: { date: string; count: number }[]; // 14 ngày gần nhất, cũ → mới
+  newFollowers: number;
+  totals: { followers: number; posts: number; reactions: number; comments: number; shares: number };
+  topPosts: { id: string; content: string; reactions: number; comments: number; shares: number; createdAt: string }[];
+  rating: { avg: number; count: number };
 }

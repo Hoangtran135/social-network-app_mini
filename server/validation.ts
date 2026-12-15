@@ -1,5 +1,5 @@
 import { z, ZodType } from 'zod';
-import { PAGE_CATEGORIES } from './models/Page';
+import { PAGE_CATEGORIES, PAGE_CTA_LABELS } from './models/Page';
 import { REPORT_TARGETS, REPORT_REASONS } from './models/Report';
 import { TOPIC_IDS } from './topics';
 import { SIGNAL_TYPES } from './models/Signal';
@@ -153,8 +153,16 @@ export const createReelSchema = z.object({
 // ----- Trang (fanpage) -----
 const pageCategory = z.enum(PAGE_CATEGORIES);
 const webUrl = z.string().trim().max(300).refine((v) => v === '' || /^https?:\/\//i.test(v), 'Website phải bắt đầu bằng http:// hoặc https://');
-export const createPageSchema = z.object({
+const phone = z.string().trim().max(30).refine((v) => v === '' || /^[0-9+().\-\s]{6,30}$/.test(v), 'Số điện thoại không hợp lệ.');
+const pageContact = {
+  phone: phone.optional(),
+  email: z.string().trim().max(200).refine((v) => v === '' || z.string().email().safeParse(v).success, 'Email không hợp lệ.').optional(),
+  hours: text(200).optional(),
+  cta: z.object({ label: z.enum(PAGE_CTA_LABELS), url: webUrl.min(1) }).nullable().optional(),
   topics: topicList.optional(),
+};
+export const createPageSchema = z.object({
+  ...pageContact,
   name: text(80).min(2),
   category: pageCategory.default('other'),
   description: text(1000).default(''),
@@ -164,7 +172,7 @@ export const createPageSchema = z.object({
   cover: url.optional(),
 });
 export const updatePageSchema = z.object({
-  topics: topicList.optional(),
+  ...pageContact,
   name: text(80).min(2).optional(),
   category: pageCategory.optional(),
   description: text(1000).optional(),
@@ -234,3 +242,4 @@ export const announcementSchema = z.object({ title: text(100).min(1), message: t
 export const signalsSchema = z.object({
   events: z.array(z.object({ postId: id, type: z.enum(SIGNAL_TYPES), ms: z.number().int().min(0).max(600_000).optional() })).min(1).max(50),
 });
+export const reviewSchema = z.object({ rating: z.number().int().min(1).max(5), text: text(1000).default('') });

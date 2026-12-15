@@ -7,6 +7,7 @@ import { useFileUpload } from '../../../hooks/useFileUpload';
 import { AdminSection, FormField, SquareAvatar } from '../../ui';
 import { PAGE_CATEGORIES } from '../pageUi';
 import { TopicPicker } from '../../TopicPicker';
+import { CTA_LABELS } from '../../../utils/community';
 
 // Mục "Thông tin trang" của tab Quản trị: tên, danh mục, giới thiệu, website, địa chỉ, ảnh đại diện và ảnh bìa.
 
@@ -17,6 +18,11 @@ export const PageSettings: React.FC<{ page: Page; reload: () => void }> = ({ pag
     description: page.description,
     website: page.website || '',
     address: page.address || '',
+    phone: page.phone || '',
+    email: page.email || '',
+    hours: page.hours || '',
+    ctaLabel: page.cta?.label ?? ('' as '' | keyof typeof CTA_LABELS),
+    ctaUrl: page.cta?.url || '',
     topics: page.topics ?? [],
     avatar: page.avatar || '',
     cover: page.cover || '',
@@ -37,6 +43,10 @@ export const PageSettings: React.FC<{ page: Page; reload: () => void }> = ({ pag
           description: form.description.trim(),
           website: form.website.trim(),
           address: form.address.trim(),
+          phone: form.phone.trim(),
+          email: form.email.trim(),
+          hours: form.hours.trim(),
+          cta: form.ctaLabel && form.ctaUrl.trim() ? { label: form.ctaLabel, url: form.ctaUrl.trim() } : null,
           topics: form.topics,
           avatar: form.avatar || undefined,
           cover: form.cover || undefined,
@@ -86,6 +96,30 @@ export const PageSettings: React.FC<{ page: Page; reload: () => void }> = ({ pag
           <p className="field-label mb-1.5">Chủ đề của trang <span className="font-normal normal-case text-slate-400">(tối đa 3; bỏ trống thì tự gán)</span></p>
           <TopicPicker value={form.topics} onChange={(ids) => set('topics', ids)} max={3} label="Chủ đề của trang" />
         </div>
+        <fieldset className="space-y-4">
+          <legend className="field-label mb-1.5">Liên hệ và nút hành động</legend>
+          <div className="grid sm:grid-cols-2 gap-4">
+            <FormField label="Số điện thoại" type="tel" maxLength={30} value={form.phone} onChange={(e) => set('phone', e.target.value)} />
+            <FormField label="Email liên hệ" type="email" maxLength={200} value={form.email} onChange={(e) => set('email', e.target.value)} />
+          </div>
+          <FormField label="Giờ mở cửa" maxLength={200} value={form.hours} onChange={(e) => set('hours', e.target.value)} placeholder="VD: 8:00 – 21:00 hằng ngày" />
+          <div className="grid sm:grid-cols-[12rem_1fr] gap-4">
+            <div>
+              <label htmlFor="ps-cta" className="field-label block mb-1.5">
+                Nút kêu gọi hành động
+              </label>
+              <select id="ps-cta" value={form.ctaLabel} onChange={(e) => set('ctaLabel', e.target.value as typeof form.ctaLabel)} className="input">
+                <option value="">Không có</option>
+                {Object.entries(CTA_LABELS).map(([key, label]) => (
+                  <option key={key} value={key}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <FormField label="Liên kết của nút" type="url" inputMode="url" value={form.ctaUrl} onChange={(e) => set('ctaUrl', e.target.value)} placeholder="https://..." disabled={!form.ctaLabel} />
+          </div>
+        </fieldset>
         <button type="submit" disabled={busy || form.name.trim().length < 2} className="btn-primary">
           Lưu thay đổi
         </button>

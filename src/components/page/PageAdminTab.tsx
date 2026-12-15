@@ -8,6 +8,7 @@ import { useManageAction } from '../../hooks/useManageAction';
 import { PageSettings } from './admin/PageSettingsSection';
 import { PageAdmins } from './admin/PageAdminsSection';
 import { PageFollowers } from './admin/PageFollowersSection';
+import { PageInsightsSection } from './admin/PageInsightsSection';
 
 // Tab "Quản trị" của Trang (chủ trang + quản trị viên): thông tin trang, quản trị viên, người theo dõi, xoá trang.
 // Mỗi mục là một file riêng trong thư mục admin/.
@@ -18,6 +19,7 @@ export const PageAdminTab: React.FC<{ page: Page; reload: () => void }> = ({ pag
   const { act, busy } = useManageAction();
   return (
     <div className="space-y-5">
+      <PageInsightsSection page={page} />
       <PageSettings page={page} reload={reload} />
       <PageAdmins page={page} reload={reload} />
       <PageFollowers page={page} />

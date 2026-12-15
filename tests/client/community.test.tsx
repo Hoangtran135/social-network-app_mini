@@ -18,6 +18,8 @@ beforeEach(() => {
   resetSignals();
 });
 
+type Ctx = ReturnType<typeof renderApp>['user'];
+const confirmDialog = async (user: Ctx, button = 'Đồng ý') => user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: button }));
 const pollOf = (extra: Partial<Poll> = {}): Poll => ({ options: [{ text: 'Cà phê', votes: 2 }, { text: 'Trà', votes: 1 }], multiple: false, totalVoters: 3, myVotes: [], ...extra });
 const pollPost = (id: string, extra: Partial<Post> = {}, poll: Partial<Poll> = {}): Post => ({ id, author: db.users.find((u) => u.id === 'f1')!, content: `Câu hỏi ${id}`, privacy: 'public', createdAt: new Date().toISOString(), reactions: [], commentsCount: 0, sharesCount: 0, isSaved: false, pinned: false, poll: pollOf(poll), ...extra });
 const withPosts = (...list: Post[]) => () => void db.posts.unshift(...list);
@@ -377,6 +379,12 @@ describe('Trang (fanpage): gợi ý, chủ đề, liên hệ, CTA', () => {
     expect(screen.getAllByText('Nhóm Riêng Tư')).toHaveLength(1);
   });
 
+  it('thẻ trang hiện điểm sao + số đánh giá khi có', async () => {
+    renderApp('/pages', { seed: () => void Object.assign(db.pages[0], { ratingAvg: 4.5, ratingCount: 12, topics: ['cong-nghe'] }) });
+    expect((await screen.findAllByText('4.5 (12)')).length).toBeGreaterThan(0);
+    expect(screen.getAllByText('💻 Công nghệ').length).toBeGreaterThan(0);
+  });
+
   it('tạo trang: chọn chủ đề → gửi topics', async () => {
     const { user } = renderApp('/pages');
     await user.click(await screen.findByRole('button', { name: 'Tạo trang' }));
@@ -387,6 +395,43 @@ describe('Trang (fanpage): gợi ý, chủ đề, liên hệ, CTA', () => {
     await waitFor(() => expect(calls.find((c) => c.method === 'POST' && c.path === '/pages')?.body).toMatchObject({ topics: ['sach'] }));
   });
 
+  it('quản trị: lưu điện thoại, email, giờ mở cửa, CTA + chủ đề; bỏ CTA thì gửi null', async () => {
+    const { user } = renderApp('/pages/pg2');
+    await user.click(await screen.findByRole('button', { name: 'Quản trị' }));
+    await user.type(await screen.findByLabelText('Số điện thoại'), '0901234567');
+    await user.type(screen.getByLabelText('Email liên hệ'), 'tiem@x.vn');
+    await user.type(screen.getByLabelText('Giờ mở cửa'), '8h – 21h');
+    expect((screen.getByLabelText('Liên kết của nút') as HTMLInputElement).disabled).toBe(true);
+    await user.selectOptions(screen.getByLabelText('Nút kêu gọi hành động'), 'shop');
+    await user.type(screen.getByLabelText('Liên kết của nút'), 'https://shop.example');
+    await user.click(within(screen.getByRole('group', { name: 'Chủ đề của trang' })).getByRole('button', { name: /Ẩm thực/ }));
+    await user.click(screen.getByRole('button', { name: 'Lưu thay đổi' }));
+    await waitFor(() => expect(calls.find((c) => c.method === 'PATCH' && c.path === '/pages/pg2')?.body).toMatchObject({ phone: '0901234567', email: 'tiem@x.vn', hours: '8h – 21h', cta: { label: 'shop', url: 'https://shop.example' }, topics: ['am-thuc'] }));
+    await user.selectOptions(screen.getByLabelText('Nút kêu gọi hành động'), '');
+    await user.click(screen.getByRole('button', { name: 'Lưu thay đổi' }));
+    await waitFor(() => expect(calls.filter((c) => c.method === 'PATCH' && c.path === '/pages/pg2').at(-1)?.body).toMatchObject({ cta: null }));
+  });
+
+  it('trang có CTA → nút mở liên kết ở đầu trang; tab Giới thiệu hiện điện thoại, email, giờ mở cửa dạng liên kết', async () => {
+    const { user } = renderApp('/pages/pg1', { seed: () => void Object.assign(db.pages[0], { phone: '0901234567', email: 'cn@x.vn', hours: '9h – 18h', cta: { label: 'learn', url: 'https://cn.example/more' }, topics: ['cong-nghe'] }) });
+    const cta = await screen.findByRole('link', { name: /Tìm hiểu thêm/ });
+    expect(cta.getAttribute('href')).toBe('https://cn.example/more');
+    expect(cta.getAttribute('target')).toBe('_blank');
+    expect(screen.getByText('💻 Công nghệ')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Giới thiệu' }));
+    expect(screen.getByRole('link', { name: '0901234567' }).getAttribute('href')).toBe('tel:0901234567');
+    expect(screen.getByRole('link', { name: 'cn@x.vn' }).getAttribute('href')).toBe('mailto:cn@x.vn');
+    expect(screen.getByText('9h – 18h')).toBeTruthy();
+  });
+
+  it('trang không có CTA / liên hệ thì không hiện nút và các dòng đó', async () => {
+    const { user } = renderApp('/pages/pg1');
+    await screen.findByRole('heading', { name: 'Trang Công Nghệ' });
+    expect(screen.queryByRole('link', { name: /Mua ngay|Liên hệ|Đặt lịch|Gọi ngay|Đăng ký/ })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Giới thiệu' }));
+    expect(screen.queryByText('Giờ mở cửa')).toBeNull();
+  });
+
   it('page:changed của trang đang xem → tải lại số liệu (số người theo dõi); của trang khác thì bỏ qua', async () => {
     renderApp('/pages/pg1');
     await screen.findByText(/5 người theo dõi/);
@@ -394,6 +439,85 @@ describe('Trang (fanpage): gợi ý, chủ đề, liên hệ, CTA', () => {
     db.pages[0].followersCount = 7;
     act(() => serverEmit('page:changed', { pageId: 'pg1' }));
     expect(await screen.findByText(/7 người theo dõi/)).toBeTruthy();
+  });
+});
+
+describe('Đánh giá trang', () => {
+  const openReviews = async (path = '/pages/pg1', seed?: () => void) => {
+    const ctx = renderApp(path, { seed });
+    await ctx.user.click(await screen.findByRole('button', { name: /^Đánh giá/ }));
+    return ctx;
+  };
+  const review = (id: string, name: string, rating: number, mine = false) => ({ id, user: makeUser(`r${id}`, name), rating, text: `Nhận xét ${name}`, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), mine });
+
+  it('chưa có đánh giá: hiện "–", màn hình trống; gửi 1 đánh giá → điểm trung bình, phân bố sao, tiêu đề tab cập nhật', async () => {
+    const { user } = await openReviews();
+    expect((await screen.findByTestId('rating-avg')).textContent).toBe('–');
+    expect(screen.getByText('Chưa có đánh giá nào')).toBeTruthy();
+    const submit = screen.getByRole('button', { name: 'Gửi đánh giá' }) as HTMLButtonElement;
+    expect(submit.disabled).toBe(true);
+    await user.click(screen.getByRole('radio', { name: '4 sao' }));
+    await user.type(screen.getByLabelText('Nhận xét'), 'Dịch vụ tốt');
+    await user.click(submit);
+    expect(await screen.findByText('Cảm ơn bạn đã đánh giá!')).toBeTruthy();
+    expect(calls.find((c) => c.method === 'POST' && c.path === '/pages/pg1/reviews')?.body).toEqual({ rating: 4, text: 'Dịch vụ tốt' });
+    await waitFor(() => expect(screen.getByTestId('rating-avg').textContent).toBe('4.0'));
+    expect(within(screen.getByRole('list', { name: 'Danh sách đánh giá' })).getByText('Dịch vụ tốt')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Đánh giá \(1\)/ })).toBeTruthy();
+  });
+
+  it('đã đánh giá: ô sửa có sẵn nội dung; "Cập nhật đánh giá" không tạo thêm; "Xoá" hỏi xác nhận', async () => {
+    const { user } = await openReviews('/pages/pg1', () => void (db.reviews.pg1 = [review('1', 'Tôi', 5, true), review('2', 'Người khác', 3)]));
+    expect(await screen.findByText('Đánh giá của bạn')).toBeTruthy();
+    expect((screen.getByLabelText('Nhận xét') as HTMLTextAreaElement).value).toBe('Nhận xét Tôi');
+    expect(screen.getByRole('radio', { name: '5 sao' }).getAttribute('aria-checked')).toBe('true');
+    expect(screen.getByTestId('rating-avg').textContent).toBe('4.0');
+    await user.click(screen.getByRole('radio', { name: '2 sao' }));
+    await user.click(screen.getByRole('button', { name: 'Cập nhật đánh giá' }));
+    expect(await screen.findByText('Đã cập nhật đánh giá của bạn.')).toBeTruthy();
+    await waitFor(() => expect(screen.getByTestId('rating-avg').textContent).toBe('2.5'));
+    expect(db.reviews.pg1).toHaveLength(2);
+
+    await user.click(screen.getByRole('button', { name: /Xoá/ }));
+    await confirmDialog(user, 'Hủy');
+    expect(calls.some((c) => c.method === 'DELETE' && c.path === '/pages/pg1/reviews')).toBe(false);
+    await user.click(screen.getByRole('button', { name: /Xoá/ }));
+    await confirmDialog(user);
+    expect(await screen.findByText('Đã xoá đánh giá.')).toBeTruthy();
+    await waitFor(() => expect(screen.getByText('Đánh giá trang này')).toBeTruthy());
+  });
+
+  it('quản trị viên không đánh giá trang của mình (chỉ có thông báo, không có ô đánh giá)', async () => {
+    await openReviews('/pages/pg2');
+    expect(await screen.findByText(/Quản trị viên không thể tự đánh giá/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Gửi đánh giá' })).toBeNull();
+  });
+
+  it('phân bố số sao đúng; "Xem thêm đánh giá" khi nhiều hơn một trang', async () => {
+    const many = Array.from({ length: 12 }, (_, i) => review(String(i + 10), `Người ${i}`, i < 4 ? 5 : 3));
+    const { user } = await openReviews('/pages/pg1', () => void (db.reviews.pg1 = many));
+    const dist = await screen.findByRole('list', { name: 'Phân bố số sao' });
+    expect(within(dist).getByText('5 sao').parentElement!.textContent).toContain('4');
+    expect(within(dist).getByText('3 sao').parentElement!.textContent).toContain('8');
+    expect(within(screen.getByRole('list', { name: 'Danh sách đánh giá' })).getAllByRole('listitem')).toHaveLength(10);
+    await user.click(screen.getByRole('button', { name: 'Xem thêm đánh giá' }));
+    await waitFor(() => expect(within(screen.getByRole('list', { name: 'Danh sách đánh giá' })).getAllByRole('listitem')).toHaveLength(12));
+    expect(screen.queryByRole('button', { name: 'Xem thêm đánh giá' })).toBeNull();
+  });
+
+  it('tải lỗi → màn hình lỗi, "Thử lại" tải lại được', async () => {
+    const { user } = await openReviews('/pages/pg1', () => void db.failNext.add('GET /pages/pg1/reviews'));
+    await user.click(within(await screen.findByRole('alert')).getByRole('button', { name: 'Thử lại' }));
+    expect(await screen.findByText('Chưa có đánh giá nào')).toBeTruthy();
+  });
+
+  it('gửi lỗi → toast lỗi, giữ nguyên nội dung đang nhập', async () => {
+    const { user } = await openReviews('/pages/pg1', () => void db.failNext.add('POST /pages/pg1/reviews'));
+    await user.click(await screen.findByRole('radio', { name: '5 sao' }));
+    await user.type(screen.getByLabelText('Nhận xét'), 'Nội dung');
+    await user.click(screen.getByRole('button', { name: 'Gửi đánh giá' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('Lỗi máy chủ giả lập');
+    expect((screen.getByLabelText('Nhận xét') as HTMLTextAreaElement).value).toBe('Nội dung');
   });
 });
 
