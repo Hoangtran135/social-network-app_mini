@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import http from 'http';
-import { Socket } from 'socket.io-client';
+import type { AddressInfo } from 'net';
+import { io as connect, Socket } from 'socket.io-client';
 import request from 'supertest';
 import mongoose from 'mongoose';
 import type { Express } from 'express';
@@ -8,12 +9,14 @@ import { setupSocketServer } from '../../server/socketServer';
 import { buildApp, connectTestDb, disconnectTestDb, signUp, as, bogusId, TestUser } from './helpers';
 import { PostModel } from '../../server/models/Post';
 import { UserModel } from '../../server/models/User';
+import { GroupEventModel } from '../../server/models/GroupEvent';
 import { PageFollowModel } from '../../server/models/PageFollow';
 
 // "Vì sao tôi thấy bài này", chống spam trong gợi ý, sự kiện của nhóm (tạo / tham gia / quan tâm / xoá, realtime) và thống kê của trang.
 
 let app: Express;
 let server: http.Server;
+let url: string;
 const sockets: Socket[] = [];
 beforeAll(async () => {
   await connectTestDb();
@@ -21,6 +24,7 @@ beforeAll(async () => {
   server = http.createServer(app);
   setupSocketServer(server);
   await new Promise<void>((resolve) => server.listen(0, resolve));
+  url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 });
 afterAll(async () => {
   sockets.forEach((s) => s.disconnect());
@@ -29,6 +33,7 @@ afterAll(async () => {
 });
 
 const api = (u: Pick<TestUser, 'token'>) => as(app, u);
+const settle = (ms = 250) => new Promise((r) => setTimeout(r, ms));
 const post = async (u: TestUser, content: string) => (await api(u).post('/api/posts').send({ content })).body.post as { id: string };
 type Rec = { id: string; content: string; why: string[]; exploration?: boolean };
 const feed = async (u: Pick<TestUser, 'token'>, q = '?limit=100') => (await api(u).get(`/api/posts/recommended${q}`)).body.posts as Rec[];
@@ -37,6 +42,18 @@ const register = async (extra: Record<string, unknown>) => {
   const res = await request(app).post('/api/auth/register').send({ name: 'Người mới', username: `u_${n}`, email: `u_${n}@t.vn`, password: 'secret123', ...extra });
   return { id: res.body.user.id as string, token: res.body.token as string } as TestUser;
 };
+async function listen(user: TestUser, events: string[]) {
+  const socket = connect(url, { auth: { token: user.token }, transports: ['websocket'], forceNew: true });
+  sockets.push(socket);
+  const received: Record<string, unknown[]> = Object.fromEntries(events.map((e) => [e, []]));
+  events.forEach((e) => socket.on(e, (p) => received[e].push(p)));
+  await new Promise<void>((resolve, reject) => {
+    socket.on('connect', () => resolve());
+    socket.on('connect_error', reject);
+  });
+  await settle(60);
+  return received;
+}
 
 describe('"Vì sao tôi thấy bài này" (why)', () => {
   it('bài hợp sở thích: "Bạn quan tâm …"; bài của bạn bè: "Bài của bạn bè"; bài mới đăng: "Bài mới đăng"; tối đa 3 lý do', async () => {
@@ -123,6 +140,139 @@ describe('Chống spam / nội dung kém chất lượng trong gợi ý', () => 
     expect((await feed(viewer)).map((x) => x.id)).toContain(p.id);
     await UserModel.updateOne({ _id: bad.id }, { banned: true });
     expect((await feed(viewer)).map((x) => x.id)).not.toContain(p.id);
+  });
+});
+
+describe('Sự kiện của nhóm', () => {
+  const inHours = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString();
+  const setup = async (privacy: 'public' | 'private' = 'public') => {
+    const owner = await signUp(app);
+    const member = await signUp(app);
+    const outsider = await signUp(app);
+    const group = (await api(owner).post('/api/groups').send({ name: 'Nhóm sự kiện', privacy })).body.group as { id: string };
+    await api(member).post(`/api/groups/${group.id}/join`).send({});
+    await api(owner).post(`/api/groups/${group.id}/members/${member.id}/approve`);
+    return { owner, member, outsider, group };
+  };
+  const create = (u: TestUser, g: { id: string }, body: Record<string, unknown> = {}) => api(u).post(`/api/groups/${g.id}/events`).send({ title: 'Họp mặt cuối tuần', location: 'Quán cà phê', startsAt: inHours(24), ...body });
+  type Ev = { id: string; title: string; goingCount: number; interestedCount: number; myStatus: string | null; ended: boolean; creator?: { id: string } };
+  const list = async (u: TestUser, g: { id: string }, q = '') => (await api(u).get(`/api/groups/${g.id}/events${q}`)).body.events as Ev[];
+
+  it('quản trị viên tạo sự kiện; thành viên thường / người ngoài → 403; dữ liệu sai → 400', async () => {
+    const { owner, member, outsider, group } = await setup();
+    const res = await create(owner, group, { description: 'Mang theo bạn bè', endsAt: inHours(27) });
+    expect(res.status).toBe(201);
+    expect(res.body.event).toMatchObject({ title: 'Họp mặt cuối tuần', location: 'Quán cà phê', description: 'Mang theo bạn bè', goingCount: 0, interestedCount: 0, myStatus: null, ended: false, creator: { id: owner.id } });
+    expect((await create(member, group)).status).toBe(403);
+    expect((await create(outsider, group)).status).toBe(403);
+    expect((await create(owner, group, { title: 'x' })).status).toBe(400);
+    expect((await create(owner, group, { startsAt: 'mai' })).status).toBe(400);
+    expect((await create(owner, group, { startsAt: inHours(-5) })).body.error).toMatch(/tương lai/);
+    expect((await create(owner, group, { endsAt: inHours(1) })).body.error).toMatch(/sau thời gian bắt đầu/);
+    expect((await request(app).post(`/api/groups/${group.id}/events`).send({})).status).toBe(401);
+  });
+
+  it('danh sách: sắp diễn ra xếp gần nhất trước, đã qua ở ?scope=past (mới nhất trước); sự kiện đang diễn ra vẫn là "sắp / đang"', async () => {
+    const { owner, member, group } = await setup();
+    const later = (await create(owner, group, { title: 'Sau', startsAt: inHours(48) })).body.event;
+    const sooner = (await create(owner, group, { title: 'Trước', startsAt: inHours(2) })).body.event;
+    const oldOne = (await create(owner, group, { title: 'Đã qua xa' })).body.event;
+    const recent = (await create(owner, group, { title: 'Vừa qua' })).body.event;
+    const running = (await create(owner, group, { title: 'Đang diễn ra' })).body.event;
+    await GroupEventModel.collection.updateOne({ _id: new mongoose.Types.ObjectId(oldOne.id) }, { $set: { startsAt: new Date(Date.now() - 10 * 86_400_000) } });
+    await GroupEventModel.collection.updateOne({ _id: new mongoose.Types.ObjectId(recent.id) }, { $set: { startsAt: new Date(Date.now() - 5 * 3_600_000) } });
+    await GroupEventModel.collection.updateOne({ _id: new mongoose.Types.ObjectId(running.id) }, { $set: { startsAt: new Date(Date.now() - 3_600_000), endsAt: new Date(Date.now() + 3_600_000) } });
+
+    expect((await list(member, group)).map((e) => e.title)).toEqual(['Đang diễn ra', 'Trước', 'Sau']);
+    const past = await list(member, group, '?scope=past');
+    expect(past.map((e) => e.title)).toEqual(['Vừa qua', 'Đã qua xa']);
+    expect(past.every((e) => e.ended)).toBe(true);
+    expect(later.id).toBeDefined();
+    expect(sooner.id).toBeDefined();
+  });
+
+  it('quyền xem: nhóm công khai ai cũng xem; nhóm riêng tư chỉ thành viên (người ngoài → 403)', async () => {
+    const pub = await setup('public');
+    await create(pub.owner, pub.group);
+    expect(await list(pub.outsider, pub.group)).toHaveLength(1);
+    const priv = await setup('private');
+    await create(priv.owner, priv.group);
+    expect((await api(priv.outsider).get(`/api/groups/${priv.group.id}/events`)).status).toBe(403);
+    expect(await list(priv.member, priv.group)).toHaveLength(1);
+  });
+
+  it('thành viên bấm "Sẽ tham gia" / "Quan tâm" / bỏ chọn: mỗi người một trạng thái, đếm đúng; nhiều người cùng lúc không mất lượt', async () => {
+    const { owner, member, outsider, group } = await setup();
+    const event = (await create(owner, group)).body.event as Ev;
+    const rsvp = (u: TestUser, status: string) => api(u).post(`/api/groups/${group.id}/events/${event.id}/rsvp`).send({ status });
+    expect((await rsvp(member, 'going')).body.event).toMatchObject({ goingCount: 1, interestedCount: 0, myStatus: 'going' });
+    expect((await rsvp(member, 'going')).body.event).toMatchObject({ goingCount: 1 }); // bấm lại không cộng dồn
+    expect((await rsvp(member, 'interested')).body.event).toMatchObject({ goingCount: 0, interestedCount: 1, myStatus: 'interested' });
+    expect((await rsvp(owner, 'going')).body.event).toMatchObject({ goingCount: 1, interestedCount: 1, myStatus: 'going' });
+    expect((await rsvp(member, 'none')).body.event).toMatchObject({ goingCount: 1, interestedCount: 0, myStatus: null });
+    expect((await list(owner, group))[0].myStatus).toBe('going');
+    expect((await rsvp(outsider, 'going')).status).toBe(403);
+    expect((await rsvp(member, 'chac-chan-di')).status).toBe(400);
+
+    const crowd = await Promise.all(Array.from({ length: 8 }, () => signUp(app)));
+    for (const u of crowd) {
+      await api(u).post(`/api/groups/${group.id}/join`).send({});
+      await api(owner).post(`/api/groups/${group.id}/members/${u.id}/approve`);
+    }
+    await Promise.all(crowd.map((u) => rsvp(u, 'going')));
+    expect((await list(owner, group))[0].goingCount).toBe(9);
+  });
+
+  it('không bấm được với sự kiện đã kết thúc (400) / không tồn tại hoặc của nhóm khác (404)', async () => {
+    const { owner, member, group } = await setup();
+    const event = (await create(owner, group)).body.event as Ev;
+    await GroupEventModel.collection.updateOne({ _id: new mongoose.Types.ObjectId(event.id) }, { $set: { startsAt: new Date(Date.now() - 86_400_000) } });
+    expect((await api(member).post(`/api/groups/${group.id}/events/${event.id}/rsvp`).send({ status: 'going' })).body.error).toMatch(/đã kết thúc/);
+    expect((await api(member).post(`/api/groups/${group.id}/events/${bogusId}/rsvp`).send({ status: 'going' })).status).toBe(404);
+    const other = (await api(owner).post('/api/groups').send({ name: 'Nhóm khác' })).body.group;
+    expect((await api(owner).post(`/api/groups/${other.id}/events/${event.id}/rsvp`).send({ status: 'going' })).status).toBe(404);
+  });
+
+  it('xoá: quản trị viên được; thành viên thường không; xoá nhóm cũng xoá sự kiện', async () => {
+    const { owner, member, group } = await setup();
+    const event = (await create(owner, group)).body.event as Ev;
+    expect((await api(member).delete(`/api/groups/${group.id}/events/${event.id}`)).status).toBe(403);
+    expect((await api(owner).delete(`/api/groups/${group.id}/events/${bogusId}`)).status).toBe(404);
+    expect((await api(owner).delete(`/api/groups/${group.id}/events/${event.id}`)).status).toBe(200);
+    expect(await list(owner, group)).toHaveLength(0);
+    await create(owner, group);
+    await api(owner).delete(`/api/groups/${group.id}`);
+    expect(await GroupEventModel.countDocuments({ group: group.id })).toBe(0);
+  });
+
+  it('không ghi địa điểm → location rỗng; người tạo đã xoá tài khoản → không có creator, danh sách vẫn trả bình thường', async () => {
+    const { owner, member, group } = await setup();
+    const res = await create(owner, group, { location: undefined });
+    expect(res.status).toBe(201);
+    expect(res.body.event.location).toBe('');
+    await UserModel.deleteOne({ _id: owner.id });
+    const [event] = await list(member, group);
+    expect(event).toMatchObject({ title: 'Họp mặt cuối tuần', location: '' });
+    expect(event.creator).toBeUndefined();
+  });
+
+  it('người tạo sự kiện (đã bị gỡ quyền quản trị) vẫn xoá được sự kiện của mình', async () => {
+    const { owner, member, group } = await setup();
+    await api(owner).patch(`/api/groups/${group.id}/members/${member.id}`).send({ role: 'admin' });
+    const event = (await create(member, group)).body.event as Ev;
+    await api(owner).patch(`/api/groups/${group.id}/members/${member.id}`).send({ role: 'member' });
+    expect((await api(member).delete(`/api/groups/${group.id}/events/${event.id}`)).status).toBe(200);
+  });
+
+  it('tạo / bấm / xoá phát group:updated { what: "events" } cho thành viên khác (người làm thì không)', async () => {
+    const { owner, member, group } = await setup();
+    const inbox = { owner: await listen(owner, ['group:updated']), member: await listen(member, ['group:updated']) };
+    const event = (await create(owner, group)).body.event as Ev;
+    await api(member).post(`/api/groups/${group.id}/events/${event.id}/rsvp`).send({ status: 'going' });
+    await api(owner).delete(`/api/groups/${group.id}/events/${event.id}`);
+    await settle();
+    expect(inbox.member['group:updated']).toEqual([{ groupId: group.id, what: 'events' }, { groupId: group.id, what: 'events' }]);
+    expect(inbox.owner['group:updated']).toEqual([{ groupId: group.id, what: 'events' }]);
   });
 });
 

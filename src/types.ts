@@ -385,6 +385,21 @@ export interface Trending {
 }
 
 // ----- Sự kiện của nhóm, thống kê của trang -----
+export interface GroupEvent {
+  id: string;
+  groupId: string;
+  title: string;
+  description: string;
+  location: string;
+  startsAt: string;
+  endsAt?: string;
+  creator?: User;
+  goingCount: number;
+  interestedCount: number;
+  myStatus: 'going' | 'interested' | null;
+  ended: boolean;
+}
+
 export interface PageInsights {
   followers: { date: string; count: number }[]; // 14 ngày gần nhất, cũ → mới
   newFollowers: number;

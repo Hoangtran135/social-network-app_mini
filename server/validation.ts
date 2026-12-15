@@ -243,3 +243,7 @@ export const signalsSchema = z.object({
   events: z.array(z.object({ postId: id, type: z.enum(SIGNAL_TYPES), ms: z.number().int().min(0).max(600_000).optional() })).min(1).max(50),
 });
 export const reviewSchema = z.object({ rating: z.number().int().min(1).max(5), text: text(1000).default('') });
+
+// ----- Sự kiện của nhóm
+export const createEventSchema = z.object({ title: text(100).min(2), description: text(2000).default(''), location: text(200).default(''), startsAt: z.string().datetime({ offset: true }), endsAt: z.string().datetime({ offset: true }).optional() });
+export const rsvpSchema = z.object({ status: z.enum(['going', 'interested', 'none']) });

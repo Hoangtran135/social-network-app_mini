@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
-import { Lock, Users, FileText, Info, ShieldCheck, Clock, Flag } from 'lucide-react';
+import { Lock, Users, FileText, Info, ShieldCheck, Clock, Flag, CalendarDays } from 'lucide-react';
 import { ReportButton } from '../components/SystemReport';
 import { getSocket } from '../utils/socket';
 import { TopicBadges } from '../components/CommunityUi';
+import { GroupEventsTab } from '../components/group/GroupEventsTab';
 import { api, ApiError } from '../utils/api';
 import { Group } from '../types';
 import { useAuth } from '../context/AuthContext';
@@ -23,7 +24,7 @@ import { CountBadge, EmptyState, ErrorState, PageLoading, PostSkeleton, TabButto
 // Bài viết (đăng bài, bài chờ duyệt của mình) · Thành viên · Giới thiệu (mô tả + nội quy) · Quản trị (chỉ chủ nhóm / quản trị viên).
 // Nhóm riêng tư: người chưa tham gia chỉ thấy thông tin cơ bản, không xem được bài viết và thành viên.
 
-type Tab = 'posts' | 'members' | 'about' | 'admin';
+type Tab = 'posts' | 'events' | 'members' | 'about' | 'admin';
 
 const PostsTab: React.FC<{ group: Group }> = ({ group }) => {
   const { currentUser } = useAuth();
@@ -236,6 +237,9 @@ export const GroupPage: React.FC = () => {
           <TabButton icon={FileText} active={tab === 'posts'} onClick={() => setTab('posts')}>
             Bài viết
           </TabButton>
+          <TabButton icon={CalendarDays} active={tab === 'events'} onClick={() => setTab('events')}>
+            Sự kiện
+          </TabButton>
           <TabButton icon={Users} active={tab === 'members'} onClick={() => setTab('members')}>
             Thành viên
           </TabButton>
@@ -252,6 +256,7 @@ export const GroupPage: React.FC = () => {
 
       <div className="max-w-3xl mx-auto">
         {tab === 'posts' && <PostsTab group={group} />}
+        {tab === 'events' && <GroupEventsTab group={group} />}
         {tab === 'members' && <GroupMembersTab group={group} reload={load} />}
         {tab === 'about' && <AboutTab group={group} />}
         {tab === 'admin' && isAdmin && <GroupAdminTab group={group} reload={load} />}

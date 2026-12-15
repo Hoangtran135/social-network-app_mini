@@ -1,5 +1,5 @@
 import { seedAdmin, registerAdminRoutes, type AdminDb } from './fakeAdmin';
-import type { PageInsights, Poll, PageReview, Trending, User, Post, Comment, Story, Conversation, Message, FriendRequest, NotificationItem, Group, GroupMember, Page } from '../../src/types';
+import type { GroupEvent, PageInsights, Poll, PageReview, Trending, User, Post, Comment, Story, Conversation, Message, FriendRequest, NotificationItem, Group, GroupMember, Page } from '../../src/types';
 
 // BACKEND GIẢ trong bộ nhớ cho test giao diện: thay module src/utils/api + src/utils/socket.
 // Nó mô phỏng các endpoint mà frontend gọi, đủ trung thực để test cả luồng (đăng nhập → xem bảng tin → đăng bài → bình luận...).
@@ -31,6 +31,7 @@ interface Db {
   suggestionReasons: Record<string, string[]>;
   trending: Trending;
   reviews: Record<string, PageReview[]>; // đánh giá theo id trang
+  events: Record<string, GroupEvent[]>; // sự kiện theo id nhóm
   insights: PageInsights; // thống kê trả về cho mọi trang
   groups: Group[]; members: Record<string, GroupMember[]>; reports: { id: string; groupId: string; postId: string; reporterId: string; reason: string }[];
 }
@@ -91,6 +92,7 @@ export function resetDb() {
     suggestionReasons: { s1: ['2 bạn chung', 'Cùng quan tâm: Làm đẹp'] } as Record<string, string[]>,
     trending: { topics: [{ id: 'lam-dep', label: 'Làm đẹp', count: 5 }, { id: 'du-lich', label: 'Du lịch', count: 3 }], hashtags: [{ tag: 'dulich', count: 4 }] } as Trending,
     reviews: {} as Record<string, PageReview[]>,
+    events: {} as Record<string, GroupEvent[]>,
     insights: { followers: [], newFollowers: 0, totals: { followers: 0, posts: 0, reactions: 0, comments: 0, shares: 0 }, topPosts: [], rating: { avg: 0, count: 0 } } as PageInsights,
     ...seedGroups(me, f1, f2, s1, s2),
     ...seedPages(me, f1, f2),
@@ -900,6 +902,32 @@ route('POST', '/pages/([^/]+)/reviews', (m, b) => {
 route('DELETE', '/pages/([^/]+)/reviews', (m) => {
   db.reviews[m[1]] = (db.reviews[m[1]] ?? []).filter((r) => !r.mine);
   return { ok: true, summary: reviewSummary(m[1]) };
+});
+
+// Sự kiện nhóm: sắp diễn ra / đã qua, RSVP một lựa chọn mỗi người, chỉ quản trị viên tạo; thống kê trang cho quản trị viên.
+const eventsOf = (groupId: string) => (db.events[groupId] ??= []);
+route('GET', '/groups/([^/]+)/events', (m, _b, q) => {
+  const past = q.get('scope') === 'past';
+  return { events: eventsOf(findGroup(m[1]).id).filter((e) => e.ended === past) };
+});
+route('POST', '/groups/([^/]+)/events', (m, b) => {
+  const g = findGroup(m[1]);
+  if (!gIsAdmin(g)) fail(403, 'Chỉ quản trị viên nhóm mới có quyền này.');
+  const event: GroupEvent = { id: nextId('ev'), groupId: g.id, title: b.title, description: b.description ?? '', location: b.location ?? '', startsAt: b.startsAt, endsAt: b.endsAt, creator: db.me, goingCount: 0, interestedCount: 0, myStatus: null, ended: false };
+  eventsOf(g.id).push(event);
+  return { event };
+});
+route('POST', '/groups/([^/]+)/events/([^/]+)/rsvp', (m, b) => {
+  const event = eventsOf(m[1]).find((e) => e.id === m[2]) || fail(404, 'Không tìm thấy sự kiện.');
+  const count = (s: GroupEvent['myStatus'], d: number) => void (s === 'going' ? (event.goingCount += d) : s === 'interested' ? (event.interestedCount += d) : 0);
+  count(event.myStatus, -1);
+  event.myStatus = b.status === 'none' ? null : b.status;
+  count(event.myStatus, 1);
+  return { event };
+});
+route('DELETE', '/groups/([^/]+)/events/([^/]+)', (m) => {
+  db.events[m[1]] = eventsOf(m[1]).filter((e) => e.id !== m[2]);
+  return { ok: true };
 });
 route('GET', '/pages/([^/]+)/insights', (m) => {
   requirePageAdmin(findPage(m[1]));

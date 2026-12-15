@@ -1,6 +1,7 @@
 import { PostModel } from './models/Post';
 import { CommentModel } from './models/Comment';
 import { GroupModel } from './models/Group';
+import { GroupEventModel } from './models/GroupEvent';
 import { GroupMemberModel } from './models/GroupMember';
 import { GroupReportModel } from './models/GroupReport';
 import { PageModel } from './models/Page';
@@ -19,7 +20,7 @@ async function removePostsWhere(filter: Record<string, unknown>) {
 /** Xoá một nhóm: bài viết + bình luận, báo cáo, thành viên. */
 export async function removeGroup(group: Doc) {
   await removePostsWhere({ group: group._id });
-  await Promise.all([GroupReportModel.deleteMany({ group: group._id }), GroupMemberModel.deleteMany({ group: group._id }), GroupModel.deleteOne({ _id: group._id })]);
+  await Promise.all([GroupEventModel.deleteMany({ group: group._id }), GroupReportModel.deleteMany({ group: group._id }), GroupMemberModel.deleteMany({ group: group._id }), GroupModel.deleteOne({ _id: group._id })]);
 }
 
 /** Xoá một trang: bài viết + bình luận, lượt theo dõi. */
