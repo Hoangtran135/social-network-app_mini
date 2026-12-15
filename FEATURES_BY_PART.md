@@ -74,6 +74,7 @@ Bổ sung cho [FEATURES.md](FEATURES.md) (liệt kê theo nhóm chức năng). F
 | Nhóm | `components/group/*` | `CreateGroupModal`, `JoinGroupModal` (trả lời câu hỏi), `GroupMembersTab` (menu bổ nhiệm / gỡ quyền / chuyển quyền / xoá), `GroupAdminTab` (yêu cầu tham gia, bài chờ duyệt, báo cáo, cài đặt), `groupUi` (ảnh nhóm, nhãn riêng tư, nhãn vai trò) |
 | Trang | `components/page/*` | `CreatePageModal`, `PageAdminTab` (thông tin, quản trị viên, người theo dõi, xoá trang), `pageUi` (danh mục) |
 | Reels | `components/reel/CreateReelModal` | Chọn video + chú thích + quyền riêng tư để đăng reel |
+| Cộng đồng | `PollParts` · `CommunityUi` · `page/PageReviews` | Soạn + bình chọn thăm dò; bộ lọc chủ đề, nhãn, lý do gợi ý, sao; tab đánh giá trang. Cử chỉ thu bằng `hooks/usePostSignals` + `utils/postSignals` (gom lô 8 giây / 20 sự kiện) |
 | Quản trị | `components/admin/*` · `pages/admin/*` | `AdminUi` (thanh tìm + lọc, bảng có phân trang, ô người dùng, nhãn trạng thái), `ReasonDialog` (nhập lý do / ghi chú); 8 trang quản trị. Dữ liệu qua `useAdminList` (lọc / tìm / phân trang ở server, chỉ nhận kết quả của lần gọi mới nhất), `useDebouncedValue`, `usePendingReports` |
 | Báo cáo | `SystemReport` · `NotificationParts` | Hộp thoại + nút báo cáo vi phạm; hiển thị thông báo hệ thống ("Hệ thống: …" + biểu tượng khiên) |
 | Tìm kiếm | `components/search/SearchResultItems` | Các dòng kết quả (người, nhóm, trang, bài) kèm chip lý do — dùng chung cho ô tìm kiếm và trang `/search` |
@@ -221,6 +222,32 @@ Bổ sung cho [FEATURES.md](FEATURES.md) (liệt kê theo nhóm chức năng). F
 |---|---|
 | `GET /?q=&type=all\|people\|groups\|pages\|posts` | Tìm tổng hợp, lọc theo quyền xem, xếp theo quan hệ, kèm `reasons`; `all` mỗi loại 5 kết quả, một loại tối đa 20 (`limit` / `skip`) |
 
+### Gợi ý — nhãn chủ đề, "Dành cho bạn", gợi ý bạn
+| Phương thức & đường dẫn | Chức năng |
+|---|---|
+| `GET /api/posts/recommended` | Bảng tin "Dành cho bạn": bài xem được trong 30 ngày, xếp theo sở thích + quan hệ + độ mới + tương tác, kèm `matchedTopics`; `limit` / `skip` / `hasMore` |
+| `GET /api/friends/suggestions` | Gợi ý kết bạn xếp theo bạn chung + chung sở thích, kèm `suggestionReasons` |
+| `POST /api/auth/register`, `PATCH /api/users/me` | Nhận `interests` / `purposes` / `location` (câu hỏi làm quen) |
+| `POST /api/posts` (+ `PATCH`) | Nhận `topics` (tối đa 3); bỏ trống thì tự gán nhãn theo nội dung (`server/topics.ts`) |
+| `PATCH /api/messages/conversations/:id/theme` · `/nickname` | Đổi màu chủ đề / biệt danh, phát `conversation:update` tới các thành viên khác |
+
+Thuật toán nằm ở `server/recommend.ts` và bộ gán nhãn ở `server/topics.ts`:
+- **Hồ sơ sở thích** (điểm theo chủ đề): chủ đề đã chọn +3; bài thả cảm xúc +1, bình luận +2, tự đăng +1,5 (giảm dần theo tuổi bài, tối thiểu 20%); **cử chỉ** (collection `Signal`, tự xoá sau 45 ngày): xem +0,3, dừng lại đọc đến +1,2, bấm +1, lưu +2, chia sẻ +3; **tín hiệu âm**: ẩn −2, "không quan tâm" −3. Tín hiệu giảm một nửa sau mỗi 14 ngày.
+- **Điểm bài** = 3×hợp chủ đề + 1,5×quan hệ (bạn bè 1, đang theo dõi 0,7) + 2×độ mới (giảm theo e^(−tuổi/48h)) + tương tác + thịnh hành (×0,8; ×3 với người mới) − 1,2 nếu đã xem trong 2 ngày − 2×mức né. Sau đó **đa dạng hoá** (phạt 0,8 cùng tác giả, 0,25 cùng chủ đề trong 4 bài gần nhất) và **chèn bài khám phá** mỗi 7 vị trí.
+- **Gợi ý bạn**: 4×bạn chung + 1,5×nhóm chung + trang cùng theo dõi + 1,2×cùng nơi sống + 2×chung sở thích. **Gợi ý nhóm / trang**: 3×hợp chủ đề + 0,6×bạn bè (tối đa 5) + 0,15×log(quy mô).
+
+### Cộng đồng — thăm dò, ghim, đánh giá, gợi ý, xu hướng, tín hiệu
+| Phương thức & đường dẫn | Chức năng |
+|---|---|
+| `POST /api/signals` | Nhận LÔ cử chỉ (tối đa 50: `view` / `dwell` + `ms` / `click` / `save` / `share` / `hide` / `not_interested`); bỏ bài của mình; `not_interested` đồng thời ẩn bài |
+| `GET /api/trending` | Chủ đề + hashtag nhiều nhất 48 giờ (bài công khai ngoài nhóm), nhớ 60 giây |
+| `POST /api/posts/:id/vote` | Bình chọn thăm dò (`options` = chỉ số lựa chọn; rỗng = rút phiếu); cập nhật nguyên tử; phát `post:update` |
+| `GET /api/groups/suggested` · `GET /api/pages/suggested` | Nhóm / trang gợi ý kèm `reasons` (`?limit`); danh sách `GET /groups`, `GET /pages` nhận `?topic=` |
+| `POST /api/groups/:id/posts/:postId/pin` · `POST /api/pages/:id/posts/:postId/pin` | Ghim / bỏ ghim (quản trị viên, tối đa 3 bài) |
+| `POST /api/groups/:id/posts` (`announcement: true`) | Bài thông báo của nhóm (chỉ quản trị viên) |
+| `GET` · `POST` · `DELETE /api/pages/:id/reviews` | Danh sách + điểm trung bình + phân bố sao · đánh giá / sửa (1–5 sao + nhận xét) · xoá đánh giá của mình |
+| `PATCH /api/pages/:id` | Thêm `phone`, `email`, `hours`, `cta` { label, url } (null = gỡ), `topics` |
+
 ### Báo cáo vi phạm — `/api/reports`
 | Phương thức & đường dẫn | Chức năng |
 |---|---|
@@ -258,6 +285,9 @@ Bổ sung cho [FEATURES.md](FEATURES.md) (liệt kê theo nhóm chức năng). F
 | `Group` · `GroupMember` · `GroupReport` | Nhóm (quyền riêng tư, nội quy, câu hỏi, duyệt bài, số thành viên) · thành viên (vai trò, trạng thái chờ duyệt, câu trả lời) · báo cáo bài |
 | `Page` · `PageFollow` | Trang (danh mục, chủ trang, quản trị viên, số người theo dõi) · lượt theo dõi trang |
 | `Notification` | Thông báo kèm người gây ra, loại, liên kết tới bài / hồ sơ (`targetType: system` = thông báo hệ thống) |
+| `Post.topics` · `User.interests` / `purposes` · `Notification.commentId` / `focus` · `Conversation.themeColor` | Nhãn chủ đề của bài · sở thích / mục đích dùng của người dùng · đích chi tiết của thông báo · màu chủ đề chung của cuộc trò chuyện |
+| `Signal` · `PageReview` | Cử chỉ của người dùng với bài viết (TTL 45 ngày) · đánh giá trang (mỗi người một đánh giá) |
+| `Post.poll` · `Post.announcement` · `Group.topics` · `Page.topics` / `phone` / `email` / `hours` / `cta` / `ratingAvg` | Thăm dò ý kiến · bài thông báo nhóm · chủ đề nhóm / trang · liên hệ + CTA + điểm đánh giá của trang |
 | `Report` · `Announcement` · `AuditLog` | Báo cáo vi phạm gửi quản trị hệ thống · thông báo hệ thống · nhật ký hành động quản trị (chỉ ghi thêm) |
 
 ## 2.4 Dịch vụ & bảo vệ dùng chung

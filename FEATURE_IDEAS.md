@@ -182,3 +182,18 @@
 6. Dashboard admin
 7. Dark mode, i18n
 8. OAuth, 2FA, Web Push
+
+
+## 14. Gợi ý nâng cấp thuật toán hiển thị & gợi ý (chưa làm)
+- [ ] 🟡 Học trọng số tự động: dùng tỉ lệ tương tác thực tế (thích / xem) của từng loại tín hiệu để chỉnh trọng số thay vì cố định
+- [ ] 🟡 Gợi ý theo THỜI ĐIỂM: người hay xem video buổi tối thì tối ưu ưu tiên reel; hay xem tin buổi sáng thì ưu tiên tin
+- [ ] 🟡 Gợi ý theo THIẾT BỊ / mạng: mạng yếu → ưu tiên bài chữ, ảnh nhẹ
+- [ ] 🔴 Embedding nội dung (vector) để hiểu ngữ nghĩa thay cho từ khoá: "bài tương tự" khi dừng lại đọc một bài
+- [ ] 🔴 Lọc cộng tác: "người giống bạn cũng thích …" (matrix factorization / item-item)
+- [ ] 🟡 Hạn chế "bong bóng lọc": hiển thị tỉ lệ khám phá cho người dùng chỉnh được
+- [ ] 🟡 Trang "Vì sao tôi thấy bài này": giải thích điểm số từng thành phần
+- [ ] 🟡 Chống spam / nội dung kém chất lượng: giảm điểm bài bị báo cáo nhiều, tài khoản mới đăng dồn
+- [ ] 🟡 Gợi ý người theo dõi lại người đã tương tác nhiều với mình (thích, bình luận)
+- [ ] 🟡 Sự kiện nhóm (RSVP, nhắc lịch), nhóm con theo chủ đề, bầu quản trị viên, câu hỏi hằng tuần
+- [ ] 🟡 Fanpage: báo cáo số liệu (tiếp cận, tăng trưởng người theo dõi), hẹn giờ đăng bài, trả lời đánh giá
+- [ ] 🟡 Câu hỏi làm quen nhiều bước (độ tuổi, nghề nghiệp, mục tiêu) + "chọn lại sở thích" định kỳ
