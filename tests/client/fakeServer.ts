@@ -1,5 +1,5 @@
 import { seedAdmin, registerAdminRoutes, type AdminDb } from './fakeAdmin';
-import type { Trending, User, Post, Comment, Story, Conversation, Message, FriendRequest, NotificationItem, Group, GroupMember, Page } from '../../src/types';
+import type { Poll, Trending, User, Post, Comment, Story, Conversation, Message, FriendRequest, NotificationItem, Group, GroupMember, Page } from '../../src/types';
 
 // BACKEND GIẢ trong bộ nhớ cho test giao diện: thay module src/utils/api + src/utils/socket.
 // Nó mô phỏng các endpoint mà frontend gọi, đủ trung thực để test cả luồng (đăng nhập → xem bảng tin → đăng bài → bình luận...).
@@ -225,6 +225,14 @@ route('DELETE', '/users/([^/]+)/block', (m) => {
 
 // ---------- Bài viết ----------
 const withSaved = (p: Post) => ({ ...p });
+/** Thăm dò mới từ dữ liệu đăng bài: 0 phiếu, hạn tính từ bây giờ. */
+const fakePoll = (b: { options: string[]; multiple?: boolean; durationHours?: number }): Poll => ({
+  options: b.options.map((text) => ({ text, votes: 0 })),
+  multiple: !!b.multiple,
+  endsAt: b.durationHours ? new Date(Date.now() + b.durationHours * 3_600_000).toISOString() : undefined,
+  totalVoters: 0,
+  myVotes: [],
+});
 const findPost = (id: string) => db.posts.find((p) => p.id === id) || fail(404, 'Không tìm thấy bài viết.');
 route('GET', '/posts', (_m, _b, q) => {
   // (reel và bài nhóm không có ở bảng tin chung — giống server)
@@ -252,7 +260,7 @@ route('POST', '/posts', (_m, b) => {
   const post: Post = {
     id: nextId('p'), author: db.me, content: b.content, images: b.images?.length ? b.images : undefined, video: b.video, privacy: b.privacy || 'public',
     feeling: b.feeling, createdAt: iso(0), reactions: [], commentsCount: 0, sharesCount: 0, isSaved: false, pinned: false,
-    topics: b.topics ?? [], location: b.location, hashtags: (String(b.content).match(/(?:^|\s)#([\p{L}\p{N}_]+)/gu) || []).map((t: string) => t.trim().slice(1).toLowerCase()), commentsDisabled: false,
+    topics: b.topics ?? [], poll: b.poll ? fakePoll(b.poll) : undefined, location: b.location, hashtags: (String(b.content).match(/(?:^|\s)#([\p{L}\p{N}_]+)/gu) || []).map((t: string) => t.trim().slice(1).toLowerCase()), commentsDisabled: false,
     wallOwnerId: wall?.id, wallOwnerName: wall?.name, taggedUsers: (b.taggedUserIds || []).map(byId).filter(Boolean) as User[],
   };
   db.posts.unshift(post);
@@ -609,11 +617,11 @@ route('GET', '/groups/([^/]+)/posts', (m, _b, q) => {
 route('POST', '/groups/([^/]+)/posts', (m, b) => {
   const g = findGroup(m[1]);
   if (gRole(g) === null) fail(403, 'Bạn cần là thành viên của nhóm.');
-  if (!b.content && !b.images?.length && !b.video) fail(400, 'Bài viết không được để trống.');
+  if (!b.content && !b.images?.length && !b.video && !b.poll) fail(400, 'Bài viết không được để trống.');
   const needs = g.postApproval && gRole(g) === 'member';
   const post: Post = {
     id: nextId('p'), author: db.me, content: b.content, images: b.images?.length ? b.images : undefined, video: b.video, privacy: 'only_me', feeling: b.feeling, location: b.location,
-    createdAt: iso(0), reactions: [], commentsCount: 0, sharesCount: 0, isSaved: false, pinned: false, groupId: g.id, groupName: g.name, groupStatus: needs ? 'pending' : 'approved',
+    poll: b.poll ? fakePoll(b.poll) : undefined, createdAt: iso(0), reactions: [], commentsCount: 0, sharesCount: 0, isSaved: false, pinned: false, groupId: g.id, groupName: g.name, groupStatus: needs ? 'pending' : 'approved',
   };
   db.posts.unshift(post);
   return { post };
@@ -746,8 +754,8 @@ route('GET', '/pages/([^/]+)/posts', (m) => ({ posts: db.posts.filter((p) => p.p
 route('POST', '/pages/([^/]+)/posts', (m, b) => {
   const pg = findPage(m[1]);
   requirePageAdmin(pg);
-  if (!b.content && !b.images?.length && !b.video) fail(400, 'Bài viết không được để trống.');
-  const post: Post = { id: nextId('p'), author: db.me, content: b.content, images: b.images?.length ? b.images : undefined, video: b.video, privacy: 'public', createdAt: iso(0), reactions: [], commentsCount: 0, sharesCount: 0, pageId: pg.id, pageName: pg.name, pageAvatar: pg.avatar };
+  if (!b.content && !b.images?.length && !b.video && !b.poll) fail(400, 'Bài viết không được để trống.');
+  const post: Post = { id: nextId('p'), author: db.me, content: b.content, images: b.images?.length ? b.images : undefined, video: b.video, poll: b.poll ? fakePoll(b.poll) : undefined, privacy: 'public', createdAt: iso(0), reactions: [], commentsCount: 0, sharesCount: 0, pageId: pg.id, pageName: pg.name, pageAvatar: pg.avatar };
   db.posts.unshift(post);
   return { post };
 });
@@ -835,6 +843,20 @@ route('POST', '/signals', () => ({ ok: true }));
 route('GET', '/trending', () => db.trending);
 routeFirst('GET', '/groups/suggested', () => ({ groups: db.groups.filter((g) => !gMembership(g)).map((g, i) => ({ ...groupJson(g), reasons: i === 0 ? ['Cùng quan tâm: Du lịch'] : ['2 bạn bè đã tham gia'] })) }));
 routeFirst('GET', '/pages/suggested', () => ({ pages: db.pages.filter((p) => !pgRole(p) && !db.pageFollows.includes(p.id)).map((p) => ({ ...pageJson(p), reasons: ['Cùng quan tâm: Công nghệ'] })) }));
+
+route('POST', '/posts/([^/]+)/vote', (m, b) => {
+  const post = findPost(m[1]);
+  const poll = post.poll || fail(404, 'Không tìm thấy thăm dò ý kiến.');
+  if (poll!.endsAt && new Date(poll!.endsAt) < new Date()) fail(400, 'Thăm dò ý kiến đã kết thúc.');
+  const picks: number[] = [...new Set<number>(b.options)];
+  if (!poll!.multiple && picks.length > 1) fail(400, 'Thăm dò này chỉ được chọn một lựa chọn.');
+  poll!.options.forEach((o, i) => {
+    o.votes += Number(picks.includes(i)) - Number(poll!.myVotes.includes(i));
+  });
+  poll!.myVotes = picks;
+  poll!.totalVoters = Math.max(...poll!.options.map((o) => o.votes), poll!.myVotes.length ? 1 : 0);
+  return { post: withSaved(post) };
+});
 
 /** Xử lý một request giả. `db.failNext.add("POST /posts")` làm request kế tiếp tới route đó trả lỗi 500. */
 export async function handle(method: string, fullPath: string, body?: unknown) {

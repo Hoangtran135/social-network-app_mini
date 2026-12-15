@@ -8,6 +8,7 @@ import { createNotification } from '../createNotification';
 import { requireAuth } from '../jwtAuth';
 import { validate, createPageSchema, updatePageSchema, pageAdminSchema, createPagePostSchema } from '../validation';
 import { rankPages } from '../recommend';
+import { buildPoll } from '../polls';
 import { pageToJson, postToJson, userToJson, getId, Doc } from '../formatResponse';
 import { emitToAllowedViewers, isBlockedBetween } from '../privacyRules';
 import { pageParams } from '../pagination';
@@ -182,8 +183,8 @@ pagesRouter.get('/:id/posts', withPage, async (req, res) => {
 /** Đăng bài với tư cách trang (chủ trang + quản trị viên). */
 pagesRouter.post('/:id/posts', withPage, requirePageAdmin, validate(createPagePostSchema), async (req, res) => {
   const { page } = res.locals;
-  if (!req.body.content && !req.body.images?.length && !req.body.video) return res.status(400).json({ error: 'Bài viết không được để trống.' });
-  const post = await PostModel.create({ ...req.body, author: req.userId, page: page._id, privacy: 'public', hashtags: extractHashtags(req.body.content), topics: topicsFor(req.body.content) });
+  if (!req.body.content && !req.body.images?.length && !req.body.video && !req.body.poll) return res.status(400).json({ error: 'Bài viết không được để trống.' });
+  const post = await PostModel.create({ ...req.body, author: req.userId, page: page._id, privacy: 'public', hashtags: extractHashtags(req.body.content), topics: topicsFor(req.body.content), poll: buildPoll(req.body.poll) });
   await post.populate(POPULATE);
   res.json({ post: postToJson(post, req.userId) });
   emitToAllowedViewers('public', req.userId, 'post:new', { post: postToJson(post) });

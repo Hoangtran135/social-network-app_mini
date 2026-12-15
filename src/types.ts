@@ -43,6 +43,7 @@ export interface Post {
   matchedTopics?: string[]; // chỉ có ở bảng tin "Dành cho bạn": chủ đề của bài trùng sở thích của mình
   exploration?: boolean; // chỉ có ở bảng tin "Dành cho bạn": bài khám phá (chủ đề ngoài sở thích)
   why?: string[]; // chỉ có ở bảng tin "Dành cho bạn": các lý do bài được gợi ý ("Vì sao tôi thấy bài này?")
+  poll?: Poll; // bài có thăm dò ý kiến
   privacy: Privacy;
   feeling?: string;
   location?: string;
@@ -347,6 +348,14 @@ export interface AuditLog {
 }
 
 // ----- Thăm dò ý kiến, đánh giá trang, xu hướng -----
+export interface Poll {
+  options: { text: string; votes: number }[];
+  multiple: boolean;
+  endsAt?: string;
+  totalVoters: number;
+  myVotes: number[]; // chỉ số các lựa chọn mình đã chọn
+}
+
 export interface Trending {
   topics: { id: string; label: string; count: number }[];
   hashtags: { tag: string; count: number }[];

@@ -4,6 +4,7 @@ import { useAuth } from './AuthContext';
 import { api, ApiError } from '../utils/api';
 import { getSocket } from '../utils/socket';
 import { notificationPlain } from '../utils/notificationText';
+import type { PollInput } from '../utils/poll';
 
 // "KHO DỮ LIỆU" CHÍNH CỦA FRONTEND: giữ bài viết, bình luận, story, bạn bè, tin nhắn, thông báo trong state
 // và cung cấp các hàm thao tác (đăng bài, bình luận, kết bạn, nhắn tin...). Mỗi hàm: gọi API → cập nhật state.
@@ -229,8 +230,9 @@ function useSocialState() {
       // Bài mới thì thêm lên đầu; bài đã có (vd bản "chờ duyệt" vừa được duyệt) thì thay bằng bản mới, giữ trạng thái "đã lưu" của mình
       'post:new': ({ post }: { post: Post }) => setPosts((list) => (list.some((p) => p.id === post.id) ? list.map((p) => (p.id === post.id ? { ...post, isSaved: p.isSaved } : p)) : [post, ...list])),
       // Dữ liệu gửi chung cho nhiều người không biết mình đã lưu bài chưa → giữ isSaved cũ
+      // (thăm dò: dữ liệu chung không biết mình đã chọn gì → giữ myVotes cũ của mình)
       'post:update': ({ post }: { post: Post }) =>
-        updatePosts((list) => list.map((p) => (p.id === post.id ? { ...post, isSaved: p.isSaved } : p))),
+        updatePosts((list) => list.map((p) => (p.id === post.id ? { ...post, isSaved: p.isSaved, poll: post.poll && { ...post.poll, myVotes: p.poll?.myVotes ?? [] } } : p))),
       // Đã đọc thông báo ở tab / thiết bị khác của mình → tắt chấm chưa đọc ở đây
       'notifications:read': ({ id }: { id?: string }) => setNotifications((list) => list.map((n) => (!id || n.id === id ? { ...n, isRead: true } : n))),
       'post:delete': ({ postId }: { postId: string }) => updatePosts((list) => list.filter((p) => p.id !== postId)),
@@ -323,7 +325,7 @@ function useSocialState() {
       return d?.post ?? null;
     },
 
-    createPost: (data: { content: string; images?: string[]; video?: string; privacy: Privacy; feeling?: string; location?: string; wallOwner?: User; taggedUserIds?: string[]; topics?: string[] }) =>
+    createPost: (data: { content: string; images?: string[]; video?: string; privacy: Privacy; feeling?: string; location?: string; wallOwner?: User; taggedUserIds?: string[]; topics?: string[]; poll?: PollInput }) =>
       attempt(async () => {
         const { wallOwner, ...fields } = data;
         const { post } = await api.post<{ post: Post }>('/posts', { ...fields, wallOwnerId: wallOwner?.id });
@@ -548,7 +550,7 @@ function useSocialState() {
     },
 
     /** Đăng bài với tư cách trang (chủ trang / quản trị viên). */
-    createPagePost: (pageId: string, data: { content: string; images?: string[]; video?: string }) =>
+    createPagePost: (pageId: string, data: { content: string; images?: string[]; video?: string; poll?: PollInput }) =>
       attempt(async () => {
         const { post } = await api.post<{ post: Post }>(`/pages/${pageId}/posts`, data);
         setPosts((list) => [post, ...list.filter((p) => p.id !== post.id)]);
@@ -605,13 +607,19 @@ function useSocialState() {
     },
 
     /** Đăng bài vào nhóm. Nhóm bật duyệt bài thì bài ở trạng thái chờ duyệt. */
-    createGroupPost: (groupId: string, data: { content: string; images?: string[]; video?: string; feeling?: string; location?: string }) =>
+    createGroupPost: (groupId: string, data: { content: string; images?: string[]; video?: string; feeling?: string; location?: string; poll?: PollInput }) =>
       attempt(async () => {
         const { post } = await api.post<{ post: Post }>(`/groups/${groupId}/posts`, data);
         setPosts((list) => [post, ...list.filter((p) => p.id !== post.id)]);
         showToast(post.groupStatus === 'pending' ? 'Bài viết đã được gửi và đang chờ quản trị viên duyệt.' : 'Đã đăng bài vào nhóm!');
         return post;
       }, 'Không thể đăng bài vào nhóm.'),
+
+    /** Bình chọn thăm dò (options = các chỉ số lựa chọn; mảng rỗng = rút phiếu). Server trả bài mới với số phiếu cập nhật. */
+    votePoll: (postId: string, options: number[]) =>
+      attempt(async () => {
+        replacePost((await api.post<{ post: Post }>(`/posts/${postId}/vote`, { options })).post);
+      }, 'Không thể bình chọn.'),
 
     /** Quản trị viên xoá bài của người khác khỏi nhóm. */
     deleteGroupPost: (groupId: string, postId: string) =>

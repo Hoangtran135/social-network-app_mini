@@ -17,6 +17,7 @@ import { EditHistoryDialog, ImagePreview, ReportDialog, SendToFriendDialog, Shar
 import { REACTIONS } from '../../utils/reactions';
 import { SystemReportDialog } from '../SystemReport';
 import { usePostSignals } from '../../hooks/usePostSignals';
+import { PollView } from './PollParts';
 import { queueSignal } from '../../utils/postSignals';
 import { topicById, topicLabel } from '../../utils/topics';
 
@@ -230,6 +231,7 @@ export const PostCard: React.FC<{ post: Post; groupRole?: GroupRole | null; page
 
       {/* ----- Nội dung, video, lưới ảnh (bấm ảnh để phóng to) ----- */}
       {post.content && <PostContent text={post.content} className="px-5 pb-3 text-slate-800" />}
+      {post.poll && <PollView postId={post.id} poll={post.poll} />}
       {!!post.topics?.length && (
         <div className="px-5 pb-3 flex flex-wrap gap-1.5" aria-label="Nhãn chủ đề">
           {post.topics.map((id) => (

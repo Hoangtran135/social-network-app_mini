@@ -6,7 +6,7 @@ import request from 'supertest';
 import mongoose from 'mongoose';
 import type { Express } from 'express';
 import { setupSocketServer } from '../../server/socketServer';
-import { buildApp, connectTestDb, disconnectTestDb, signUp, as, befriend, TestUser } from './helpers';
+import { buildApp, connectTestDb, disconnectTestDb, signUp, as, befriend, bogusId, TestUser } from './helpers';
 import { PostModel } from '../../server/models/Post';
 import { resetTrendingCache } from '../../server/routes/trending.routes';
 
@@ -52,8 +52,121 @@ const addMember = async (g: { id: string }, owner: TestUser, u: TestUser, role?:
   if (role) await api(owner).patch(`/api/groups/${g.id}/members/${u.id}`).send({ role });
 };
 const mkPage = async (owner: TestUser, data: Record<string, unknown> = {}) => (await api(owner).post('/api/pages').send({ name: 'Trang thử', ...data })).body.page as { id: string; topics: string[] };
+const poll = (extra: Record<string, unknown> = {}) => ({ options: ['Cà phê', 'Trà', 'Nước cam'], ...extra });
 /** Người vừa đăng ký qua API (chỉ có token + user) → dạng TestUser tối thiểu để dùng với các helper. */
 const asUser = (reg: { token: string; user: { id: string } }) => ({ id: reg.user.id, token: reg.token }) as TestUser;
+const vote = (u: TestUser, postId: string, options: number[]) => api(u).post(`/api/posts/${postId}/vote`).send({ options });
+
+describe('Thăm dò ý kiến', () => {
+  const create = async (u: TestUser, p = poll(), content = 'Bạn thích uống gì?') => (await api(u).post('/api/posts').send({ content, poll: p })).body.post as { id: string; poll: { options: { text: string; votes: number }[]; myVotes: number[]; totalVoters: number; multiple: boolean; endsAt?: string } };
+
+  it('đăng bài thăm dò (có thể không có chữ); chưa ai bình chọn → 0 phiếu; không lộ ai chọn gì', async () => {
+    const a = await signUp(app);
+    const p = await create(a);
+    expect(p.poll).toMatchObject({ options: [{ text: 'Cà phê', votes: 0 }, { text: 'Trà', votes: 0 }, { text: 'Nước cam', votes: 0 }], multiple: false, totalVoters: 0, myVotes: [] });
+    expect((await api(a).post('/api/posts').send({ poll: poll() })).status).toBe(200); // chỉ có thăm dò, không chữ
+    expect(JSON.stringify(p.poll)).not.toContain(a.id);
+  });
+
+  it('kiểm tra dữ liệu: cần 2–6 lựa chọn không rỗng; thời hạn 1 giờ – 30 ngày', async () => {
+    const a = await signUp(app);
+    const bad = (p: unknown) => api(a).post('/api/posts').send({ content: 'x', poll: p });
+    expect((await bad({ options: ['Chỉ một'] })).status).toBe(400);
+    expect((await bad({ options: ['a', 'b', 'c', 'd', 'e', 'f', 'g'] })).status).toBe(400);
+    expect((await bad({ options: ['a', ''] })).status).toBe(400);
+    expect((await bad({ options: ['a', 'b'], durationHours: 0 })).status).toBe(400);
+    expect((await bad({ options: ['a', 'b'], durationHours: 24 * 31 })).status).toBe(400);
+    expect((await bad({ options: ['a', 'b'], durationHours: 24 })).body.post.poll.endsAt).toBeDefined();
+  });
+
+  it('bình chọn → đếm đúng, myVotes của mình; bình chọn lại thì ĐỔI lựa chọn (không cộng dồn); rút phiếu bằng mảng rỗng', async () => {
+    const author = await signUp(app);
+    const voter = await signUp(app);
+    const other = await signUp(app);
+    const p = await create(author);
+    const first = await vote(voter, p.id, [1]);
+    expect(first.body.post.poll).toMatchObject({ options: [{ votes: 0 }, { votes: 1 }, { votes: 0 }], myVotes: [1], totalVoters: 1 });
+    await vote(other, p.id, [1]);
+    const changed = await vote(voter, p.id, [2]);
+    expect(changed.body.post.poll).toMatchObject({ options: [{ votes: 0 }, { votes: 1 }, { votes: 1 }], myVotes: [2], totalVoters: 2 });
+    const withdrawn = await vote(voter, p.id, []);
+    expect(withdrawn.body.post.poll).toMatchObject({ options: [{ votes: 0 }, { votes: 1 }, { votes: 0 }], myVotes: [], totalVoters: 1 });
+    expect((await api(other).get(`/api/posts/${p.id}`)).body.post.poll.myVotes).toEqual([1]); // mỗi người thấy lựa chọn của riêng mình
+  });
+
+  it('thăm dò chọn nhiều: chọn được nhiều lựa chọn; chọn một: gửi nhiều lựa chọn → 400', async () => {
+    const author = await signUp(app);
+    const voter = await signUp(app);
+    const single = await create(author);
+    const multi = await create(author, poll({ multiple: true }));
+    expect((await vote(voter, single.id, [0, 1])).status).toBe(400);
+    const res = await vote(voter, multi.id, [0, 2, 2]); // trùng chỉ tính một
+    expect(res.body.post.poll).toMatchObject({ options: [{ votes: 1 }, { votes: 0 }, { votes: 1 }], myVotes: [0, 2], totalVoters: 1, multiple: true });
+  });
+
+  it('nhiều người bình chọn CÙNG LÚC không mất phiếu', async () => {
+    const author = await signUp(app);
+    const voters = await Promise.all(Array.from({ length: 8 }, () => signUp(app)));
+    const p = await create(author);
+    await Promise.all(voters.map((v, i) => vote(v, p.id, [i % 3])));
+    const res = (await api(author).get(`/api/posts/${p.id}`)).body.post.poll;
+    expect(res.options.map((o: { votes: number }) => o.votes).reduce((a: number, b: number) => a + b, 0)).toBe(8);
+    expect(res.totalVoters).toBe(8);
+  });
+
+  it('lỗi: lựa chọn không tồn tại → 400; không phải thăm dò / không có bài → 404; hết hạn → 400; dữ liệu sai → 400; chưa đăng nhập → 401', async () => {
+    const author = await signUp(app);
+    const voter = await signUp(app);
+    const p = await create(author, poll({ durationHours: 1 }));
+    expect((await vote(voter, p.id, [3])).status).toBe(400);
+    const plain = (await api(author).post('/api/posts').send({ content: 'Không có thăm dò' })).body.post;
+    expect((await vote(voter, plain.id, [0])).status).toBe(404);
+    expect((await vote(voter, bogusId, [0])).status).toBe(404);
+    expect((await api(voter).post(`/api/posts/${p.id}/vote`).send({ options: ['a'] })).status).toBe(400);
+    expect((await request(app).post(`/api/posts/${p.id}/vote`).send({ options: [0] })).status).toBe(401);
+    await PostModel.collection.updateOne({ _id: new mongoose.Types.ObjectId(p.id) }, { $set: { 'poll.endsAt': new Date(Date.now() - 1000) } });
+    expect((await vote(voter, p.id, [0])).body.error).toMatch(/đã kết thúc/);
+  });
+
+  it('quyền xem: bài "chỉ mình tôi" / của người chặn mình → không bình chọn được; bài nhóm: phải là thành viên', async () => {
+    const author = await signUp(app);
+    const stranger = await signUp(app);
+    const priv = await create(author);
+    await api(author).patch(`/api/posts/${priv.id}`).send({ privacy: 'only_me' });
+    expect((await vote(stranger, priv.id, [0])).status).toBe(404);
+
+    const group = await mkGroup(author);
+    const member = await signUp(app);
+    await addMember(group, author, member);
+    const gp = (await api(author).post(`/api/groups/${group.id}/posts`).send({ content: 'Họp nhóm lúc mấy giờ?', poll: poll() })).body.post;
+    expect((await vote(member, gp.id, [0])).body.post.poll.totalVoters).toBe(1);
+    expect((await vote(stranger, gp.id, [0])).status).toBe(403);
+  });
+
+  it('bình chọn phát realtime post:update tới người đang xem (số phiếu mới, không lộ myVotes)', async () => {
+    const author = await signUp(app);
+    const watcher = await signUp(app);
+    const voter = await signUp(app);
+    const p = await create(author);
+    const inbox = await listen(watcher, ['post:update']);
+    await vote(voter, p.id, [0]);
+    await settle();
+    expect(inbox['post:update']).toHaveLength(1);
+    const payload = inbox['post:update'][0] as { post: { id: string; poll: { options: { votes: number }[]; myVotes: number[] } } };
+    expect(payload.post.id).toBe(p.id);
+    expect(payload.post.poll.options[0].votes).toBe(1);
+    expect(payload.post.poll.myVotes).toEqual([]);
+  });
+
+  it('thăm dò trong bài trang và bài nhóm', async () => {
+    const owner = await signUp(app);
+    const page = await mkPage(owner);
+    const pagePost = await api(owner).post(`/api/pages/${page.id}/posts`).send({ poll: poll() });
+    expect(pagePost.body.post.poll.options).toHaveLength(3);
+    const group = await mkGroup(owner);
+    expect((await api(owner).post(`/api/groups/${group.id}/posts`).send({ poll: poll() })).body.post.poll.options).toHaveLength(3);
+  });
+});
 
 describe('Chủ đề của nhóm / trang và gợi ý theo sở thích', () => {
   it('tự gán chủ đề theo tên + mô tả; chọn tay thì dùng; sửa tên → gán lại; sửa không liên quan → giữ', async () => {

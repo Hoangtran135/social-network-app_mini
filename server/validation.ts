@@ -34,6 +34,9 @@ const postPrivacy = z.enum(['public', 'friends', 'only_me']);
 // ----- Tài khoản -----
 const topicId = z.enum(TOPIC_IDS);
 const topicList = z.array(topicId).max(3);
+/** Thăm dò ý kiến gắn vào bài: 2–6 lựa chọn, chọn một hoặc nhiều, có thể giới hạn thời gian (giờ). */
+export const pollInput = z.object({ options: z.array(text(100).min(1)).min(2).max(6), multiple: z.boolean().default(false), durationHours: z.number().int().min(1).max(24 * 30).optional() });
+export const voteSchema = z.object({ options: z.array(z.number().int().min(0).max(5)).max(6) });
 export const PURPOSES = ['make-friends', 'follow-news', 'share-moments', 'learn', 'business', 'entertainment'] as const;
 /** Câu hỏi đăng ký (đều không bắt buộc): chủ đề quan tâm, mục đích dùng, nơi sống. */
 const onboarding = {
@@ -87,6 +90,7 @@ export const createPostSchema = z.object({
   wallOwnerId: id.optional(),
   taggedUserIds: z.array(id).max(50).optional(),
   topics: z.array(topicId).max(3).optional(),
+  poll: pollInput.optional(),
 });
 export const updatePostSchema = z.object({
   topics: z.array(topicId).max(3).optional(),
@@ -171,6 +175,7 @@ export const updatePageSchema = z.object({
 });
 export const pageAdminSchema = z.object({ userId: id });
 export const createPagePostSchema = z.object({
+  poll: pollInput.optional(),
   content: text(10000).default(''),
   images: z.array(url).max(20).optional(),
   video: url.optional(),
@@ -207,6 +212,7 @@ export const joinGroupSchema = z.object({ answers: z.array(text(300)).max(3).def
 export const setMemberRoleSchema = z.object({ role: z.enum(['admin', 'member']) });
 export const transferGroupSchema = z.object({ userId: id });
 export const createGroupPostSchema = z.object({
+  poll: pollInput.optional(),
   content: text(10000).default(''),
   images: z.array(url).max(20).optional(),
   video: url.optional(),

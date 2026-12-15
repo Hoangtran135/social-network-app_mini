@@ -49,6 +49,11 @@ const postSchema = new Schema(
     // 'reel' = video ngắn (chỉ hiện ở mục Reels, không lên bảng tin / trang cá nhân); mặc định là bài viết thường
     kind: { type: String, enum: ['post', 'reel'], default: 'post' },
     viewsCount: { type: Number, default: 0 },
+    // Thăm dò ý kiến: mỗi lựa chọn lưu danh sách người đã chọn (chỉ trả số lượng ra ngoài, không lộ ai chọn gì); endsAt = hạn bình chọn
+    poll: {
+      type: new Schema({ options: [new Schema({ text: { type: String, required: true }, votes: [{ type: Schema.Types.ObjectId, ref: 'User' }] }, { _id: false })], multiple: { type: Boolean, default: false }, endsAt: Date }, { _id: false }),
+      default: undefined,
+    },
   },
   { timestamps: true }
 );

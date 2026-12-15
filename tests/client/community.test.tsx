@@ -7,6 +7,9 @@ vi.mock('../../src/utils/socket', async () => (await import('./fakeServer')).soc
 import { installBrowserStubs, renderApp, feedLoaded, post, screen, waitFor, within, act, triggerIntersection } from './harness';
 import { db, calls, serverEmit } from './fakeServer';
 import { flushSignals, resetSignals, recordVisibility, queueSignal } from '../../src/utils/postSignals';
+import { pollTimeLeft, pollEnded } from '../../src/utils/community';
+import { cleanPoll, emptyPoll } from '../../src/utils/poll';
+import type { Post, Poll } from '../../src/types';
 
 // Nhóm & fanpage đa dạng (thăm dò, ghim, bài thông báo, chủ đề + gợi ý, đánh giá, liên hệ / CTA), xu hướng, cử chỉ gửi lên để gợi ý, realtime.
 
@@ -15,6 +18,193 @@ beforeEach(() => {
   resetSignals();
 });
 
+const pollOf = (extra: Partial<Poll> = {}): Poll => ({ options: [{ text: 'Cà phê', votes: 2 }, { text: 'Trà', votes: 1 }], multiple: false, totalVoters: 3, myVotes: [], ...extra });
+const pollPost = (id: string, extra: Partial<Post> = {}, poll: Partial<Poll> = {}): Post => ({ id, author: db.users.find((u) => u.id === 'f1')!, content: `Câu hỏi ${id}`, privacy: 'public', createdAt: new Date().toISOString(), reactions: [], commentsCount: 0, sharesCount: 0, isSaved: false, pinned: false, poll: pollOf(poll), ...extra });
+const withPosts = (...list: Post[]) => () => void db.posts.unshift(...list);
+
+describe('Tiện ích thăm dò', () => {
+  it('pollTimeLeft / pollEnded: không hạn, còn giờ, còn ngày, đã kết thúc', () => {
+    const now = Date.now();
+    expect(pollTimeLeft(undefined)).toBe('');
+    expect(pollTimeLeft(new Date(now + 2 * 3_600_000 - 1000).toISOString(), now)).toBe('Còn 2 giờ');
+    expect(pollTimeLeft(new Date(now + 30 * 3_600_000).toISOString(), now)).toBe('Còn 2 ngày');
+    expect(pollTimeLeft(new Date(now - 1).toISOString(), now)).toBe('Đã kết thúc');
+    expect(pollEnded(undefined)).toBe(false);
+    expect(pollEnded(new Date(now - 1).toISOString(), now)).toBe(true);
+  });
+
+  it('cleanPoll: bỏ lựa chọn rỗng, cắt khoảng trắng; dưới 2 lựa chọn → không có thăm dò', () => {
+    expect(cleanPoll(null)).toBeUndefined();
+    expect(cleanPoll(emptyPoll())).toBeUndefined();
+    expect(cleanPoll({ options: [' A ', '', 'B'], multiple: true, durationHours: 24 })).toEqual({ options: ['A', 'B'], multiple: true, durationHours: 24 });
+    expect(cleanPoll({ options: ['Chỉ một', '  '], multiple: false })).toBeUndefined();
+  });
+});
+
+describe('Soạn thăm dò khi đăng bài', () => {
+  const openComposer = async (path = '/') => {
+    const ctx = renderApp(path);
+    await feedLoaded();
+    await ctx.user.click(screen.getByText('Trần Xuân Hoàng ơi, bạn đang nghĩ gì thế?'));
+    return { ...ctx, dialog: screen.getByRole('dialog', { name: 'Đăng bài' }) };
+  };
+
+  it('bật thăm dò: có 2 lựa chọn, thêm tới 6, xoá được (còn tối thiểu 2); chưa đủ 2 lựa chọn có chữ thì không đăng được', async () => {
+    const { user, dialog } = await openComposer();
+    await user.click(within(dialog).getByRole('button', { name: 'Thăm dò ý kiến' }));
+    const editor = within(dialog).getByRole('group', { name: 'Thăm dò ý kiến' });
+    expect(within(editor).getAllByRole('textbox')).toHaveLength(2);
+    expect(within(editor).queryByRole('button', { name: /Xoá lựa chọn/ })).toBeNull();
+    const submit = within(dialog).getByRole('button', { name: 'Đăng bài viết' }) as HTMLButtonElement;
+    expect(submit.disabled).toBe(true);
+    await user.type(within(editor).getByLabelText('Lựa chọn 1'), 'Cà phê');
+    expect(submit.disabled).toBe(true); // mới có 1 lựa chọn
+    for (let i = 0; i < 4; i++) await user.click(within(editor).getByRole('button', { name: /Thêm lựa chọn/ }));
+    expect(within(editor).getAllByRole('textbox')).toHaveLength(6);
+    expect(within(editor).queryByRole('button', { name: /Thêm lựa chọn/ })).toBeNull();
+    await user.click(within(editor).getByRole('button', { name: 'Xoá lựa chọn 6' }));
+    expect(within(editor).getAllByRole('textbox')).toHaveLength(5);
+    await user.type(within(editor).getByLabelText('Lựa chọn 2'), 'Trà');
+    expect(submit.disabled).toBe(false);
+  });
+
+  it('đăng thăm dò (không cần chữ): gửi đúng lựa chọn, chọn nhiều, thời hạn → bài hiện với số phiếu 0', async () => {
+    const { user, dialog } = await openComposer();
+    await user.click(within(dialog).getByRole('button', { name: 'Thăm dò ý kiến' }));
+    const editor = within(dialog).getByRole('group', { name: 'Thăm dò ý kiến' });
+    await user.type(within(editor).getByLabelText('Lựa chọn 1'), 'Cà phê');
+    await user.type(within(editor).getByLabelText('Lựa chọn 2'), '  Trà ');
+    await user.click(within(editor).getByLabelText('Cho chọn nhiều đáp án'));
+    await user.selectOptions(within(editor).getByLabelText('Thời hạn bình chọn'), '72');
+    await user.click(within(dialog).getByRole('button', { name: 'Đăng bài viết' }));
+    await waitFor(() => expect(calls.filter((c) => c.method === 'POST' && c.path === '/posts').at(-1)?.body).toMatchObject({ poll: { options: ['Cà phê', 'Trà'], multiple: true, durationHours: 72 } }));
+    const group = await screen.findByRole('group', { name: 'Thăm dò ý kiến' });
+    expect(within(group).getByText('Cà phê', { exact: false })).toBeTruthy();
+    expect(within(group).getByText(/0 người đã bình chọn · chọn nhiều đáp án/)).toBeTruthy();
+    expect(within(group).getByText(/Còn 3 ngày/)).toBeTruthy();
+  });
+
+  it('đổi thời hạn rồi chọn lại "Không giới hạn" → không gửi durationHours', async () => {
+    const { user, dialog } = await openComposer();
+    await user.click(within(dialog).getByRole('button', { name: 'Thăm dò ý kiến' }));
+    const editor = within(dialog).getByRole('group', { name: 'Thăm dò ý kiến' });
+    await user.type(within(editor).getByLabelText('Lựa chọn 1'), 'Sáng');
+    await user.type(within(editor).getByLabelText('Lựa chọn 2'), 'Chiều');
+    await user.selectOptions(within(editor).getByLabelText('Thời hạn bình chọn'), '24');
+    await user.selectOptions(within(editor).getByLabelText('Thời hạn bình chọn'), '0');
+    await user.click(within(dialog).getByRole('button', { name: 'Đăng bài viết' }));
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.path === '/posts')).toBe(true));
+    const body = calls.filter((c) => c.method === 'POST' && c.path === '/posts').at(-1)?.body as { poll: { options: string[]; durationHours?: number } };
+    expect(body.poll.options).toEqual(['Sáng', 'Chiều']);
+    expect(body.poll.durationHours).toBeUndefined();
+  });
+
+  it('bấm nút thăm dò lần nữa hoặc "Bỏ thăm dò" → gỡ thăm dò; sửa bài thì không có nút thăm dò', async () => {
+    const { user, dialog } = await openComposer();
+    await user.click(within(dialog).getByRole('button', { name: 'Thăm dò ý kiến' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Bỏ thăm dò' }));
+    expect(within(dialog).queryByRole('group', { name: 'Thăm dò ý kiến' })).toBeNull();
+    await user.click(within(dialog).getByRole('button', { name: 'Thăm dò ý kiến' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Thăm dò ý kiến' }));
+    expect(within(dialog).queryByRole('group', { name: 'Thăm dò ý kiến' })).toBeNull();
+    await user.click(within(dialog).getByRole('button', { name: 'Đóng' }));
+    await user.click(within(post('p2')).getByRole('button', { name: 'Tuỳ chọn bài viết' }));
+    await user.click(within(post('p2')).getByRole('button', { name: /Chỉnh sửa/ }));
+    expect(within(screen.getByRole('dialog')).queryByRole('button', { name: 'Thăm dò ý kiến' })).toBeNull();
+  });
+
+  it('đăng thăm dò vào trang và vào nhóm', async () => {
+    const page = renderApp('/pages/pg2');
+    await page.user.click(await screen.findByText(/Đăng gì đó với tư cách/));
+    let dialog = await screen.findByRole('dialog');
+    await page.user.click(within(dialog).getByRole('button', { name: 'Thăm dò ý kiến' }));
+    await page.user.type(within(dialog).getByLabelText('Lựa chọn 1'), 'Có');
+    await page.user.type(within(dialog).getByLabelText('Lựa chọn 2'), 'Không');
+    await page.user.click(within(dialog).getByRole('button', { name: 'Đăng lên trang' }));
+    await waitFor(() => expect(calls.some((c) => c.path === '/pages/pg2/posts' && (c.body as { poll?: unknown }).poll)).toBe(true));
+    page.unmount();
+
+    const grp = renderApp('/groups/g1');
+    await grp.user.click(await screen.findByText(/Viết gì đó cho nhóm/));
+    dialog = await screen.findByRole('dialog');
+    await grp.user.click(within(dialog).getByRole('button', { name: 'Thăm dò ý kiến' }));
+    await grp.user.type(within(dialog).getByLabelText('Lựa chọn 1'), 'Sáng');
+    await grp.user.type(within(dialog).getByLabelText('Lựa chọn 2'), 'Tối');
+    await grp.user.click(within(dialog).getByRole('button', { name: 'Đăng vào nhóm' }));
+    await waitFor(() => expect(calls.some((c) => c.path === '/groups/g1/posts' && (c.body as { poll?: unknown }).poll)).toBe(true));
+  });
+});
+
+describe('Bình chọn thăm dò', () => {
+  const open = async (poll: Partial<Poll> = {}, extra: Partial<Post> = {}) => {
+    const ctx = renderApp('/', { seed: withPosts(pollPost('pl1', extra, poll)) });
+    await feedLoaded();
+    return { ...ctx, card: () => within(post('pl1')) };
+  };
+
+  it('hiện từng lựa chọn kèm phần trăm và số phiếu, tổng người bình chọn', async () => {
+    const { card } = await open();
+    const group = card().getByRole('group', { name: 'Thăm dò ý kiến' });
+    expect(within(group).getByRole('button', { name: /Cà phê.*67% · 2/ })).toBeTruthy();
+    expect(within(group).getByRole('button', { name: /Trà.*33% · 1/ })).toBeTruthy();
+    expect(within(group).getByText('3 người đã bình chọn')).toBeTruthy();
+  });
+
+  it('bấm lựa chọn → bình chọn, đánh dấu đã chọn; đổi lựa chọn; bấm lại lựa chọn đang chọn → rút phiếu', async () => {
+    const { user, card } = await open();
+    await user.click(card().getByRole('button', { name: /Cà phê/ }));
+    await waitFor(() => expect(card().getByRole('button', { name: /Cà phê/ }).getAttribute('aria-pressed')).toBe('true'));
+    expect(calls.filter((c) => c.path === '/posts/pl1/vote').at(-1)?.body).toEqual({ options: [0] });
+    expect(card().getByRole('button', { name: /Cà phê.*3/ })).toBeTruthy();
+    await user.click(card().getByRole('button', { name: /Trà/ }));
+    await waitFor(() => expect(card().getByRole('button', { name: /Trà/ }).getAttribute('aria-pressed')).toBe('true'));
+    expect(card().getByRole('button', { name: /Cà phê/ }).getAttribute('aria-pressed')).toBe('false');
+    await user.click(card().getByRole('button', { name: /Trà/ }));
+    await waitFor(() => expect(card().getByRole('button', { name: /Trà/ }).getAttribute('aria-pressed')).toBe('false'));
+    expect(calls.filter((c) => c.path === '/posts/pl1/vote').at(-1)?.body).toEqual({ options: [] });
+  });
+
+  it('thăm dò chọn nhiều: bật / tắt từng lựa chọn, gửi cả tập lựa chọn', async () => {
+    const { user, card } = await open({ multiple: true });
+    await user.click(card().getByRole('button', { name: /Cà phê/ }));
+    await user.click(card().getByRole('button', { name: /Trà/ }));
+    await waitFor(() => expect(calls.filter((c) => c.path === '/posts/pl1/vote').at(-1)?.body).toEqual({ options: [0, 1] }));
+    await user.click(card().getByRole('button', { name: /Cà phê/ }));
+    await waitFor(() => expect(calls.filter((c) => c.path === '/posts/pl1/vote').at(-1)?.body).toEqual({ options: [1] }));
+  });
+
+  it('thăm dò đã hết hạn → nút bị khoá, hiện "Đã kết thúc", bấm không gọi server', async () => {
+    const { user, card } = await open({ endsAt: new Date(Date.now() - 1000).toISOString() });
+    expect(card().getByText(/Đã kết thúc/)).toBeTruthy();
+    const option = card().getByRole('button', { name: /Cà phê/ }) as HTMLButtonElement;
+    expect(option.disabled).toBe(true);
+    await user.click(option);
+    expect(calls.some((c) => c.path === '/posts/pl1/vote')).toBe(false);
+  });
+
+  it('server báo lỗi khi bình chọn → toast lỗi, số phiếu giữ nguyên', async () => {
+    const { user, card } = await open();
+    db.failNext.add('POST /posts/pl1/vote');
+    await user.click(card().getByRole('button', { name: /Cà phê/ }));
+    expect((await screen.findByRole('alert')).textContent).toContain('Lỗi máy chủ giả lập');
+    expect(card().getByRole('button', { name: /Cà phê.*67% · 2/ })).toBeTruthy();
+  });
+
+  it('realtime post:update: số phiếu của người khác nhảy ngay nhưng lựa chọn của MÌNH được giữ', async () => {
+    const { card } = await open({ myVotes: [1] });
+    const update: Post = pollPost('pl1', {}, { options: [{ text: 'Cà phê', votes: 9 }, { text: 'Trà', votes: 1 }], totalVoters: 10, myVotes: [] });
+    act(() => serverEmit('post:update', { post: update }));
+    await waitFor(() => expect(card().getByRole('button', { name: /Cà phê.*90% · 9/ })).toBeTruthy());
+    expect(card().getByRole('button', { name: /Trà/ }).getAttribute('aria-pressed')).toBe('true');
+    expect(card().getByText('10 người đã bình chọn')).toBeTruthy();
+  });
+
+  it('bài không có thăm dò thì không có khung thăm dò', async () => {
+    renderApp('/');
+    await feedLoaded();
+    expect(within(post('p2')).queryByRole('group', { name: 'Thăm dò ý kiến' })).toBeNull();
+  });
+});
 
 describe('Chủ đề và gợi ý nhóm', () => {
   it('trang Nhóm: tab Khám phá hiện mục "Gợi ý cho bạn" kèm lý do; tab khác thì không', async () => {

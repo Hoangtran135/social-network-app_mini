@@ -8,6 +8,7 @@ import { emitToUsers } from '../../socketServer';
 import { pageParams } from '../../pagination';
 import { extractHashtags } from '../../hashtags';
 import { topicsFor } from '../../topics';
+import { buildPoll } from '../../polls';
 import { POPULATE } from '../posts.routes';
 import { withGroup, requireActive, requireAdmin, notifyGroup, notifyAdmins, removePost } from './middleware';
 
@@ -37,7 +38,7 @@ export function registerGroupPosts(router: Router) {
   router.post('/:id/posts', withGroup, requireActive, validate(createGroupPostSchema), async (req, res) => {
     const { group, membership } = res.locals;
     const me = req.userId;
-    if (!req.body.content && !req.body.images?.length && !req.body.video) return res.status(400).json({ error: 'Bài viết không được để trống.' });
+    if (!req.body.content && !req.body.images?.length && !req.body.video && !req.body.poll) return res.status(400).json({ error: 'Bài viết không được để trống.' });
 
     const needsApproval = group.postApproval && membership.role === 'member';
     const post = await PostModel.create({
@@ -48,6 +49,7 @@ export function registerGroupPosts(router: Router) {
       groupStatus: needsApproval ? 'pending' : 'approved',
       hashtags: extractHashtags(req.body.content),
       topics: topicsFor(req.body.content),
+      poll: buildPoll(req.body.poll),
     });
     await post.populate(POPULATE);
 

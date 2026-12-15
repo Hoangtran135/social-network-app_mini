@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Smile, X, Image as ImageIcon, Trash2, Loader2, UserPlus, Video as VideoIcon, MapPin, Tag } from 'lucide-react';
+import { Smile, X, Image as ImageIcon, Trash2, Loader2, UserPlus, Video as VideoIcon, MapPin, Tag, BarChart3 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useSocial } from '../../context/SocialContext';
 import { Post, Privacy, User } from '../../types';
@@ -10,6 +10,8 @@ import { feelingText } from '../../utils/format';
 import { FriendPicker, toggleId } from '../FriendPicker';
 import { MentionSuggestions } from './MentionSuggestions';
 import { TopicPicker } from '../TopicPicker';
+import { PollEditor } from './PollParts';
+import { PollDraft, cleanPoll, emptyPoll } from '../../utils/poll';
 
 // Hộp thoại đăng bài MỚI hoặc SỬA bài (có truyền post = đang sửa bài đó).
 // Gồm: nội dung (gõ @ để gắn thẻ, #hashtag tự thành liên kết), quyền riêng tư, ảnh HOẶC video, cảm xúc, check-in vị trí, gắn thẻ bạn bè.
@@ -32,6 +34,8 @@ export const PostFormModal: React.FC<{ post?: Post; wallOwner?: User; groupId?: 
   const [taggedIds, setTaggedIds] = useState<string[]>([]);
   const [topics, setTopics] = useState<string[]>(post?.topics || []); // nhãn chủ đề: để trống = hệ thống tự gán theo nội dung
   const [panel, setPanel] = useState<'feelings' | 'tags' | 'location' | 'topics' | null>(null);
+  const [poll, setPoll] = useState<PollDraft | null>(null); // thăm dò ý kiến (chỉ khi đăng mới)
+  const validPoll = cleanPoll(poll);
 
   const mention = useMention(content, setContent, friends, (f) => setTaggedIds((ids) => (ids.includes(f.id) ? ids : [...ids, f.id])));
   const imageUpload = useFileUpload((files) => setImages((list) => [...list, ...files.map((f) => f.url)]));
@@ -40,17 +44,17 @@ export const PostFormModal: React.FC<{ post?: Post; wallOwner?: User; groupId?: 
   useEscapeKey(onClose);
 
   const isUploading = imageUpload.isUploading || videoUpload.isUploading;
-  const isEmpty = !content.trim() && images.length === 0 && !video;
+  const isEmpty = !content.trim() && images.length === 0 && !video && !validPoll;
   const taggedUsers = friends.filter((f) => taggedIds.includes(f.id));
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (isEmpty || isUploading) return;
-    const data = { content, privacy, feeling: feeling || undefined, images, video: video || undefined, topics };
+    const data = { content, privacy, feeling: feeling || undefined, images, video: video || undefined, topics, poll: validPoll };
     // Sửa bài gửi cả chuỗi rỗng để XOÁ vị trí; đăng mới thì bỏ trống = không gửi
     if (isEdit) updatePost(post.id, { content, privacy, feeling: feeling || undefined, images, video: video || undefined, topics, location: location.trim() });
-    else if (pageId) createPagePost(pageId, { content, images, video: video || undefined });
-    else if (groupId) createGroupPost(groupId, { content, images, video: video || undefined, feeling: feeling || undefined, location: location.trim() || undefined });
+    else if (pageId) createPagePost(pageId, { content, images, video: video || undefined, poll: validPoll });
+    else if (groupId) createGroupPost(groupId, { content, images, video: video || undefined, feeling: feeling || undefined, location: location.trim() || undefined, poll: validPoll });
     else createPost({ ...data, location: location.trim() || undefined, wallOwner, taggedUserIds: taggedIds });
     onClose();
   };
@@ -158,6 +162,7 @@ export const PostFormModal: React.FC<{ post?: Post; wallOwner?: User; groupId?: 
             <input autoFocus value={location} maxLength={200} onChange={(e) => setLocation(e.target.value)} placeholder="Bạn đang ở đâu?" aria-label="Vị trí" className="input pl-9" />
           </div>
         )}
+        {poll && <PollEditor value={poll} onChange={setPoll} onRemove={() => setPoll(null)} />}
         {panel === 'topics' && (
           <div>
             <p className="text-xs text-slate-500 mb-2">Chọn tối đa 3 nhãn. Bỏ trống thì hệ thống tự gán theo nội dung bài.</p>
@@ -184,6 +189,11 @@ export const PostFormModal: React.FC<{ post?: Post; wallOwner?: User; groupId?: 
             <button type="button" title="Check-in" onClick={() => setPanel(panel === 'location' ? null : 'location')} className={`p-2 rounded-lg hover:bg-slate-100 text-rose-600 ${location ? 'bg-rose-50' : ''}`}>
               <MapPin className="w-5 h-5" />
             </button>
+            {!isEdit && (
+              <button type="button" title="Thăm dò ý kiến" aria-label="Thăm dò ý kiến" onClick={() => setPoll(poll ? null : emptyPoll())} className={`p-2 rounded-lg hover:bg-slate-100 text-sky-600 ${poll ? 'bg-sky-50' : ''}`}>
+                <BarChart3 className="w-5 h-5" />
+              </button>
+            )}
             <button type="button" title="Nhãn chủ đề" onClick={() => setPanel(panel === 'topics' ? null : 'topics')} className={`p-2 rounded-lg hover:bg-slate-100 text-violet-600 ${topics.length ? 'bg-violet-50' : ''}`}>
               <Tag className="w-5 h-5" />
             </button>

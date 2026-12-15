@@ -3,7 +3,8 @@ import mongoose from 'mongoose';
 import { PostModel } from '../models/Post';
 import { createNotification } from '../createNotification';
 import { requireAuth } from '../jwtAuth';
-import { validate, createPostSchema, updatePostSchema, reactPostSchema, sharePostSchema } from '../validation';
+import { validate, createPostSchema, updatePostSchema, reactPostSchema, sharePostSchema, voteSchema } from '../validation';
+import { buildPoll } from '../polls';
 import { postToJson, getId, Doc } from '../formatResponse';
 import { getFriendAndBlockedIds, getFriendIds, isBlockedBetween, emitToAllowedViewers, visibleToViewerFilter } from '../privacyRules';
 import { canViewPost, canInteractPost, emitToGroupMembers, getMembership, isActiveMember } from '../groupRules';
@@ -94,7 +95,7 @@ postsRouter.get('/:id', async (req, res) => {
 postsRouter.post('/', validate(createPostSchema), async (req, res) => {
   const { wallOwnerId, taggedUserIds = [], ...fields } = req.body;
   const me = req.userId;
-  if (!fields.content && !fields.images?.length && !fields.video) return res.status(400).json({ error: 'Bài viết không được để trống.' });
+  if (!fields.content && !fields.images?.length && !fields.video && !fields.poll) return res.status(400).json({ error: 'Bài viết không được để trống.' });
   const wallOwner = wallOwnerId && wallOwnerId !== me ? wallOwnerId : undefined;
   // Đăng lên tường người khác: người đó phải tồn tại, không chặn nhau, và hai bên là bạn bè (đúng như giao diện cho phép)
   if (wallOwner) {
@@ -104,7 +105,7 @@ postsRouter.post('/', validate(createPostSchema), async (req, res) => {
   }
   const tagged: string[] = [...new Set<string>(taggedUserIds)].filter((id) => id !== me);
 
-  const post = await PostModel.create({ ...fields, author: me, wallOwner, taggedUsers: tagged, hashtags: extractHashtags(fields.content), topics: topicsFor(fields.content, fields.topics) });
+  const post = await PostModel.create({ ...fields, author: me, wallOwner, taggedUsers: tagged, hashtags: extractHashtags(fields.content), topics: topicsFor(fields.content, fields.topics), poll: buildPoll(fields.poll) });
   await post.populate(POPULATE);
 
   const target = { targetId: post.id, targetType: 'post' as const };
@@ -168,6 +169,41 @@ postsRouter.patch('/:id', validate(updatePostSchema), async (req, res) => {
   await notifyAdmins(reapproval.group, req.userId, `đã sửa một bài viết đã duyệt trong nhóm "${reapproval.group.name}", bài đang chờ duyệt lại.`, 'pending-posts');
   await emitToGroupMembers(groupId, 'post:delete', { postId: post.id }, { exclude: req.userId });
   await emitToGroupMembers(groupId, 'post:new', { post: postToJson(post) }, { exclude: req.userId, adminsOnly: true, hideFromBlockedBy: req.userId });
+});
+
+/**
+ * Bình chọn thăm dò. options = các chỉ số lựa chọn đã chọn (mảng rỗng = rút phiếu). Mỗi người một phiếu (hoặc nhiều nếu thăm dò cho chọn nhiều);
+ * bình chọn lại thì thay lựa chọn cũ. Cập nhật nguyên tử bằng pipeline nên nhiều người bình chọn cùng lúc không làm mất phiếu.
+ */
+postsRouter.post('/:id/vote', validate(voteSchema), async (req, res) => {
+  const post = await findPostIfVisible(req.params.id, req.userId);
+  if (!post?.poll?.options?.length) return res.status(404).json({ error: 'Không tìm thấy thăm dò ý kiến.' });
+  if (post.group && !(await canInteractPost(post, req.userId, true))) return res.status(403).json({ error: 'Bạn cần tham gia nhóm để bình chọn.' });
+  if (post.poll.endsAt && new Date(post.poll.endsAt) < new Date()) return res.status(400).json({ error: 'Thăm dò ý kiến đã kết thúc.' });
+  const picks: number[] = [...new Set<number>(req.body.options)];
+  if (picks.some((i) => i >= post.poll.options.length)) return res.status(400).json({ error: 'Lựa chọn không hợp lệ.' });
+  if (!post.poll.multiple && picks.length > 1) return res.status(400).json({ error: 'Thăm dò này chỉ được chọn một lựa chọn.' });
+
+  const me = new mongoose.Types.ObjectId(req.userId);
+  const options = {
+    $map: {
+      input: { $range: [0, { $size: '$poll.options' }] },
+      as: 'i',
+      in: {
+        $let: {
+          vars: { o: { $arrayElemAt: ['$poll.options', '$$i'] } },
+          in: {
+            text: '$$o.text',
+            votes: { $let: { vars: { rest: { $setDifference: ['$$o.votes', [me]] } }, in: { $cond: [{ $in: ['$$i', picks] }, { $concatArrays: ['$$rest', [me]] }, '$$rest'] } } },
+          },
+        },
+      },
+    },
+  };
+  await PostModel.updateOne({ _id: post._id }, [{ $set: { 'poll.options': options } }], { updatePipeline: true });
+  const fresh = await PostModel.findById(post._id).populate(POPULATE);
+  res.json({ post: postToJson(fresh, req.userId) });
+  emitPostToViewers(fresh, 'post:update'); // mọi người đang xem thấy số phiếu nhảy ngay
 });
 
 /** Xoá bài viết */

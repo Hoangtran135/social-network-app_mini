@@ -56,6 +56,7 @@ export function postToJson(p: Doc, viewerId?: string) {
     images: notEmpty(p.images),
     video: p.video || undefined,
     topics: p.topics || [],
+    poll: p.poll?.options?.length ? pollToJson(p.poll, viewerId) : undefined,
     privacy: p.privacy,
     feeling: p.feeling,
     location: p.location,
@@ -255,4 +256,15 @@ export function pageToJson(pg: Doc, viewerId: string, isFollowing = false) {
     // Chỉ quản trị viên thấy danh sách người quản trị (đã populate)
     admins: isAdmin ? [pg.owner, ...pg.admins].filter((u: Doc) => u.name).map(userToJson) : undefined,
   };
+}
+
+/**
+ * Thăm dò ý kiến: chỉ trả SỐ LƯỢNG bình chọn của từng lựa chọn (không lộ ai chọn gì) + lựa chọn của người xem (myVotes).
+ * Không có người xem (dùng cho sự kiện realtime gửi chung) thì myVotes rỗng — giao diện giữ lại lựa chọn của chính mình.
+ */
+export function pollToJson(poll: Doc, viewerId?: string) {
+  const options = poll.options.map((o: Doc) => ({ text: o.text, votes: o.votes.length }));
+  const myVotes = viewerId ? poll.options.flatMap((o: Doc, i: number) => (o.votes.some((v: Doc) => getId(v) === viewerId) ? [i] : [])) : [];
+  const voters = new Set(poll.options.flatMap((o: Doc) => o.votes.map(getId)));
+  return { options, multiple: !!poll.multiple, endsAt: poll.endsAt ? new Date(poll.endsAt).toISOString() : undefined, totalVoters: voters.size, myVotes };
 }
