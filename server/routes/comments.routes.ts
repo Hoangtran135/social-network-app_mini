@@ -137,7 +137,12 @@ async function reactToComment(req: Request, res: Response, type: string) {
     { updatePipeline: true }
   );
   const fresh = await CommentModel.findById(comment._id).populate('author');
-  res.json({ comment: commentToJson(fresh) });
+  const json = commentToJson(fresh);
+  res.json({ comment: json });
+  // Báo realtime cho tác giả bình luận và chủ bài (trừ người vừa thả cảm xúc) để số cảm xúc nhảy ngay
+  const receivers = new Set<string>([getId(fresh.author), ...(post ? [getId(post.author)] : [])]);
+  receivers.delete(req.userId);
+  receivers.forEach((id) => emitToUser(id, 'comment:update', { postId: getId(comment.post), comment: json }));
 }
 
 /** Thích / bỏ thích bình luận */

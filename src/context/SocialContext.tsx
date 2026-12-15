@@ -227,6 +227,8 @@ function useSocialState() {
       // Dữ liệu gửi chung cho nhiều người không biết mình đã lưu bài chưa → giữ isSaved cũ
       'post:update': ({ post }: { post: Post }) =>
         updatePosts((list) => list.map((p) => (p.id === post.id ? { ...post, isSaved: p.isSaved } : p))),
+      // Đã đọc thông báo ở tab / thiết bị khác của mình → tắt chấm chưa đọc ở đây
+      'notifications:read': ({ id }: { id?: string }) => setNotifications((list) => list.map((n) => (!id || n.id === id ? { ...n, isRead: true } : n))),
       'post:delete': ({ postId }: { postId: string }) => updatePosts((list) => list.filter((p) => p.id !== postId)),
       'comment:new': ({ postId, comment }: { postId: string; comment: Comment }) => {
         setComments((prev) => ({ ...prev, [postId]: [...(prev[postId] || []).filter((c) => c.id !== comment.id), comment] }));
