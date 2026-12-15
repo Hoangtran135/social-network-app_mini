@@ -11,6 +11,7 @@ import { groupsRouter } from "./routes/groups";
 import { pagesRouter } from "./routes/pages.routes";
 import { reelsRouter } from "./routes/reels.routes";
 import { adminRouter } from "./routes/admin";
+import { signalsRouter } from "./routes/signals.routes";
 import { reportsRouter } from "./routes/reports.routes";
 import { searchRouter } from "./routes/search.routes";
 import { friendsRouter } from "./routes/friends.routes";
@@ -53,6 +54,7 @@ export function createApp({ rateLimits = true }: { rateLimits?: boolean } = {}) 
   app.use("/api/reels", reelsRouter);
   app.use("/api/search", searchRouter);
   app.use("/api/reports", reportsRouter);
+  app.use("/api/signals", signalsRouter);
   app.use("/api/admin", adminRouter);
   app.use("/api/friends", friendsRouter);
   app.use("/api/notifications", notificationsRouter);

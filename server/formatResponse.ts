@@ -42,7 +42,7 @@ export function userToJson(u: Doc) {
 /** Thông tin của chính mình: như trên + danh sách người mình đã chặn. */
 export function meToJson(u: Doc) {
   const base = userToJson(u);
-  return base && { ...base, email: u.email, role: u.role === 'admin' ? 'admin' : 'user', blockedUserIds: (u.blockedUsers || []).map(getId), emailVerified: u.emailVerified !== false };
+  return base && { ...base, email: u.email, role: u.role === 'admin' ? 'admin' : 'user', blockedUserIds: (u.blockedUsers || []).map(getId), interests: u.interests || [], purposes: u.purposes || [], emailVerified: u.emailVerified !== false };
 }
 
 /** viewerId: người đang xem, để biết họ đã lưu bài này chưa (isSaved). */
@@ -55,6 +55,7 @@ export function postToJson(p: Doc, viewerId?: string) {
     content: p.content,
     images: notEmpty(p.images),
     video: p.video || undefined,
+    topics: p.topics || [],
     privacy: p.privacy,
     feeling: p.feeling,
     location: p.location,
@@ -201,6 +202,7 @@ export function groupToJson(g: Doc, membership?: Doc | null, extra: { pendingMem
     ownerId: getId(g.owner),
     postApproval: !!g.postApproval,
     joinQuestions: g.joinQuestions,
+    topics: g.topics || [],
     membersCount: g.membersCount,
     createdAt: g.createdAt,
     myRole: active ? membership.role : null,
@@ -246,6 +248,7 @@ export function pageToJson(pg: Doc, viewerId: string, isFollowing = false) {
     cover: pg.cover,
     ownerId,
     followersCount: pg.followersCount || 0,
+    topics: pg.topics || [],
     createdAt: pg.createdAt,
     myRole: ownerId === viewerId ? 'owner' : isAdmin ? 'admin' : null,
     isFollowing,

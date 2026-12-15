@@ -1,0 +1,40 @@
+import React from 'react';
+import { Lightbulb } from 'lucide-react';
+import { TOPICS, topicById } from '../utils/topics';
+import { TabButton } from './ui';
+
+// Mảnh giao diện dùng chung cho trang Nhóm / Trang: bộ lọc chủ đề, nhãn chủ đề, lý do gợi ý, hiển thị sao.
+
+/** Hàng nút lọc theo chủ đề ("Tất cả chủ đề" + 15 chủ đề), cuộn ngang trên điện thoại. value rỗng = tất cả. */
+export const TopicFilterBar: React.FC<{ value: string; onChange: (id: string) => void }> = ({ value, onChange }) => (
+  <div className="flex gap-1 overflow-x-auto no-scrollbar scroll-fade-x mb-5" role="group" aria-label="Lọc theo chủ đề">
+    <TabButton active={value === ''} onClick={() => onChange('')}>
+      Tất cả chủ đề
+    </TabButton>
+    {TOPICS.map((t) => (
+      <TabButton key={t.id} active={value === t.id} onClick={() => onChange(value === t.id ? '' : t.id)}>
+        {t.emoji} {t.label}
+      </TabButton>
+    ))}
+  </div>
+);
+
+/** Các nhãn chủ đề nhỏ (tối đa `limit`). */
+export const TopicBadges: React.FC<{ topics?: string[]; limit?: number }> = ({ topics, limit = 3 }) =>
+  topics?.length ? (
+    <span className="inline-flex flex-wrap gap-1" aria-label="Chủ đề">
+      {topics.slice(0, limit).map((id) => (
+        <span key={id} className="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 text-[11px] font-semibold">
+          {topicById(id)?.emoji} {topicById(id)?.label ?? id}
+        </span>
+      ))}
+    </span>
+  ) : null;
+
+/** Lý do gợi ý ("Cùng quan tâm: Du lịch · 2 bạn bè đã tham gia"). */
+export const ReasonLine: React.FC<{ reasons?: string[] }> = ({ reasons }) =>
+  reasons?.length ? (
+    <p className="mt-2 flex items-start gap-1.5 text-[11px] font-semibold text-amber-600">
+      <Lightbulb className="w-3.5 h-3.5 shrink-0 mt-px" /> <span>{reasons.join(' · ')}</span>
+    </p>
+  ) : null;

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Smile, X, Image as ImageIcon, Trash2, Loader2, UserPlus, Video as VideoIcon, MapPin } from 'lucide-react';
+import { Smile, X, Image as ImageIcon, Trash2, Loader2, UserPlus, Video as VideoIcon, MapPin, Tag } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useSocial } from '../../context/SocialContext';
 import { Post, Privacy, User } from '../../types';
@@ -9,6 +9,7 @@ import { useEscapeKey } from '../../hooks/useEscapeKey';
 import { feelingText } from '../../utils/format';
 import { FriendPicker, toggleId } from '../FriendPicker';
 import { MentionSuggestions } from './MentionSuggestions';
+import { TopicPicker } from '../TopicPicker';
 
 // Hộp thoại đăng bài MỚI hoặc SỬA bài (có truyền post = đang sửa bài đó).
 // Gồm: nội dung (gõ @ để gắn thẻ, #hashtag tự thành liên kết), quyền riêng tư, ảnh HOẶC video, cảm xúc, check-in vị trí, gắn thẻ bạn bè.
@@ -29,7 +30,8 @@ export const PostFormModal: React.FC<{ post?: Post; wallOwner?: User; groupId?: 
   const [images, setImages] = useState<string[]>(post?.images || []);
   const [video, setVideo] = useState(post?.video || '');
   const [taggedIds, setTaggedIds] = useState<string[]>([]);
-  const [panel, setPanel] = useState<'feelings' | 'tags' | 'location' | null>(null);
+  const [topics, setTopics] = useState<string[]>(post?.topics || []); // nhãn chủ đề: để trống = hệ thống tự gán theo nội dung
+  const [panel, setPanel] = useState<'feelings' | 'tags' | 'location' | 'topics' | null>(null);
 
   const mention = useMention(content, setContent, friends, (f) => setTaggedIds((ids) => (ids.includes(f.id) ? ids : [...ids, f.id])));
   const imageUpload = useFileUpload((files) => setImages((list) => [...list, ...files.map((f) => f.url)]));
@@ -44,9 +46,9 @@ export const PostFormModal: React.FC<{ post?: Post; wallOwner?: User; groupId?: 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (isEmpty || isUploading) return;
-    const data = { content, privacy, feeling: feeling || undefined, images, video: video || undefined };
+    const data = { content, privacy, feeling: feeling || undefined, images, video: video || undefined, topics };
     // Sửa bài gửi cả chuỗi rỗng để XOÁ vị trí; đăng mới thì bỏ trống = không gửi
-    if (isEdit) updatePost(post.id, { ...data, location: location.trim() });
+    if (isEdit) updatePost(post.id, { content, privacy, feeling: feeling || undefined, images, video: video || undefined, topics, location: location.trim() });
     else if (pageId) createPagePost(pageId, { content, images, video: video || undefined });
     else if (groupId) createGroupPost(groupId, { content, images, video: video || undefined, feeling: feeling || undefined, location: location.trim() || undefined });
     else createPost({ ...data, location: location.trim() || undefined, wallOwner, taggedUserIds: taggedIds });
@@ -156,6 +158,12 @@ export const PostFormModal: React.FC<{ post?: Post; wallOwner?: User; groupId?: 
             <input autoFocus value={location} maxLength={200} onChange={(e) => setLocation(e.target.value)} placeholder="Bạn đang ở đâu?" aria-label="Vị trí" className="input pl-9" />
           </div>
         )}
+        {panel === 'topics' && (
+          <div>
+            <p className="text-xs text-slate-500 mb-2">Chọn tối đa 3 nhãn. Bỏ trống thì hệ thống tự gán theo nội dung bài.</p>
+            <TopicPicker value={topics} onChange={setTopics} max={3} label="Nhãn chủ đề" />
+          </div>
+        )}
         {panel === 'tags' && <FriendPicker friends={friends} selectedIds={taggedIds} onToggle={(id) => setTaggedIds(toggleId(taggedIds, id))} />}
 
         {/* Mỗi bài chỉ có ảnh HOẶC video: đã có cái này thì khoá nút thêm cái kia */}
@@ -175,6 +183,9 @@ export const PostFormModal: React.FC<{ post?: Post; wallOwner?: User; groupId?: 
             </button>
             <button type="button" title="Check-in" onClick={() => setPanel(panel === 'location' ? null : 'location')} className={`p-2 rounded-lg hover:bg-slate-100 text-rose-600 ${location ? 'bg-rose-50' : ''}`}>
               <MapPin className="w-5 h-5" />
+            </button>
+            <button type="button" title="Nhãn chủ đề" onClick={() => setPanel(panel === 'topics' ? null : 'topics')} className={`p-2 rounded-lg hover:bg-slate-100 text-violet-600 ${topics.length ? 'bg-violet-50' : ''}`}>
+              <Tag className="w-5 h-5" />
             </button>
             {!isEdit && !groupId && !pageId && (
               <button type="button" title="Gắn thẻ bạn bè" onClick={() => setPanel(panel === 'tags' ? null : 'tags')} className="p-2 rounded-lg hover:bg-slate-100 text-blue-600">

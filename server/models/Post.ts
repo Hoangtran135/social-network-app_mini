@@ -34,6 +34,8 @@ const postSchema = new Schema(
     editHistory: [{ content: String, editedAt: Date, _id: false }],
     // #hashtag trong nội dung (chữ thường), tự tính lại mỗi khi nội dung đổi
     hashtags: [String],
+    // Nhãn chủ đề của bài (id trong server/topics.ts, tối đa 3): người đăng chọn, không chọn thì tự động gán theo nội dung. Dùng để gợi ý bài theo sở thích.
+    topics: [String],
     // Chủ bài tắt bình luận: bình luận cũ vẫn xem được nhưng không ai viết thêm được
     commentsDisabled: { type: Boolean, default: false },
     // Những người đã chọn "Ẩn bài viết / không quan tâm" → bài không hiện ở bảng tin của họ
@@ -55,6 +57,8 @@ postSchema.index({ createdAt: -1 });
 postSchema.index({ author: 1, createdAt: -1 });
 postSchema.index({ wallOwner: 1 });
 postSchema.index({ hashtags: 1, createdAt: -1 });
+postSchema.index({ topics: 1, createdAt: -1 });
+postSchema.index({ 'reactions.userId': 1, createdAt: -1 }); // hồ sơ sở thích: các bài một người đã thả cảm xúc
 postSchema.index({ group: 1, groupStatus: 1, createdAt: -1 });
 postSchema.index({ page: 1, createdAt: -1 });
 postSchema.index({ kind: 1, createdAt: -1 });

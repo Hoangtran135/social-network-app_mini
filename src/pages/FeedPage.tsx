@@ -7,6 +7,7 @@ import { Post } from '../types';
 import { postScore } from '../utils/feedScore';
 import { CreatePostBox } from '../components/post/CreatePostBox';
 import { PostCard } from '../components/post/PostCard';
+import { ForYouFeed } from '../components/post/ForYouFeed';
 import { StoryBar } from '../components/story/StoryBar';
 import { EmptyState, ErrorState, PostSkeleton, TabButton } from '../components/ui';
 
@@ -14,10 +15,11 @@ import { EmptyState, ErrorState, PostSkeleton, TabButton } from '../components/u
 // sắp xếp (mới nhất / nổi bật) và danh sách bài viết. Cuộn gần tới cuối danh sách thì tự tải thêm bài (cuộn vô hạn).
 // Đang tải lần đầu → khung xương; tải lỗi → màn hình lỗi có nút "Thử lại".
 
-type Filter = 'all' | 'friends' | 'following';
+type Filter = 'foryou' | 'all' | 'friends' | 'following';
 type Sort = 'newest' | 'top';
 
 const EMPTY_TEXT: Record<Filter, string> = {
+  foryou: 'Chưa có gợi ý nào.',
   all: 'Hãy là người đầu tiên chia sẻ khoảnh khắc của bạn!',
   friends: 'Bạn bè của bạn chưa đăng bài nào. Hãy kết thêm bạn hoặc xem tất cả bài viết.',
   following: 'Bạn chưa theo dõi ai, hoặc những người bạn theo dõi chưa đăng bài.',
@@ -59,6 +61,9 @@ export const FeedPage: React.FC = () => {
 
       <div className="card p-2 mb-5 flex items-center gap-2">
         <div className="flex-1 min-w-0 flex items-center gap-1 overflow-x-auto no-scrollbar scroll-fade-x" role="group" aria-label="Lọc bài viết">
+          <TabButton active={filter === 'foryou'} onClick={() => setFilter('foryou')}>
+            Dành cho bạn
+          </TabButton>
           <TabButton active={filter === 'all'} onClick={() => setFilter('all')}>
             Tất cả bài viết
           </TabButton>
@@ -69,12 +74,14 @@ export const FeedPage: React.FC = () => {
             Đang theo dõi
           </TabButton>
         </div>
-        <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Sắp xếp bảng tin" className="shrink-0 h-9 text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl px-3 transition-colors">
+        {filter !== 'foryou' && <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Sắp xếp bảng tin" className="shrink-0 h-9 text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl px-3 transition-colors">
           <option value="newest">Mới nhất</option>
           <option value="top">Nổi bật</option>
-        </select>
+        </select>}
       </div>
 
+      {filter === 'foryou' ? <ForYouFeed /> : (
+      <>
       {postsStatus === 'loading' && <PostSkeleton count={3} />}
       {postsStatus === 'error' && <ErrorState title="Không tải được bảng tin" onRetry={reloadPosts} />}
 
@@ -96,6 +103,8 @@ export const FeedPage: React.FC = () => {
         </button>
       )}
       {postsStatus === 'ready' && !hasMorePosts && visiblePosts.length > 0 && <p className="text-center text-xs text-slate-400 py-6">Bạn đã xem hết bài viết.</p>}
+      </>
+      )}
     </div>
   );
 };

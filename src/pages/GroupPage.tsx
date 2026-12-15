@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { Lock, Users, FileText, Info, ShieldCheck, Clock, Flag } from 'lucide-react';
 import { ReportButton } from '../components/SystemReport';
+import { TopicBadges } from '../components/CommunityUi';
 import { api, ApiError } from '../utils/api';
 import { Group } from '../types';
 import { useAuth } from '../context/AuthContext';
@@ -185,6 +186,7 @@ export const GroupPage: React.FC = () => {
                 <Users className="w-3.5 h-3.5" /> {group.membersCount} thành viên
               </span>
               <RoleBadge role={group.myRole} />
+              <TopicBadges topics={group.topics} />
             </div>
           </div>
           <div className="flex gap-2 shrink-0">

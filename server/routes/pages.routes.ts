@@ -7,10 +7,12 @@ import { UserModel } from '../models/User';
 import { createNotification } from '../createNotification';
 import { requireAuth } from '../jwtAuth';
 import { validate, createPageSchema, updatePageSchema, pageAdminSchema, createPagePostSchema } from '../validation';
+import { rankPages } from '../recommend';
 import { pageToJson, postToJson, userToJson, getId, Doc } from '../formatResponse';
 import { emitToAllowedViewers, isBlockedBetween } from '../privacyRules';
 import { pageParams } from '../pagination';
 import { extractHashtags } from '../hashtags';
+import { TOPIC_IDS, topicsFor } from '../topics';
 import { POPULATE } from './posts.routes';
 import { escapeRegex } from '../regex';
 import { removePage } from '../contentRemoval';
@@ -42,12 +44,20 @@ async function removePagePost(post: Doc, actorId: string) {
   emitToAllowedViewers('public', actorId, 'post:delete', { postId: post.id }, actorId);
 }
 
+/** Trang gợi ý theo sở thích + bạn bè đang theo dõi (phải đặt trước '/:id'). */
+pagesRouter.get('/suggested', async (req, res) => {
+  const mine = await UserModel.findById(req.userId).select('interests');
+  const ranked = await rankPages(req.userId, mine?.interests ?? [], Math.min(Number(req.query.limit) || 6, 20));
+  res.json({ pages: ranked.map(({ item, reasons }) => ({ ...pageToJson(item, req.userId, false), reasons })) });
+});
+
 /** Danh sách trang. scope: mine = trang mình quản trị; following = trang mình theo dõi; còn lại (discover) = trang chưa theo dõi / không quản trị. */
 pagesRouter.get('/', async (req, res) => {
   const me = req.userId;
   const { limit, skip } = pageParams(req.query, 30);
   const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
   const filter: Record<string, unknown> = q ? { name: new RegExp(escapeRegex(q), 'i') } : {};
+  if (typeof req.query.topic === 'string' && TOPIC_IDS.includes(req.query.topic)) filter.topics = req.query.topic; // lọc theo chủ đề
   const followed = (await PageFollowModel.find({ user: me }).select('page')).map((f: Doc) => f.page);
   const scope = req.query.scope;
   let sort: Record<string, 1 | -1> = { followersCount: -1, createdAt: -1 };
@@ -69,7 +79,7 @@ pagesRouter.get('/', async (req, res) => {
 
 /** Tạo trang: người tạo là chủ trang. */
 pagesRouter.post('/', validate(createPageSchema), async (req, res) => {
-  const page = await PageModel.create({ ...req.body, owner: req.userId });
+  const page = await PageModel.create({ ...req.body, topics: topicsFor(`${req.body.name} ${req.body.description}`, req.body.topics), owner: req.userId });
   await page.populate(['owner', 'admins']);
   res.json({ page: pageToJson(page, req.userId, false) });
 });
@@ -80,6 +90,7 @@ pagesRouter.get('/:id', withPage, (req, res) => res.json({ page: pageToJson(res.
 pagesRouter.patch('/:id', withPage, requirePageAdmin, validate(updatePageSchema), async (req, res) => {
   const { page, following } = res.locals;
   Object.assign(page, req.body);
+  if (req.body.name !== undefined || req.body.description !== undefined || req.body.topics !== undefined) page.topics = topicsFor(`${page.name} ${page.description}`, req.body.topics);
   await page.save();
   res.json({ page: pageToJson(page, req.userId, following) });
 });
@@ -172,7 +183,7 @@ pagesRouter.get('/:id/posts', withPage, async (req, res) => {
 pagesRouter.post('/:id/posts', withPage, requirePageAdmin, validate(createPagePostSchema), async (req, res) => {
   const { page } = res.locals;
   if (!req.body.content && !req.body.images?.length && !req.body.video) return res.status(400).json({ error: 'Bài viết không được để trống.' });
-  const post = await PostModel.create({ ...req.body, author: req.userId, page: page._id, privacy: 'public', hashtags: extractHashtags(req.body.content) });
+  const post = await PostModel.create({ ...req.body, author: req.userId, page: page._id, privacy: 'public', hashtags: extractHashtags(req.body.content), topics: topicsFor(req.body.content) });
   await post.populate(POPULATE);
   res.json({ post: postToJson(post, req.userId) });
   emitToAllowedViewers('public', req.userId, 'post:new', { post: postToJson(post) });

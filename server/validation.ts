@@ -1,6 +1,8 @@
 import { z, ZodType } from 'zod';
 import { PAGE_CATEGORIES } from './models/Page';
 import { REPORT_TARGETS, REPORT_REASONS } from './models/Report';
+import { TOPIC_IDS } from './topics';
+import { SIGNAL_TYPES } from './models/Signal';
 import { Request, Response, NextFunction } from 'express';
 
 // Kiểm tra dữ liệu client gửi lên (req.body) trước khi vào route, dùng thư viện Zod.
@@ -30,11 +32,21 @@ const newPassword = z.string().min(6).max(200);
 const postPrivacy = z.enum(['public', 'friends', 'only_me']);
 
 // ----- Tài khoản -----
+const topicId = z.enum(TOPIC_IDS);
+const topicList = z.array(topicId).max(3);
+export const PURPOSES = ['make-friends', 'follow-news', 'share-moments', 'learn', 'business', 'entertainment'] as const;
+/** Câu hỏi đăng ký (đều không bắt buộc): chủ đề quan tâm, mục đích dùng, nơi sống. */
+const onboarding = {
+  interests: z.array(topicId).max(8).optional(),
+  purposes: z.array(z.enum(PURPOSES)).max(6).optional(),
+  location: text(100).optional(),
+};
 export const registerSchema = z.object({
   name: text(100).min(1),
   username: text(30).min(3).regex(/^[a-zA-Z0-9_.]+$/, 'Username chỉ được chứa chữ, số, dấu chấm và gạch dưới.'),
   email,
   password: newPassword,
+  ...onboarding,
 });
 export const loginSchema = z.object({ email, password: z.string().min(1).max(200) });
 export const verifyEmailSchema = z.object({ email, token: z.string().min(1).max(500) });
@@ -59,6 +71,8 @@ export const updateProfileSchema = z.object({
   location: text(150).optional(),
   website: text(300).optional(),
   avatarFrame: z.enum(AVATAR_FRAMES).optional(),
+  interests: onboarding.interests,
+  purposes: onboarding.purposes,
   socialLinks: z.object(Object.fromEntries(SOCIAL_PLATFORMS.map((p) => [p, socialUrl.optional()])) as Record<(typeof SOCIAL_PLATFORMS)[number], z.ZodOptional<typeof socialUrl>>).optional(),
 });
 
@@ -72,8 +86,10 @@ export const createPostSchema = z.object({
   location: text(200).optional(),
   wallOwnerId: id.optional(),
   taggedUserIds: z.array(id).max(50).optional(),
+  topics: z.array(topicId).max(3).optional(),
 });
 export const updatePostSchema = z.object({
+  topics: z.array(topicId).max(3).optional(),
   content: text(10000).optional(),
   privacy: postPrivacy.optional(),
   feeling: text(100).optional(),
@@ -134,6 +150,7 @@ export const createReelSchema = z.object({
 const pageCategory = z.enum(PAGE_CATEGORIES);
 const webUrl = z.string().trim().max(300).refine((v) => v === '' || /^https?:\/\//i.test(v), 'Website phải bắt đầu bằng http:// hoặc https://');
 export const createPageSchema = z.object({
+  topics: topicList.optional(),
   name: text(80).min(2),
   category: pageCategory.default('other'),
   description: text(1000).default(''),
@@ -143,6 +160,7 @@ export const createPageSchema = z.object({
   cover: url.optional(),
 });
 export const updatePageSchema = z.object({
+  topics: topicList.optional(),
   name: text(80).min(2).optional(),
   category: pageCategory.optional(),
   description: text(1000).optional(),
@@ -163,6 +181,7 @@ const groupPrivacy = z.enum(['public', 'private']);
 const groupRules = z.array(text(300).min(1)).max(10);
 const groupQuestions = z.array(text(150).min(1)).max(3);
 export const createGroupSchema = z.object({
+  topics: topicList.optional(),
   name: text(80).min(2),
   description: text(1000).default(''),
   privacy: groupPrivacy.default('public'),
@@ -174,6 +193,7 @@ export const createGroupSchema = z.object({
 });
 // Sửa nhóm: chỉ gửi trường nào cần đổi (không có giá trị mặc định để không ghi đè trường không gửi)
 export const updateGroupSchema = z.object({
+  topics: topicList.optional(),
   name: text(80).min(2).optional(),
   description: text(1000).optional(),
   privacy: groupPrivacy.optional(),
@@ -202,3 +222,8 @@ export const banUserSchema = z.object({ banned: z.boolean(), reason: text(500).d
 export const setUserRoleSchema = z.object({ role: z.enum(['user', 'admin']) });
 export const handleReportSchema = z.object({ status: z.enum(['resolved', 'dismissed']), note: text(500).default(''), removeContent: z.boolean().default(false) });
 export const announcementSchema = z.object({ title: text(100).min(1), message: text(1000).min(1), type: z.enum(['info', 'warning', 'alert']).default('info') });
+
+// ----- Tín hiệu hành vi (gợi ý nội dung)
+export const signalsSchema = z.object({
+  events: z.array(z.object({ postId: id, type: z.enum(SIGNAL_TYPES), ms: z.number().int().min(0).max(600_000).optional() })).min(1).max(50),
+});

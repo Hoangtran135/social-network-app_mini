@@ -27,7 +27,7 @@ const originOf = (req: { headers: { origin?: string }; protocol: string; get: (n
 
 /** Đăng ký tài khoản */
 authRouter.post('/register', validate(registerSchema), async (req, res) => {
-  const { name, username, email, password } = req.body;
+  const { name, username, email, password, interests = [], purposes = [], location } = req.body;
   if (await UserModel.exists({ $or: [{ email: email.toLowerCase() }, { username }] })) {
     return res.status(409).json({ error: 'Email hoặc username đã được sử dụng.' });
   }
@@ -38,6 +38,9 @@ authRouter.post('/register', validate(registerSchema), async (req, res) => {
     passwordHash: await bcrypt.hash(password, 10),
     avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(name)}`,
     bio: 'Thành viên mới của mạng xã hội 👋',
+    interests: [...new Set<string>(interests)],
+    purposes: [...new Set<string>(purposes)],
+    location,
     isOnline: true,
     emailVerified: false,
   });

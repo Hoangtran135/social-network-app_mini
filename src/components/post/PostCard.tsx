@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Trash2, MoreHorizontal, ThumbsUp, MessageCircle, Share2, Bookmark, Globe, Users, Lock, Edit2, Copy, Pin, EyeOff, MessageSquareOff, MessageSquare, Flag, LucideIcon } from 'lucide-react';
+import { Trash2, MoreHorizontal, ThumbsUp, MessageCircle, Share2, Bookmark, Globe, Users, Lock, Edit2, Copy, Pin, EyeOff, MessageSquareOff, MessageSquare, Flag, ThumbsDown, LucideIcon } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useSocial } from '../../context/SocialContext';
 import { useConfirm } from '../../context/ConfirmDialogContext';
@@ -16,6 +16,9 @@ import { PostContent } from './PostContent';
 import { EditHistoryDialog, ImagePreview, ReportDialog, SendToFriendDialog, ShareDialog } from './PostDialogs';
 import { REACTIONS } from '../../utils/reactions';
 import { SystemReportDialog } from '../SystemReport';
+import { usePostSignals } from '../../hooks/usePostSignals';
+import { queueSignal } from '../../utils/postSignals';
+import { topicById, topicLabel } from '../../utils/topics';
 
 // Thẻ hiển thị MỘT bài viết (dùng ở bảng tin, trang cá nhân, đã lưu, kỷ niệm):
 // phần đầu (tác giả, thời gian, quyền riêng tư, menu "..."), nội dung + ảnh/video, số cảm xúc / bình luận / chia sẻ,
@@ -73,6 +76,13 @@ export const PostCard: React.FC<{ post: Post; groupRole?: GroupRole | null; page
   const [systemReportOpen, setSystemReportOpen] = useState(false); // hộp thoại báo cáo vi phạm (gửi quản trị hệ thống)
   const [previewImage, setPreviewImage] = useState<string | null>(null);
   const menuRef = useClickOutside(() => setMenu(null));
+  const articleRef = useRef<HTMLElement>(null);
+  // Cử chỉ: bài của người khác nằm trong màn hình đủ lâu → ghi nhận để gợi ý đúng sở thích
+  usePostSignals(articleRef, post.id, post.author.id !== currentUser?.id);
+  const switchComments = () => {
+    if (!showComments) queueSignal({ postId: post.id, type: 'click' });
+    setShowComments(!showComments);
+  };
   const hasReactions = post.reactions.length > 0;
   const hasStats = hasReactions || post.commentsCount > 0 || post.sharesCount > 0;
   // Rê chuột vào nút Thích 300ms mới hiện bảng cảm xúc
@@ -110,7 +120,7 @@ export const PostCard: React.FC<{ post: Post; groupRole?: GroupRole | null; page
   };
 
   return (
-    <article id={`post-${post.id}`} className="card mb-5 scroll-mt-20">
+    <article ref={articleRef} id={`post-${post.id}`} className="card mb-5 scroll-mt-20">
       {/* ----- Phần đầu: tác giả, thời gian, menu "..." ----- */}
       <div className="p-5 pb-3 flex items-start justify-between">
         <div className="flex items-center gap-3 min-w-0">
@@ -169,6 +179,7 @@ export const PostCard: React.FC<{ post: Post; groupRole?: GroupRole | null; page
             <div className="animate-pop absolute right-0 mt-1 w-56 bg-white rounded-2xl shadow-xl border border-slate-200 py-1.5 z-30 text-xs font-semibold">
               {!isGroupPost && <MenuItem icon={Bookmark} label={post.isSaved ? 'Bỏ lưu bài viết' : 'Lưu bài viết'} onClick={run(() => toggleSavePost(post.id))} />}
               {!isOwner && <MenuItem icon={EyeOff} label="Ẩn bài viết" onClick={run(() => hidePost(post.id))} />}
+              {!isOwner && !!post.topics?.length && <MenuItem icon={ThumbsDown} label={`Không quan tâm ${topicLabel(post.topics[0])}`} onClick={run(() => hidePost(post.id, topicLabel(post.topics![0])))} />}
               <MenuItem
                 icon={Copy}
                 label="Sao chép liên kết"
@@ -219,6 +230,15 @@ export const PostCard: React.FC<{ post: Post; groupRole?: GroupRole | null; page
 
       {/* ----- Nội dung, video, lưới ảnh (bấm ảnh để phóng to) ----- */}
       {post.content && <PostContent text={post.content} className="px-5 pb-3 text-slate-800" />}
+      {!!post.topics?.length && (
+        <div className="px-5 pb-3 flex flex-wrap gap-1.5" aria-label="Nhãn chủ đề">
+          {post.topics.map((id) => (
+            <Link key={id} to={`/search?q=${encodeURIComponent(topicLabel(id))}`} className="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 text-[11px] font-semibold hover:bg-blue-100">
+              {topicById(id)?.emoji} {topicLabel(id)}
+            </Link>
+          ))}
+        </div>
+      )}
       {post.video && <video src={post.video} controls preload="metadata" className="w-full max-h-[32rem] bg-black" />}
       {!!post.images?.length && <ImageGrid images={post.images} onOpen={setPreviewImage} />}
 
@@ -228,7 +248,7 @@ export const PostCard: React.FC<{ post: Post; groupRole?: GroupRole | null; page
           <span>{hasReactions && `${reactionTypes.slice(0, 3).map((t) => REACTIONS[t].emoji).join('')} ${post.reactions.length}`}</span>
           <span className="text-right">
             {post.commentsCount > 0 && (
-              <button onClick={() => setShowComments(!showComments)} className="tap-area hover:underline">
+              <button onClick={switchComments} className="tap-area hover:underline">
                 {post.commentsCount} bình luận
               </button>
             )}
@@ -283,7 +303,7 @@ export const PostCard: React.FC<{ post: Post; groupRole?: GroupRole | null; page
           </button>
         </div>
 
-        <button onClick={() => setShowComments(!showComments)} aria-expanded={showComments} className="flex-1 py-2 rounded-xl flex items-center justify-center gap-1.5 sm:gap-2 hover:bg-slate-100">
+        <button onClick={switchComments} aria-expanded={showComments} className="flex-1 py-2 rounded-xl flex items-center justify-center gap-1.5 sm:gap-2 hover:bg-slate-100">
           <MessageCircle className="w-4 h-4" /> Bình luận
         </button>
 

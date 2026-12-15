@@ -6,6 +6,7 @@ import { Group } from '../../types';
 import { useSocial } from '../../context/SocialContext';
 import { useEscapeKey } from '../../hooks/useEscapeKey';
 import { FormField } from '../ui';
+import { TopicPicker } from '../TopicPicker';
 
 // Hộp thoại tạo nhóm mới: tên, mô tả, quyền riêng tư (công khai / riêng tư), nội quy (mỗi dòng một điều),
 // câu hỏi khi xin vào (chỉ nhóm riêng tư, tối đa 3) và bật / tắt duyệt bài. Tạo xong chuyển tới trang nhóm.
@@ -19,6 +20,7 @@ export const CreateGroupModal: React.FC<{ onClose: () => void }> = ({ onClose })
   const [rules, setRules] = useState('');
   const [questions, setQuestions] = useState(['', '', '']);
   const [postApproval, setPostApproval] = useState(false);
+  const [topics, setTopics] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
   useEscapeKey(onClose);
 
@@ -38,6 +40,7 @@ export const CreateGroupModal: React.FC<{ onClose: () => void }> = ({ onClose })
           .slice(0, 10),
         joinQuestions: privacy === 'private' ? questions.map((q) => q.trim()).filter(Boolean) : [],
         postApproval,
+        topics,
       });
       showToast('Đã tạo nhóm!');
       onClose();
@@ -76,6 +79,10 @@ export const CreateGroupModal: React.FC<{ onClose: () => void }> = ({ onClose })
         </div>
 
         <FormField label="Tên nhóm" required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} placeholder="VD: Hội yêu du lịch" autoFocus />
+        <div>
+          <p className="field-label mb-1.5">Chủ đề của nhóm <span className="font-normal normal-case text-slate-400">(tối đa 3; bỏ trống thì tự gán theo tên và mô tả)</span></p>
+          <TopicPicker value={topics} onChange={setTopics} max={3} label="Chủ đề của nhóm" />
+        </div>
 
         <div>
           <label htmlFor="group-desc" className="field-label block mb-1.5">

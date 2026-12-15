@@ -7,6 +7,9 @@ import { validate, createGroupSchema, updateGroupSchema, joinGroupSchema } from 
 import { groupToJson, getId, Doc } from '../../formatResponse';
 import { isBlockedBetween } from '../../privacyRules';
 import { isGroupAdmin } from '../../groupRules';
+import { UserModel } from '../../models/User';
+import { rankGroups } from '../../recommend';
+import { TOPIC_IDS, topicsFor } from '../../topics';
 import { pageParams } from '../../pagination';
 import { withGroup, requireAdmin, requireOwner, notifyAdmins, bumpMembers } from './middleware';
 import { escapeRegex } from '../../regex';
@@ -16,6 +19,13 @@ import { removeGroup } from '../../contentRemoval';
 
 
 export function registerGroupCore(router: Router) {
+  /** Nhóm gợi ý theo sở thích + bạn bè đã tham gia (phải đặt trước '/:id'). */
+  router.get('/suggested', async (req, res) => {
+    const mine = await UserModel.findById(req.userId).select('interests');
+    const ranked = await rankGroups(req.userId, mine?.interests ?? [], Math.min(Number(req.query.limit) || 6, 20));
+    res.json({ groups: ranked.map(({ item, reasons }) => ({ ...groupToJson(item, null), reasons })) });
+  });
+
   /** Danh sách nhóm. ?scope=mine → nhóm mình đã tham gia; mặc định (discover) → nhóm chưa tham gia. ?q= lọc theo tên. */
   router.get('/', async (req, res) => {
     const me = req.userId;
@@ -23,6 +33,7 @@ export function registerGroupCore(router: Router) {
     const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
     const filter: Record<string, unknown> = q ? { name: new RegExp(escapeRegex(q), 'i') } : {};
     const mine = req.query.scope === 'mine';
+    if (typeof req.query.topic === 'string' && TOPIC_IDS.includes(req.query.topic)) filter.topics = req.query.topic; // lọc theo chủ đề
 
     const active = await GroupMemberModel.find({ user: me, status: 'active' }).select('group');
     const activeIds = active.map((m: Doc) => m.group);
@@ -36,7 +47,7 @@ export function registerGroupCore(router: Router) {
 
   /** Tạo nhóm: người tạo là chủ nhóm. */
   router.post('/', validate(createGroupSchema), async (req, res) => {
-    const group = await GroupModel.create({ ...req.body, owner: req.userId, membersCount: 1 });
+    const group = await GroupModel.create({ ...req.body, topics: topicsFor(`${req.body.name} ${req.body.description}`, req.body.topics), owner: req.userId, membersCount: 1 });
     const membership = await GroupMemberModel.create({ group: group._id, user: req.userId, role: 'owner', rank: ROLE_RANK.owner, status: 'active' });
     res.json({ group: groupToJson(group, membership) });
   });
@@ -63,6 +74,7 @@ export function registerGroupCore(router: Router) {
       return res.status(403).json({ error: 'Chỉ chủ nhóm mới được đổi quyền riêng tư của nhóm.' });
     }
     Object.assign(group, req.body);
+    if (req.body.name !== undefined || req.body.description !== undefined || req.body.topics !== undefined) group.topics = topicsFor(`${group.name} ${group.description}`, req.body.topics);
     await group.save();
     res.json({ group: groupToJson(group, membership) });
   });

@@ -7,6 +7,7 @@ import { canViewContent, getFriendAndBlockedIds, visibleToViewerFilter } from '.
 import { FollowModel } from '../models/Follow';
 import { pageParams } from '../pagination';
 import { extractHashtags } from '../hashtags';
+import { topicsFor } from '../topics';
 import { POPULATE } from './posts.routes';
 
 // API Reels (/api/reels): video ngắn dọc. Reel thực chất là một Post có kind = 'reel' (nên thả cảm xúc, bình luận, quyền riêng tư
@@ -56,7 +57,7 @@ reelsRouter.get('/:id', async (req, res) => {
 /** Đăng reel: bắt buộc có video; chú thích tối đa 300 ký tự; quyền riêng tư công khai hoặc bạn bè. */
 reelsRouter.post('/', validate(createReelSchema), async (req, res) => {
   const { video, caption, privacy } = req.body;
-  const reel = await PostModel.create({ author: req.userId, kind: 'reel', video, content: caption, privacy, hashtags: extractHashtags(caption) });
+  const reel = await PostModel.create({ author: req.userId, kind: 'reel', video, content: caption, privacy, hashtags: extractHashtags(caption), topics: topicsFor(caption) });
   await reel.populate(POPULATE);
   res.json({ reel: postToJson(reel, req.userId) });
 });

@@ -93,7 +93,7 @@ describe('Tạo trang', () => {
     await waitFor(() => expect(location()).toMatch(/^\/pages\/pg/));
     expect(await screen.findByRole('heading', { name: 'Quán Mới' })).toBeTruthy();
     expect(screen.getByText('Chủ trang')).toBeTruthy();
-    expect(calls.find((c) => c.method === 'POST' && c.path === '/pages')!.body).toEqual({ name: 'Quán Mới', category: 'education', description: 'Dạy học', website: 'https://quan.vn', address: 'Hà Nội' });
+    expect(calls.find((c) => c.method === 'POST' && c.path === '/pages')!.body).toEqual({ name: 'Quán Mới', category: 'education', description: 'Dạy học', website: 'https://quan.vn', address: 'Hà Nội', topics: [] });
   });
 
   it('website và địa chỉ để trống → không gửi lên server', async () => {

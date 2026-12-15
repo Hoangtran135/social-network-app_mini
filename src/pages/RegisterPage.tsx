@@ -3,6 +3,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Lock, Mail, ArrowRight, User as UserIcon, AtSign } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { FormField } from '../components/ui';
+import { TopicPicker } from '../components/TopicPicker';
+import { PURPOSES } from '../utils/topics';
 import { AuthLayout, SubmitButton, ErrorBox } from '../layout/AuthLayout';
 
 // Trang đăng ký (/register): tạo tài khoản mới; server trả token luôn nên đăng ký xong là vào thẳng bảng tin.
@@ -11,6 +13,9 @@ export const RegisterPage: React.FC = () => {
   const { register } = useAuth();
   const navigate = useNavigate();
   const [form, setForm] = useState({ name: '', username: '', email: '', password: '' });
+  const [interests, setInterests] = useState<string[]>([]);
+  const [purposes, setPurposes] = useState<string[]>([]);
+  const [location, setLocation] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const setField = (key: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => setForm({ ...form, [key]: e.target.value });
@@ -18,7 +23,7 @@ export const RegisterPage: React.FC = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    const ok = await register(form.name, form.username, form.email, form.password);
+    const ok = await register(form.name, form.username, form.email, form.password, { interests, purposes, location: location.trim() || undefined });
     setLoading(false);
     if (ok) navigate('/');
     else setError('Email hoặc tên người dùng đã tồn tại.');
@@ -41,6 +46,24 @@ export const RegisterPage: React.FC = () => {
         />
         <FormField label="Email" icon={Mail} type="email" required autoComplete="email" placeholder="name@example.com" value={form.email} onChange={setField('email')} />
         <FormField label="Mật khẩu" icon={Lock} type="password" required minLength={6} autoComplete="new-password" placeholder="Tối thiểu 6 ký tự" value={form.password} onChange={setField('password')} />
+        <fieldset className="pt-2 border-t border-slate-100 space-y-4">
+          <legend className="field-label pt-3">Làm quen với bạn (không bắt buộc)</legend>
+          <div>
+            <p className="text-sm font-semibold text-slate-700 mb-2">Bạn quan tâm đến chủ đề nào? <span className="font-normal text-slate-400">(chọn tối đa 8)</span></p>
+            <TopicPicker value={interests} onChange={setInterests} label="Chủ đề quan tâm" />
+          </div>
+          <div>
+            <p className="text-sm font-semibold text-slate-700 mb-2">Bạn dùng SocialNet để làm gì?</p>
+            <div role="group" aria-label="Mục đích sử dụng" className="flex flex-wrap gap-2">
+              {PURPOSES.map((p) => (
+                <button key={p.id} type="button" aria-pressed={purposes.includes(p.id)} onClick={() => setPurposes(purposes.includes(p.id) ? purposes.filter((x) => x !== p.id) : [...purposes, p.id])} className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors ${purposes.includes(p.id) ? 'bg-blue-600 border-blue-600 text-white' : 'bg-white border-slate-200 text-slate-700 hover:border-blue-300'}`}>
+                  {p.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <FormField label="Bạn đang sống ở đâu?" autoComplete="address-level1" placeholder="Vd: Hà Nội" value={location} onChange={(e) => setLocation(e.target.value)} maxLength={100} />
+        </fieldset>
         <SubmitButton loading={loading}>
           {loading ? 'Đang tạo tài khoản...' : <>Đăng ký tài khoản <ArrowRight className="w-4 h-4" /></>}
         </SubmitButton>

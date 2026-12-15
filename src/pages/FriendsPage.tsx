@@ -167,7 +167,7 @@ export const FriendsPage: React.FC = () => {
               <UserCard
                 key={u.id}
                 user={u}
-                note={u.workplace}
+                note={u.suggestionReasons?.length ? u.suggestionReasons.join(' · ') : u.workplace}
                 actions={
                   <button onClick={() => sendFriendRequest(u)} className="btn-primary w-full">
                     <UserPlus className="w-4 h-4" /> Thêm bạn bè

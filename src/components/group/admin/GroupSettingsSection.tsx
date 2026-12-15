@@ -7,6 +7,7 @@ import { useConfirm } from '../../../context/ConfirmDialogContext';
 import { useManageAction } from '../../../hooks/useManageAction';
 import { useFileUpload } from '../../../hooks/useFileUpload';
 import { AdminSection, FormField, SquareAvatar } from '../../ui';
+import { TopicPicker } from '../../TopicPicker';
 
 // Mục "Cài đặt nhóm" của tab Quản trị nhóm: tên, mô tả, ảnh, quyền riêng tư (chỉ chủ nhóm), nội quy, câu hỏi, duyệt bài; xoá nhóm (chỉ chủ nhóm).
 
@@ -21,6 +22,7 @@ export const GroupSettings: React.FC<{ group: Group; reload: () => void }> = ({ 
     rules: group.rules.join('\n'),
     questions: [0, 1, 2].map((i) => group.joinQuestions[i] || ''),
     postApproval: group.postApproval,
+    topics: group.topics ?? [],
     avatar: group.avatar || '',
     cover: group.cover || '',
   });
@@ -41,6 +43,7 @@ export const GroupSettings: React.FC<{ group: Group; reload: () => void }> = ({ 
           rules: form.rules.split('\n').map((r) => r.trim()).filter(Boolean).slice(0, 10),
           joinQuestions: form.questions.map((q) => q.trim()).filter(Boolean),
           postApproval: form.postApproval,
+          topics: form.topics,
           avatar: form.avatar || undefined,
           cover: form.cover || undefined,
         }),
@@ -84,6 +87,10 @@ export const GroupSettings: React.FC<{ group: Group; reload: () => void }> = ({ 
             Nội quy (mỗi dòng một điều)
           </label>
           <textarea id="gs-rules" rows={4} value={form.rules} onChange={(e) => set('rules', e.target.value)} className="input resize-none" />
+        </div>
+        <div>
+          <p className="field-label mb-1.5">Chủ đề của nhóm <span className="font-normal normal-case text-slate-400">(tối đa 3; bỏ trống thì tự gán)</span></p>
+          <TopicPicker value={form.topics} onChange={(ids) => set('topics', ids)} max={3} label="Chủ đề của nhóm" />
         </div>
         <fieldset className="space-y-2">
           <legend className="field-label mb-1.5">Câu hỏi khi xin vào nhóm riêng tư</legend>

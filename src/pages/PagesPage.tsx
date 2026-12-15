@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Search, Flag, Plus } from 'lucide-react';
 import { api } from '../utils/api';
+import { ReasonLine, TopicBadges, TopicFilterBar } from '../components/CommunityUi';
 import { Page } from '../types';
 import { CreatePageModal } from '../components/page/CreatePageModal';
 import { categoryLabel } from '../components/page/pageUi';
@@ -21,6 +22,10 @@ const PageCard: React.FC<{ page: Page }> = ({ page }) => (
         {categoryLabel(page.category)} · {page.followersCount} người theo dõi
       </p>
       {page.description && <p className="mt-2 text-xs text-slate-500 line-clamp-2 break-words">{page.description}</p>}
+      <div className="mt-2">
+        <TopicBadges topics={page.topics} limit={2} />
+      </div>
+      <ReasonLine reasons={page.reasons} />
     </div>
   </Link>
 );
@@ -32,6 +37,14 @@ export const PagesPage: React.FC = () => {
   const [failed, setFailed] = useState(false);
   const [creating, setCreating] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
+  const [topic, setTopic] = useState('');
+  const [suggested, setSuggested] = useState<Page[]>([]);
+
+  // Gợi ý theo sở thích + bạn bè (chỉ ở tab Khám phá, khi không tìm kiếm / lọc)
+  useEffect(() => {
+    if (scope !== 'discover' || query || topic) return setSuggested([]);
+    api.get<{ pages: Page[] }>('/pages/suggested?limit=6').then((d) => setSuggested(d.pages)).catch(() => setSuggested([]));
+  }, [scope, query, topic, reloadKey]);
 
   // Gõ xong 250ms mới gọi server; bỏ kết quả của những lần gọi cũ hơn
   useEffect(() => {
@@ -41,7 +54,7 @@ export const PagesPage: React.FC = () => {
     const timer = setTimeout(
       () => {
         api
-          .get<{ pages: Page[] }>(`/pages?scope=${scope}&q=${encodeURIComponent(query.trim())}&limit=60`)
+          .get<{ pages: Page[] }>(`/pages?scope=${scope}&q=${encodeURIComponent(query.trim())}&limit=60${topic ? `&topic=${topic}` : ''}`)
           .then((d) => !stale && setPages(d.pages))
           .catch(() => !stale && setFailed(true));
       },
@@ -51,15 +64,21 @@ export const PagesPage: React.FC = () => {
       stale = true;
       clearTimeout(timer);
     };
-  }, [scope, query, reloadKey]);
+  }, [scope, query, topic, reloadKey]);
 
   const emptyTitle = query
     ? `Không tìm thấy trang "${query}"`
-    : scope === 'mine'
+    : topic
+      ? 'Chưa có trang nào thuộc chủ đề này'
+      : scope === 'mine'
       ? 'Bạn chưa quản trị trang nào'
       : scope === 'following'
         ? 'Bạn chưa theo dõi trang nào'
         : 'Chưa có trang nào để khám phá';
+
+  // Bài đã nằm trong mục gợi ý thì không lặp lại ở danh sách bên dưới
+  const suggestedIds = new Set(suggested.map((x) => x.id));
+  const rest = pages?.filter((x) => !suggestedIds.has(x.id)) ?? null;
 
   return (
     <div className="page-wide">
@@ -87,9 +106,24 @@ export const PagesPage: React.FC = () => {
         </div>
       </div>
 
+      <TopicFilterBar value={topic} onChange={setTopic} />
+
+      {suggested.length > 0 && (
+        <section aria-label="Trang gợi ý cho bạn" className="mb-6">
+          <h2 className="section-title mb-3">Gợi ý cho bạn</h2>
+          <ul className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {suggested.map((p) => (
+              <li key={p.id} className="flex">
+                <PageCard page={p} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {failed && <ErrorState title="Không tải được danh sách trang" onRetry={() => setReloadKey((k) => k + 1)} />}
       {!failed && pages === null && <ListSkeleton count={4} />}
-      {pages?.length === 0 && (
+      {!!pages && rest!.length === 0 && suggested.length === 0 && (
         <EmptyState icon={Flag} title={emptyTitle} description={scope === 'mine' && !query ? 'Tạo trang cho thương hiệu, cửa hàng hay cộng đồng của bạn.' : undefined}>
           {scope === 'mine' && !query && (
             <button onClick={() => setCreating(true)} className="btn-primary">
@@ -98,9 +132,9 @@ export const PagesPage: React.FC = () => {
           )}
         </EmptyState>
       )}
-      {!!pages?.length && (
+      {!!rest?.length && (
         <ul className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {pages.map((p) => (
+          {rest.map((p) => (
             <li key={p.id} className="flex">
               <PageCard page={p} />
             </li>

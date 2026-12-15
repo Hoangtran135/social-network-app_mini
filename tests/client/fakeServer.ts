@@ -28,6 +28,7 @@ interface Db {
   notifications: NotificationItem[]; memories: Post[]; blocked: string[]; hidden: string[]; following: string[]; passwords: Record<string, string>; failNext: Set<string>;
   pages: Page[]; pageFollows: string[]; pageAdmins: Record<string, string[]>;
   admin: AdminDb;
+  suggestionReasons: Record<string, string[]>;
   groups: Group[]; members: Record<string, GroupMember[]>; reports: { id: string; groupId: string; postId: string; reporterId: string; reason: string }[];
 }
 
@@ -55,9 +56,9 @@ export function resetDb() {
     users: [me, f1, f2, s1, s2, s3],
     friends: ['f1', 'f2'],
     posts: [
-      post('p1', f1, 'Bài của bạn một', { createdAt: iso(5), images: ['/img/1.png'] }),
+      post('p1', f1, 'Bài của bạn một', { createdAt: iso(5), images: ['/img/1.png'], topics: ['du-lich'] }),
       post('p2', me, 'Bài của tôi', { createdAt: iso(30), reactions: [{ type: 'like', userId: 'f1', userName: 'Bạn Một' }], commentsCount: 1 }),
-      post('p3', s1, 'Bài của người lạ', { createdAt: iso(90) }),
+      post('p3', s1, 'Bài của người lạ', { createdAt: iso(90), topics: ['lam-dep', 'thu-cung'] }),
       post('p4', f2, 'Bài của bạn hai (chỉ bạn bè)', { createdAt: iso(120), privacy: 'friends' }),
     ],
     comments: [{ id: 'c1', postId: 'p2', author: f1, content: 'Bình luận đầu tiên', createdAt: iso(20), likes: [] }],
@@ -84,6 +85,7 @@ export function resetDb() {
     passwords: { 'u1@test.vn': 'secret123' },
     failNext: new Set<string>(),
     admin: seedAdmin(),
+    suggestionReasons: { s1: ['2 bạn chung', 'Cùng quan tâm: Làm đẹp'] } as Record<string, string[]>,
     ...seedGroups(me, f1, f2, s1, s2),
     ...seedPages(me, f1, f2),
   });
@@ -152,7 +154,7 @@ route('POST', '/auth/login', (_m, b) => {
 });
 route('POST', '/auth/register', (_m, b) => {
   if (db.users.some((u) => u.email === b.email || u.username === b.username)) fail(409, 'Email hoặc username đã được sử dụng.');
-  const user = makeUser(nextId('n'), b.name, { username: b.username, email: b.email });
+  const user = makeUser(nextId('n'), b.name, { username: b.username, email: b.email, interests: b.interests ?? [], purposes: b.purposes ?? [], location: b.location });
   db.users.push(user);
   db.passwords[b.email] = b.password;
   db.me = { ...user, blockedUserIds: [], emailVerified: false }; // tài khoản mới chưa xác minh email
@@ -230,6 +232,17 @@ route('GET', '/posts', (_m, _b, q) => {
   const list = db.posts.filter((p) => !p.groupId && !p.kind && !db.blocked.includes(p.author.id) && !db.hidden.includes(p.id) && (!tag || (p.hashtags || []).includes(tag)));
   return { posts: list.slice(skip, skip + limit).map(withSaved) };
 });
+/** Bảng tin "Dành cho bạn": bài có nhãn lên trước (giống server xếp theo sở thích); matchedTopics = các nhãn của bài trùng sở thích của tôi. */
+route('GET', '/posts/recommended', (_m, _b, q) => {
+  const skip = Number(q.get('skip')) || 0;
+  const limit = Number(q.get('limit')) || 20;
+  const mine = db.me.interests ?? [];
+  const ranked = db.posts
+    .filter((p) => !p.groupId && !p.kind && !db.blocked.includes(p.author.id) && !db.hidden.includes(p.id))
+    .map((p) => ({ ...withSaved(p), matchedTopics: (p.topics ?? []).filter((t) => mine.includes(t)), ...(p.author.id === db.me.id ? {} : { why: ['Bài của bạn bè', 'Bài mới đăng'] }) }))
+    .sort((a, b) => b.matchedTopics.length - a.matchedTopics.length);
+  return { posts: ranked.slice(skip, skip + limit), hasMore: skip + limit < ranked.length };
+});
 route('GET', '/posts/memories', () => ({ posts: db.memories }));
 route('GET', '/posts/([^/]+)', (m) => ({ post: withSaved(findPost(m[1])) }));
 route('POST', '/posts', (_m, b) => {
@@ -237,7 +250,7 @@ route('POST', '/posts', (_m, b) => {
   const post: Post = {
     id: nextId('p'), author: db.me, content: b.content, images: b.images?.length ? b.images : undefined, video: b.video, privacy: b.privacy || 'public',
     feeling: b.feeling, createdAt: iso(0), reactions: [], commentsCount: 0, sharesCount: 0, isSaved: false, pinned: false,
-    location: b.location, hashtags: (String(b.content).match(/(?:^|\s)#([\p{L}\p{N}_]+)/gu) || []).map((t: string) => t.trim().slice(1).toLowerCase()), commentsDisabled: false,
+    topics: b.topics ?? [], location: b.location, hashtags: (String(b.content).match(/(?:^|\s)#([\p{L}\p{N}_]+)/gu) || []).map((t: string) => t.trim().slice(1).toLowerCase()), commentsDisabled: false,
     wallOwnerId: wall?.id, wallOwnerName: wall?.name, taggedUsers: (b.taggedUserIds || []).map(byId).filter(Boolean) as User[],
   };
   db.posts.unshift(post);
@@ -356,7 +369,7 @@ route('POST', '/stories/([^/]+)/react', (m, b) => {
 // ---------- Bạn bè ----------
 route('GET', '/friends', () => ({ friends: db.friends.map(byId) }));
 route('GET', '/friends/of/([^/]+)', (m) => ({ friends: (m[1] === db.me.id ? db.friends : ['f2', 's1']).map(byId) }));
-route('GET', '/friends/suggestions', () => ({ users: db.users.filter((u) => u.id !== db.me.id && !isFriend(u.id) && !db.requestsIn.some((r) => r.sender.id === u.id) && !db.requestsOut.some((r) => r.receiverId === u.id) && !db.blocked.includes(u.id)) }));
+route('GET', '/friends/suggestions', () => ({ users: db.users.map((u) => ({ ...u, suggestionReasons: db.suggestionReasons[u.id] })).filter((u) => u.id !== db.me.id && !isFriend(u.id) && !db.requestsIn.some((r) => r.sender.id === u.id) && !db.requestsOut.some((r) => r.receiverId === u.id) && !db.blocked.includes(u.id)) }));
 route('GET', '/friends/requests', () => ({ requests: db.requestsIn }));
 route('GET', '/friends/requests/sent', () => ({ requests: db.requestsOut }));
 route('POST', '/friends/requests', (_m, b) => {
@@ -676,7 +689,7 @@ route('GET', '/pages', (_m, _b, q) => {
 });
 route('POST', '/pages', (_m, b) => {
   if (!b.name || String(b.name).trim().length < 2) fail(400, 'Dữ liệu không hợp lệ.');
-  const pg: Page = { id: nextId('pg'), name: b.name, category: b.category || 'other', description: b.description || '', website: b.website, address: b.address, ownerId: db.me.id, followersCount: 0, createdAt: iso(0), myRole: 'owner', isFollowing: false };
+  const pg: Page = { id: nextId('pg'), name: b.name, category: b.category || 'other', description: b.description || '', website: b.website, address: b.address, topics: b.topics ?? [], ownerId: db.me.id, followersCount: 0, createdAt: iso(0), myRole: 'owner', isFollowing: false };
   db.pages.unshift(pg);
   return { page: pageJson(pg) };
 });
@@ -810,6 +823,15 @@ route('PATCH', '/notifications/([^/]+)/read', (m) => {
 });
 
 registerAdminRoutes(route, () => db, fail);
+
+
+// ---------- Cộng đồng đa dạng: gợi ý, xu hướng, tín hiệu, bình chọn, ghim, đánh giá ----------
+/** Đặt route ở ĐẦU danh sách (các đường dẫn cố định như /groups/suggested phải thắng '/groups/:id'). */
+const routeFirst = (method: string, pattern: string, handler: Handler) => routes.unshift([method, new RegExp(`^${pattern}$`), handler]);
+
+route('POST', '/signals', () => ({ ok: true }));
+routeFirst('GET', '/groups/suggested', () => ({ groups: db.groups.filter((g) => !gMembership(g)).map((g, i) => ({ ...groupJson(g), reasons: i === 0 ? ['Cùng quan tâm: Du lịch'] : ['2 bạn bè đã tham gia'] })) }));
+routeFirst('GET', '/pages/suggested', () => ({ pages: db.pages.filter((p) => !pgRole(p) && !db.pageFollows.includes(p.id)).map((p) => ({ ...pageJson(p), reasons: ['Cùng quan tâm: Công nghệ'] })) }));
 
 /** Xử lý một request giả. `db.failNext.add("POST /posts")` làm request kế tiếp tới route đó trả lỗi 500. */
 export async function handle(method: string, fullPath: string, body?: unknown) {

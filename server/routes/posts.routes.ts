@@ -14,6 +14,9 @@ import { GroupReportModel } from '../models/GroupReport';
 import { UserModel } from '../models/User';
 import { pageParams } from '../pagination';
 import { extractHashtags, normalizeTag } from '../hashtags';
+import { topicsFor } from '../topics';
+import { rankPosts } from '../recommend';
+import { recordSignal } from '../signals';
 
 // API bài viết (/api/posts): bảng tin (lọc theo #hashtag, bỏ bài đã ẩn), kỷ niệm, đăng / sửa (có lịch sử) / xoá bài,
 // thả cảm xúc, ghim, lưu, chia sẻ, tắt / bật bình luận, ẩn / hiện lại bài.
@@ -56,6 +59,20 @@ postsRouter.get('/', async (req, res) => {
   res.json({ posts: posts.map((p: Doc) => postToJson(p, me)) });
 });
 
+/**
+ * Bảng tin "Dành cho bạn" (phải đặt trước '/:id'): lấy các bài xem được trong 30 ngày gần đây rồi xếp theo độ hợp với SỞ THÍCH của người xem
+ * (chủ đề đã chọn, bài đã thả cảm xúc / bình luận / đăng) + quan hệ với tác giả + độ mới + tương tác. Mỗi bài kèm matchedTopics (chủ đề trùng sở thích).
+ */
+postsRouter.get('/recommended', async (req, res) => {
+  const { limit, skip } = pageParams(req.query, 20);
+  const me = req.userId;
+  const { friendIds, blockedIds } = await getFriendAndBlockedIds(me);
+  const filter = { hiddenBy: { $ne: me }, group: null, kind: { $ne: 'reel' }, createdAt: { $gte: new Date(Date.now() - 30 * 24 * 3_600_000) }, ...visibleToViewerFilter(me, friendIds, blockedIds) };
+  const [candidates, user] = await Promise.all([PostModel.find(filter).sort({ createdAt: -1 }).limit(300).populate(POPULATE), UserModel.findById(me).select('interests')]);
+  const ranked = await rankPosts(me, candidates.filter((p: Doc) => !p.author?.banned), user?.interests); // bài của tài khoản bị khoá không được gợi ý
+  res.json({ posts: ranked.slice(skip, skip + limit).map(({ post, matchedTopics, exploration, why }) => ({ ...postToJson(post, me), matchedTopics, exploration, why })), hasMore: skip + limit < ranked.length });
+});
+
 /** Lấy kỷ niệm (phải đặt trước '/:id') */
 postsRouter.get('/memories', async (req, res) => {
   const now = new Date();
@@ -87,7 +104,7 @@ postsRouter.post('/', validate(createPostSchema), async (req, res) => {
   }
   const tagged: string[] = [...new Set<string>(taggedUserIds)].filter((id) => id !== me);
 
-  const post = await PostModel.create({ ...fields, author: me, wallOwner, taggedUsers: tagged, hashtags: extractHashtags(fields.content) });
+  const post = await PostModel.create({ ...fields, author: me, wallOwner, taggedUsers: tagged, hashtags: extractHashtags(fields.content), topics: topicsFor(fields.content, fields.topics) });
   await post.populate(POPULATE);
 
   const target = { targetId: post.id, targetType: 'post' as const };
@@ -124,6 +141,8 @@ postsRouter.patch('/:id', validate(updatePostSchema), async (req, res) => {
   // Quyền riêng tư của bài nhóm (luôn 'only_me') và bài của trang (luôn 'public') do hệ thống quản, tác giả không được đổi
   if (post.group || post.page) delete req.body.privacy;
 
+  if (!req.body.topics?.length) delete req.body.topics; // không chọn nhãn → giữ nhãn hiện có (hoặc tự gán lại nếu nội dung đổi)
+
   let reapproval: { group: Doc } | null = null;
   if (post.group) {
     const check = await checkGroupPostEdit(post, req.userId, req.body);
@@ -135,6 +154,7 @@ postsRouter.patch('/:id', validate(updatePostSchema), async (req, res) => {
   if (req.body.content !== undefined && req.body.content !== post.content) {
     post.editHistory = [...(post.editHistory || []), { content: post.content, editedAt: new Date() }].slice(-20);
     post.hashtags = extractHashtags(req.body.content);
+    post.topics = topicsFor(req.body.content, req.body.topics); // nội dung đổi → gán nhãn lại (trừ khi người sửa tự chọn nhãn)
   }
   Object.assign(post, req.body, { editedAt: new Date() });
   if (reapproval) post.groupStatus = 'pending';
@@ -228,6 +248,7 @@ postsRouter.post('/:id/hide', async (req, res) => {
   const post = await findPostIfVisible(req.params.id, req.userId);
   if (!post) return res.status(404).json({ error: 'Không tìm thấy bài viết.' });
   await PostModel.updateOne({ _id: post._id }, { $addToSet: { hiddenBy: req.userId } });
+  await recordSignal(req.userId, post, 'hide'); // ẩn bài = tín hiệu âm với chủ đề của bài
   res.json({ ok: true });
 });
 
@@ -247,6 +268,7 @@ postsRouter.post('/:id/save', async (req, res) => {
 
   const alreadySaved = post.savedBy.some((u: Doc) => getId(u) === req.userId);
   await PostModel.updateOne({ _id: post._id }, alreadySaved ? { $pull: { savedBy: req.userId } } : { $addToSet: { savedBy: req.userId } });
+  if (!alreadySaved) await recordSignal(req.userId, post, 'save');
   const fresh = await PostModel.findById(post._id).populate(POPULATE);
   res.json({ post: postToJson(fresh, req.userId) });
 });
@@ -260,15 +282,18 @@ postsRouter.post('/:id/share', validate(sharePostSchema), async (req, res) => {
 
   await PostModel.updateOne({ _id: original._id }, { $inc: { sharesCount: 1 } });
   original.sharesCount = (original.sharesCount || 0) + 1; // để phản hồi / sự kiện realtime hiện số mới
+  await recordSignal(req.userId, original, 'share');
 
   const quote = `[Chia sẻ từ @${original.author.name}]:\n${original.content}`;
+  const sharedContent = req.body.message ? `${req.body.message}\n\n${quote}` : quote;
   const shared = await PostModel.create({
     author: req.userId,
-    content: req.body.message ? `${req.body.message}\n\n${quote}` : quote,
+    content: sharedContent,
     images: original.images,
     // Không làm rộng quyền xem: bài gốc chỉ-bạn-bè thì bài chia sẻ cũng chỉ bạn bè của người chia sẻ xem được
     privacy: original.privacy === 'public' ? 'public' : 'friends',
-    hashtags: extractHashtags(req.body.message ? `${req.body.message}\n\n${quote}` : quote),
+    hashtags: extractHashtags(sharedContent),
+    topics: original.topics, // bài chia sẻ giữ nhãn của bài gốc
   });
   await shared.populate(POPULATE);
   res.json({ post: postToJson(shared, req.userId) });

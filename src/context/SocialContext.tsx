@@ -42,6 +42,9 @@ function useSocialState() {
   const [hasMoreNotifications, setHasMoreNotifications] = useState(true);
   const [toast, setToast] = useState<{ message: string; type: ToastType; action?: { label: string; onClick: () => void }; notification?: NotificationItem; conversationId?: string } | null>(null);
   const [tagPosts, setTagPosts] = useState<Post[]>([]); // bài của trang #hashtag đang mở
+  const [forYouPosts, setForYouPosts] = useState<Post[]>([]); // bảng tin "Dành cho bạn" (xếp theo sở thích)
+  const [forYouStatus, setForYouStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [hasMoreForYou, setHasMoreForYou] = useState(false);
 
   // ---------- Hàm tiện ích dùng chung ----------
 
@@ -65,6 +68,7 @@ function useSocialState() {
     setPosts(change);
     setMemoryPosts(change);
     setTagPosts(change);
+    setForYouPosts(change);
   };
   const replacePost = (post: Post) => updatePosts((list) => list.map((p) => (p.id === post.id ? post : p)));
   const changeCommentsCount = (postId: string, delta: number) =>
@@ -272,6 +276,22 @@ function useSocialState() {
     posts,
     memoryPosts,
     tagPosts,
+    forYouPosts,
+    forYouStatus,
+    hasMoreForYou,
+    /** Tải bảng tin "Dành cho bạn" (xếp theo sở thích). reset = tải lại từ đầu; không thì nối thêm trang kế. */
+    loadForYou: async (reset = false) => {
+      const skip = reset ? 0 : forYouPosts.length;
+      if (reset) setForYouStatus('loading');
+      try {
+        const d = await api.get<{ posts: Post[]; hasMore: boolean }>(`/posts/recommended?limit=20&skip=${skip}`);
+        setForYouPosts((list) => (reset ? d.posts : [...list, ...d.posts.filter((p) => !list.some((x) => x.id === p.id))]));
+        setHasMoreForYou(d.hasMore);
+        setForYouStatus('ready');
+      } catch {
+        if (reset) setForYouStatus('error');
+      }
+    },
     postsStatus,
     reloadPosts: loadFirstPosts,
     hasMorePosts,
@@ -303,7 +323,7 @@ function useSocialState() {
       return d?.post ?? null;
     },
 
-    createPost: (data: { content: string; images?: string[]; video?: string; privacy: Privacy; feeling?: string; location?: string; wallOwner?: User; taggedUserIds?: string[] }) =>
+    createPost: (data: { content: string; images?: string[]; video?: string; privacy: Privacy; feeling?: string; location?: string; wallOwner?: User; taggedUserIds?: string[]; topics?: string[] }) =>
       attempt(async () => {
         const { wallOwner, ...fields } = data;
         const { post } = await api.post<{ post: Post }>('/posts', { ...fields, wallOwnerId: wallOwner?.id });
@@ -311,7 +331,7 @@ function useSocialState() {
         showToast(wallOwner ? `Đã đăng bài lên tường của ${wallOwner.name}!` : 'Đã đăng bài viết thành công!');
       }, 'Không thể đăng bài viết.'),
 
-    updatePost: (postId: string, data: { content: string; privacy: Privacy; feeling?: string; location?: string; images?: string[] }) =>
+    updatePost: (postId: string, data: { content: string; privacy: Privacy; feeling?: string; location?: string; images?: string[]; video?: string; topics?: string[] }) =>
       attempt(async () => {
         replacePost((await api.patch<{ post: Post }>(`/posts/${postId}`, data)).post);
         showToast('Đã cập nhật bài viết!');
@@ -628,13 +648,15 @@ function useSocialState() {
       }, 'Không thể thay đổi cài đặt bình luận.'),
 
     /** Ẩn bài khỏi bảng tin của mình; toast có nút "Hoàn tác" đưa bài trở lại đúng vị trí cũ. */
-    hidePost: (postId: string) =>
+    /** Ẩn bài khỏi bảng tin. notInterestedIn = nhãn chủ đề: báo "không quan tâm chủ đề này" (tín hiệu âm mạnh hơn) thay vì chỉ ẩn một bài. */
+    hidePost: (postId: string, notInterestedIn?: string) =>
       attempt(async () => {
         const index = posts.findIndex((p) => p.id === postId);
         const hidden = posts[index];
-        await api.post(`/posts/${postId}/hide`);
+        if (notInterestedIn) await api.post('/signals', { events: [{ postId, type: 'not_interested' }] });
+        else await api.post(`/posts/${postId}/hide`);
         updatePosts((list) => list.filter((p) => p.id !== postId));
-        showToast('Đã ẩn bài viết. Bạn sẽ ít thấy những bài như vậy hơn.', 'info', {
+        showToast(notInterestedIn ? `Đã ẩn bài viết. Bạn sẽ ít thấy chủ đề ${notInterestedIn} hơn.` : 'Đã ẩn bài viết. Bạn sẽ ít thấy những bài như vậy hơn.', 'info', {
           label: 'Hoàn tác',
           onClick: async () => {
             await api.delete(`/posts/${postId}/hide`).catch(() => {});

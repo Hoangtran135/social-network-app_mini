@@ -54,7 +54,9 @@ function useAuthState() {
       const result = await signIn('/auth/login', { email, password });
       return result === true ? true : result.code === 'banned' ? result.message : false;
     },
-    register: async (name: string, username: string, email: string, password: string) => (await signIn('/auth/register', { name, username, email, password })) === true,
+    /** extra: câu hỏi làm quen lúc đăng ký (chủ đề quan tâm, mục đích dùng, nơi sống) — không bắt buộc. */
+    register: async (name: string, username: string, email: string, password: string, extra: { interests?: string[]; purposes?: string[]; location?: string } = {}) =>
+      (await signIn('/auth/register', { name, username, email, password, ...extra })) === true,
     logout: () => {
       api.post('/auth/logout').catch(() => {});
       setToken(null);

@@ -26,6 +26,9 @@ export interface User {
   blockedUserIds?: string[]; // chỉ có với chính mình
   emailVerified?: boolean; // chỉ có với chính mình; false = chưa bấm link xác minh trong email
   role?: 'user' | 'admin'; // chỉ có với chính mình; 'admin' = quản trị hệ thống
+  interests?: string[]; // chỉ có với chính mình: chủ đề quan tâm (id trong utils/topics.ts)
+  purposes?: string[]; // chỉ có với chính mình: mục đích dùng mạng xã hội
+  suggestionReasons?: string[]; // chỉ có ở danh sách gợi ý kết bạn: vì sao gợi ý ("3 bạn chung", "Cùng quan tâm: Làm đẹp")
 }
 
 export interface Post {
@@ -36,6 +39,10 @@ export interface Post {
   content: string;
   images?: string[];
   video?: string;
+  topics?: string[]; // nhãn chủ đề của bài
+  matchedTopics?: string[]; // chỉ có ở bảng tin "Dành cho bạn": chủ đề của bài trùng sở thích của mình
+  exploration?: boolean; // chỉ có ở bảng tin "Dành cho bạn": bài khám phá (chủ đề ngoài sở thích)
+  why?: string[]; // chỉ có ở bảng tin "Dành cho bạn": các lý do bài được gợi ý ("Vì sao tôi thấy bài này?")
   privacy: Privacy;
   feeling?: string;
   location?: string;
@@ -169,6 +176,8 @@ export interface Group {
   pendingMembersCount?: number;
   pendingPostsCount?: number;
   openReportsCount?: number;
+  topics?: string[]; // chủ đề của nhóm
+  reasons?: string[]; // chỉ có ở danh sách gợi ý: vì sao gợi ý
 }
 
 export interface GroupMember {
@@ -205,6 +214,8 @@ export interface Page {
   myRole: 'owner' | 'admin' | null; // vai trò của mình (null = người xem thường)
   isFollowing: boolean;
   admins?: User[]; // chỉ có khi mình là quản trị viên: chủ trang + các quản trị viên
+  topics?: string[]; // chủ đề của trang
+  reasons?: string[]; // chỉ có ở danh sách gợi ý
 }
 
 // ----- Tìm kiếm tổng hợp -----

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { FileText, Info, Settings, Globe, MapPin, Tag, Users, Flag } from 'lucide-react';
+import { TopicBadges } from '../components/CommunityUi';
 import { ReportButton } from '../components/SystemReport';
 import { api, ApiError } from '../utils/api';
 import { Page } from '../types';
@@ -118,6 +119,9 @@ export const PagePage: React.FC = () => {
               {categoryLabel(page.category)} · <span>{page.followersCount} người theo dõi</span>
               {page.myRole && <span className="ml-2 font-semibold text-blue-700 bg-blue-50 rounded-full px-2 py-0.5">{page.myRole === 'owner' ? 'Chủ trang' : 'Quản trị viên'}</span>}
             </p>
+            <div className="mt-1.5">
+              <TopicBadges topics={page.topics} />
+            </div>
           </div>
           {page.myRole !== 'owner' && (
             <ReportButton targetType="page" targetId={page.id} label="Báo cáo trang" className="icon-btn">

@@ -6,6 +6,7 @@ import { useManageAction } from '../../../hooks/useManageAction';
 import { useFileUpload } from '../../../hooks/useFileUpload';
 import { AdminSection, FormField, SquareAvatar } from '../../ui';
 import { PAGE_CATEGORIES } from '../pageUi';
+import { TopicPicker } from '../../TopicPicker';
 
 // Mục "Thông tin trang" của tab Quản trị: tên, danh mục, giới thiệu, website, địa chỉ, ảnh đại diện và ảnh bìa.
 
@@ -16,6 +17,7 @@ export const PageSettings: React.FC<{ page: Page; reload: () => void }> = ({ pag
     description: page.description,
     website: page.website || '',
     address: page.address || '',
+    topics: page.topics ?? [],
     avatar: page.avatar || '',
     cover: page.cover || '',
   });
@@ -35,6 +37,7 @@ export const PageSettings: React.FC<{ page: Page; reload: () => void }> = ({ pag
           description: form.description.trim(),
           website: form.website.trim(),
           address: form.address.trim(),
+          topics: form.topics,
           avatar: form.avatar || undefined,
           cover: form.cover || undefined,
         }),
@@ -78,6 +81,10 @@ export const PageSettings: React.FC<{ page: Page; reload: () => void }> = ({ pag
         <div className="grid sm:grid-cols-2 gap-4">
           <FormField label="Website" type="url" inputMode="url" value={form.website} onChange={(e) => set('website', e.target.value)} placeholder="https://..." />
           <FormField label="Địa chỉ" maxLength={200} value={form.address} onChange={(e) => set('address', e.target.value)} />
+        </div>
+        <div>
+          <p className="field-label mb-1.5">Chủ đề của trang <span className="font-normal normal-case text-slate-400">(tối đa 3; bỏ trống thì tự gán)</span></p>
+          <TopicPicker value={form.topics} onChange={(ids) => set('topics', ids)} max={3} label="Chủ đề của trang" />
         </div>
         <button type="submit" disabled={busy || form.name.trim().length < 2} className="btn-primary">
           Lưu thay đổi

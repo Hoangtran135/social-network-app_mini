@@ -92,7 +92,7 @@ describe('Đăng ký', () => {
     await fill(user, { name: 'Lê Văn Mới', username: 'levanmoi', email: 'moi@test.vn', password: 'matkhau1' });
     await user.click(screen.getByRole('button', { name: /^Đăng ký tài khoản/ }));
     await waitFor(() => expect(location()).toBe('/'));
-    expect(calls.find((c) => c.path === '/auth/register')?.body).toEqual({ name: 'Lê Văn Mới', username: 'levanmoi', email: 'moi@test.vn', password: 'matkhau1' });
+    expect(calls.find((c) => c.path === '/auth/register')?.body).toEqual({ name: 'Lê Văn Mới', username: 'levanmoi', email: 'moi@test.vn', password: 'matkhau1', interests: [], purposes: [] }); // câu hỏi làm quen để trống
   });
 
   it('username tự chuyển chữ thường và bỏ khoảng trắng khi gõ', async () => {

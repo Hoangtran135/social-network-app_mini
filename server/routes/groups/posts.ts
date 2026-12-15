@@ -7,6 +7,7 @@ import { isGroupAdmin, isActiveMember, emitToGroupMembers } from '../../groupRul
 import { emitToUsers } from '../../socketServer';
 import { pageParams } from '../../pagination';
 import { extractHashtags } from '../../hashtags';
+import { topicsFor } from '../../topics';
 import { POPULATE } from '../posts.routes';
 import { withGroup, requireActive, requireAdmin, notifyGroup, notifyAdmins, removePost } from './middleware';
 
@@ -46,6 +47,7 @@ export function registerGroupPosts(router: Router) {
       group: group._id,
       groupStatus: needsApproval ? 'pending' : 'approved',
       hashtags: extractHashtags(req.body.content),
+      topics: topicsFor(req.body.content),
     });
     await post.populate(POPULATE);
 

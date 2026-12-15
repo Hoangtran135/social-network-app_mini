@@ -18,11 +18,14 @@ const pageSchema = new Schema(
     // Quản trị viên (không gồm chủ trang): được đăng bài, sửa trang, xoá bài của trang
     admins: [{ type: Schema.Types.ObjectId, ref: 'User' }],
     followersCount: { type: Number, default: 0 },
+    // Chủ đề của trang (như nhóm): dùng để gợi ý trang theo sở thích
+    topics: [String],
   },
   { timestamps: true }
 );
 
 pageSchema.index({ name: 1 });
+pageSchema.index({ topics: 1, followersCount: -1 });
 pageSchema.index({ followersCount: -1, createdAt: -1 });
 pageSchema.index({ owner: 1 });
 pageSchema.index({ admins: 1 });

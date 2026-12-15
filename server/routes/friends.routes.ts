@@ -9,6 +9,7 @@ import { validate, sendFriendRequestSchema } from '../validation';
 import { friendRequestToJson, userToJson, Doc } from '../formatResponse';
 import { emitToUser } from '../socketServer';
 import { isBlockedBetween, getBlockedIds, getFriendIds } from '../privacyRules';
+import { rankFriendSuggestions } from '../recommend';
 
 // API bạn bè (/api/friends): danh sách bạn, gợi ý kết bạn, gửi / chấp nhận (chấp nhận = tự động theo dõi nhau) / từ chối / huỷ lời mời, huỷ kết bạn.
 
@@ -47,10 +48,10 @@ friendsRouter.get('/suggestions', async (req, res) => {
   ]);
   const pendingIds = pending.map((r: Doc) => (r.sender.toString() === me ? r.receiver : r.sender).toString());
   const excludeIds = [me, ...friendIds, ...blockedIds, ...pendingIds];
-  const users = await UserModel.find({ _id: { $nin: excludeIds } })
-    .sort({ joinDate: -1 })
-    .limit(Math.min(Number(req.query.limit) || 12, 30));
-  res.json({ users: users.map(userToJson) });
+  // Xếp theo điểm chung: bạn chung + chung sở thích (xem server/recommend.ts); mỗi người kèm lý do gợi ý
+  const mine = await UserModel.findById(me).select('interests');
+  const ranked = await rankFriendSuggestions(me, excludeIds, mine?.interests ?? [], Math.min(Number(req.query.limit) || 12, 30));
+  res.json({ users: ranked.map(({ user, reasons }) => ({ ...userToJson(user), suggestionReasons: reasons })) });
 });
 
 /** Lấy lời mời kết bạn đã nhận */

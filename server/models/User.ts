@@ -37,6 +37,9 @@ const userSchema = new Schema(
     verifyTokenHash: String,
     verifyTokenExpires: Date,
     blockedUsers: [{ type: Schema.Types.ObjectId, ref: 'User' }],
+    // Câu hỏi lúc đăng ký: chủ đề quan tâm (id trong server/topics.ts) và mục đích dùng mạng xã hội — dùng để gợi ý bài viết / bạn bè từ ngày đầu
+    interests: [String],
+    purposes: [String],
     // Quản trị hệ thống: 'admin' vào được trang /admin. Tài khoản bị khoá (banned) không đăng nhập / dùng API / kết nối realtime được.
     role: { type: String, enum: ['user', 'admin'], default: 'user' },
     banned: { type: Boolean, default: false },

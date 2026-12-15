@@ -7,6 +7,7 @@ import { useFileUpload } from '../hooks/useFileUpload';
 import { FormField, AvatarFrame } from '../components/ui';
 import { AVATAR_FRAMES } from '../utils/avatarFrames';
 import { SOCIAL_PLATFORMS, isValidSocialUrl } from '../utils/socialLinks';
+import { TopicPicker } from '../components/TopicPicker';
 import { AvatarFrame as FrameKey, SocialPlatform } from '../types';
 
 // Trang sửa hồ sơ (/settings/profile): ảnh bìa, ảnh đại diện, họ tên, tiểu sử, nơi làm việc, học vấn, nơi sống, website.
@@ -19,6 +20,7 @@ export const EditProfilePage: React.FC = () => {
   const bioId = useId();
   const [saving, setSaving] = useState(false);
   const [frame, setFrame] = useState<FrameKey>(currentUser?.avatarFrame || 'none');
+  const [interests, setInterests] = useState<string[]>(currentUser?.interests || []);
   const [links, setLinks] = useState<Record<SocialPlatform, string>>(() => Object.fromEntries(SOCIAL_PLATFORMS.map((p) => [p.key, currentUser?.socialLinks?.[p.key] || ''])) as Record<SocialPlatform, string>);
   const [form, setForm] = useState({
     name: currentUser?.name || '',
@@ -42,7 +44,7 @@ export const EditProfilePage: React.FC = () => {
     if (bad) return showToast(`Liên kết ${bad.label} phải bắt đầu bằng http:// hoặc https://`, 'error');
     setSaving(true);
     try {
-      await updateProfile({ ...form, avatarFrame: frame, socialLinks: Object.fromEntries(SOCIAL_PLATFORMS.map((p) => [p.key, links[p.key].trim()])) });
+      await updateProfile({ ...form, interests, avatarFrame: frame, socialLinks: Object.fromEntries(SOCIAL_PLATFORMS.map((p) => [p.key, links[p.key].trim()])) });
       showToast('Đã lưu thông tin trang cá nhân!');
       navigate(`/profile/${currentUser?.id}`);
     } catch {
@@ -103,6 +105,12 @@ export const EditProfilePage: React.FC = () => {
           ))}
         </div>
         <p className="text-xs text-slate-500">Để trống nếu không muốn hiển thị. Liên kết phải bắt đầu bằng http:// hoặc https://.</p>
+      </div>
+
+      <div className="card rounded-2xl p-5 sm:p-6 space-y-3">
+        <h3 className="section-title">Chủ đề bạn quan tâm</h3>
+        <p className="text-xs text-slate-500">Dùng để gợi ý bài viết và bạn bè phù hợp ở mục "Dành cho bạn" (chọn tối đa 8).</p>
+        <TopicPicker value={interests} onChange={setInterests} label="Chủ đề quan tâm" />
       </div>
 
       <div className="card rounded-2xl p-5 sm:p-6 space-y-4">
