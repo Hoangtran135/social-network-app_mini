@@ -3,10 +3,12 @@ import http from 'http';
 import type { AddressInfo } from 'net';
 import { io as connect, Socket } from 'socket.io-client';
 import request from 'supertest';
+import mongoose from 'mongoose';
 import type { Express } from 'express';
 import { setupSocketServer } from '../../server/socketServer';
 import { buildApp, connectTestDb, disconnectTestDb, signUp, as, befriend, TestUser } from './helpers';
 import { PostModel } from '../../server/models/Post';
+import { resetTrendingCache } from '../../server/routes/trending.routes';
 
 // Nhóm & fanpage đa dạng: thăm dò ý kiến, ghim bài, bài thông báo, chủ đề + gợi ý theo sở thích, đánh giá trang, liên hệ / nút CTA,
 // xu hướng, và realtime (cập nhật nhóm / trang, đồng bộ đã đọc, cảm xúc bình luận).
@@ -144,6 +146,45 @@ describe('Chủ đề của nhóm / trang và gợi ý theo sở thích', () => 
     expect(list.find((u) => u.id === local.id)?.suggestionReasons).toEqual(['Cùng sống ở Huế']);
     const ids = list.map((u) => u.id);
     expect(ids.indexOf(mate.id)).toBeLessThan(ids.indexOf(local.id));
+  });
+});
+
+describe('Xu hướng (/api/trending)', () => {
+  it('đếm chủ đề và hashtag của bài công khai trong 48 giờ; bỏ bài riêng tư, bài nhóm, reel, bài quá cũ; kết quả được nhớ 60 giây', async () => {
+    await PostModel.deleteMany({});
+    resetTrendingCache();
+    const a = await signUp(app);
+    const b = await signUp(app);
+    const post = (u: TestUser, content: string, extra: Record<string, unknown> = {}) => api(u).post('/api/posts').send({ content, ...extra });
+    for (let i = 0; i < 3; i++) await post(a, `Thử màu son mới số ${i} #lamdep #son`);
+    await post(b, 'Review sách hay #sach');
+    await post(a, 'Màu son riêng tư #lamdep', { privacy: 'only_me' });
+    await api(a).post('/api/reels').send({ video: '/uploads/v.mp4', caption: 'Reel #lamdep' });
+    const g = await mkGroup(a);
+    await api(a).post(`/api/groups/${g.id}/posts`).send({ content: 'Bài nhóm #lamdep' });
+    const old = (await post(a, 'Bài cũ về chạy bộ #chaybo')).body.post;
+    await PostModel.collection.updateOne({ _id: new mongoose.Types.ObjectId(old.id) }, { $set: { createdAt: new Date(Date.now() - 5 * 86_400_000) } });
+
+    const res = (await api(b).get('/api/trending')).body;
+    expect(res.topics[0]).toEqual({ id: 'lam-dep', label: 'Làm đẹp', count: 3 });
+    expect(res.topics.find((t: { id: string }) => t.id === 'sach')).toMatchObject({ count: 1 });
+    expect(res.topics.some((t: { id: string }) => t.id === 'the-thao')).toBe(false);
+    expect(res.hashtags[0]).toEqual({ tag: 'lamdep', count: 3 });
+    expect(res.hashtags.map((h: { tag: string }) => h.tag)).not.toContain('chaybo');
+
+    await post(b, 'Thêm bài về game #game'); // vẫn trong thời gian nhớ → chưa thấy
+    expect((await api(b).get('/api/trending')).body.topics.some((t: { id: string }) => t.id === 'game')).toBe(false);
+    resetTrendingCache();
+    expect((await api(b).get('/api/trending')).body.topics.some((t: { id: string }) => t.id === 'game')).toBe(true);
+    expect((await request(app).get('/api/trending')).status).toBe(401);
+  });
+
+  it('chưa có bài nào → danh sách rỗng, không lỗi', async () => {
+    await PostModel.deleteMany({});
+    resetTrendingCache();
+    const a = await signUp(app);
+    expect((await api(a).get('/api/trending')).body).toEqual({ topics: [], hashtags: [] });
+    resetTrendingCache();
   });
 });
 

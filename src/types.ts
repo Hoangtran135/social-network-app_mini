@@ -345,3 +345,9 @@ export interface AuditLog {
   details?: Record<string, unknown>;
   createdAt: string;
 }
+
+// ----- Thăm dò ý kiến, đánh giá trang, xu hướng -----
+export interface Trending {
+  topics: { id: string; label: string; count: number }[];
+  hashtags: { tag: string; count: number }[];
+}

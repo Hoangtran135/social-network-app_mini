@@ -1,5 +1,5 @@
 import { seedAdmin, registerAdminRoutes, type AdminDb } from './fakeAdmin';
-import type { User, Post, Comment, Story, Conversation, Message, FriendRequest, NotificationItem, Group, GroupMember, Page } from '../../src/types';
+import type { Trending, User, Post, Comment, Story, Conversation, Message, FriendRequest, NotificationItem, Group, GroupMember, Page } from '../../src/types';
 
 // BACKEND GIẢ trong bộ nhớ cho test giao diện: thay module src/utils/api + src/utils/socket.
 // Nó mô phỏng các endpoint mà frontend gọi, đủ trung thực để test cả luồng (đăng nhập → xem bảng tin → đăng bài → bình luận...).
@@ -29,6 +29,7 @@ interface Db {
   pages: Page[]; pageFollows: string[]; pageAdmins: Record<string, string[]>;
   admin: AdminDb;
   suggestionReasons: Record<string, string[]>;
+  trending: Trending;
   groups: Group[]; members: Record<string, GroupMember[]>; reports: { id: string; groupId: string; postId: string; reporterId: string; reason: string }[];
 }
 
@@ -86,6 +87,7 @@ export function resetDb() {
     failNext: new Set<string>(),
     admin: seedAdmin(),
     suggestionReasons: { s1: ['2 bạn chung', 'Cùng quan tâm: Làm đẹp'] } as Record<string, string[]>,
+    trending: { topics: [{ id: 'lam-dep', label: 'Làm đẹp', count: 5 }, { id: 'du-lich', label: 'Du lịch', count: 3 }], hashtags: [{ tag: 'dulich', count: 4 }] } as Trending,
     ...seedGroups(me, f1, f2, s1, s2),
     ...seedPages(me, f1, f2),
   });
@@ -830,6 +832,7 @@ registerAdminRoutes(route, () => db, fail);
 const routeFirst = (method: string, pattern: string, handler: Handler) => routes.unshift([method, new RegExp(`^${pattern}$`), handler]);
 
 route('POST', '/signals', () => ({ ok: true }));
+route('GET', '/trending', () => db.trending);
 routeFirst('GET', '/groups/suggested', () => ({ groups: db.groups.filter((g) => !gMembership(g)).map((g, i) => ({ ...groupJson(g), reasons: i === 0 ? ['Cùng quan tâm: Du lịch'] : ['2 bạn bè đã tham gia'] })) }));
 routeFirst('GET', '/pages/suggested', () => ({ pages: db.pages.filter((p) => !pgRole(p) && !db.pageFollows.includes(p.id)).map((p) => ({ ...pageJson(p), reasons: ['Cùng quan tâm: Công nghệ'] })) }));
 

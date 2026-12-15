@@ -103,6 +103,29 @@ describe('Trang (fanpage): gợi ý, chủ đề, liên hệ, CTA', () => {
 
 });
 
+describe('Xu hướng ở bảng tin', () => {
+  it('cột phải hiện chủ đề và hashtag đang thịnh hành, bấm để tìm / mở trang hashtag', async () => {
+    const { user, location } = renderApp('/');
+    const box = await screen.findByLabelText('Đang thịnh hành');
+    expect(within(box).getByText(/Làm đẹp/)).toBeTruthy();
+    expect(within(box).getByText('5 bài')).toBeTruthy();
+    await user.click(within(box).getByRole('link', { name: /#dulich/ }));
+    await waitFor(() => expect(location()).toBe('/hashtag/dulich'));
+  });
+
+  it('chưa có gì thịnh hành hoặc tải lỗi → không hiện khung', async () => {
+    renderApp('/', { seed: () => void (db.trending = { topics: [], hashtags: [] }) });
+    await feedLoaded();
+    expect(screen.queryByLabelText('Đang thịnh hành')).toBeNull();
+  });
+
+  it('tải xu hướng lỗi → không sập, không hiện khung', async () => {
+    renderApp('/', { seed: () => void db.failNext.add('GET /trending') });
+    await feedLoaded();
+    expect(screen.queryByLabelText('Đang thịnh hành')).toBeNull();
+  });
+});
+
 describe('Cử chỉ gửi lên để gợi ý (view / dwell / click / không quan tâm)', () => {
   const signalCalls = () => calls.filter((c) => c.method === 'POST' && c.path === '/signals');
   const events = () => signalCalls().flatMap((c) => (c.body as { events: { postId: string; type: string; ms?: number }[] }).events);

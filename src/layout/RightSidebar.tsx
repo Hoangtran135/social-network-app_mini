@@ -1,6 +1,9 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { UserPlus } from 'lucide-react';
+import { TrendingUp, UserPlus } from 'lucide-react';
+import { api } from '../utils/api';
+import { Trending } from '../types';
+import { topicById } from '../utils/topics';
 import { useSocial } from '../context/SocialContext';
 import { useChatWindows } from '../context/ChatWindowsContext';
 import { Avatar } from '../components/ui';
@@ -11,6 +14,11 @@ import { Avatar } from '../components/ui';
 export const RightSidebar: React.FC = () => {
   const { friends, friendRequests, acceptFriendRequest, rejectFriendRequest, getOrCreateConversation } = useSocial();
   const { openChat } = useChatWindows();
+  const [trending, setTrending] = useState<Trending | null>(null);
+  useEffect(() => {
+    api.get<Trending>('/trending').then(setTrending).catch(() => setTrending(null));
+  }, []);
+  const hasTrending = !!trending && (trending.topics.length > 0 || trending.hashtags.length > 0);
   const sortedFriends = [...friends].sort((a, b) => Number(!!b.isOnline) - Number(!!a.isOnline));
 
   return (
@@ -44,6 +52,34 @@ export const RightSidebar: React.FC = () => {
               </div>
             </div>
           ))}
+        </div>
+      )}
+
+      {hasTrending && (
+        <div className="card p-4" aria-label="Đang thịnh hành">
+          <h4 className="section-title flex items-center gap-2 mb-3">
+            <TrendingUp className="w-4 h-4 text-rose-500" /> Đang thịnh hành
+          </h4>
+          <ul className="space-y-1">
+            {trending.topics.slice(0, 4).map((t) => (
+              <li key={t.id}>
+                <Link to={`/search?q=${encodeURIComponent(t.label)}`} className="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg hover:bg-slate-100 text-sm">
+                  <span className="font-semibold text-slate-800">
+                    {topicById(t.id)?.emoji} {t.label}
+                  </span>
+                  <span className="text-[11px] text-slate-400">{t.count} bài</span>
+                </Link>
+              </li>
+            ))}
+            {trending.hashtags.slice(0, 4).map((h) => (
+              <li key={h.tag}>
+                <Link to={`/hashtag/${encodeURIComponent(h.tag)}`} className="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg hover:bg-slate-100 text-sm">
+                  <span className="font-semibold text-blue-600">#{h.tag}</span>
+                  <span className="text-[11px] text-slate-400">{h.count} bài</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
 
