@@ -146,7 +146,7 @@ messagesRouter.patch('/conversations/:id/nickname', validate(setNicknameSchema),
   const who = userId === req.userId ? 'mình' : target?.name || 'thành viên';
   const text = nickname
     ? `${actor?.name} đã đặt biệt danh của ${who} là "${nickname}".`
-    : `${actor?.name} đã xóa biệt danh của ${who}.`;
+    : `${actor?.name} đã xoá biệt danh của ${who}.`;
   const systemMessage = await createSystemMessage(conv.id, text);
   res.json({ conversation: conversationToJson(conv), systemMessage: messageToJson(systemMessage) });
   broadcastConversationUpdate(conv, req.userId);
@@ -197,7 +197,7 @@ messagesRouter.delete('/conversations/:id/messages/:messageId', requireMember, a
   await saveMessageAndBroadcast(res, message);
 });
 
-/** "Xóa với tôi": ẩn tin nhắn khỏi phía mình, người khác vẫn thấy (khác với thu hồi) */
+/** "Xoá với tôi": ẩn tin nhắn khỏi phía mình, người khác vẫn thấy (khác với thu hồi) */
 messagesRouter.post('/conversations/:id/messages/:messageId/delete-for-me', requireMember, async (req, res) => {
   const message = await findMessage(req);
   if (!message) return res.status(404).json({ error: 'Không tìm thấy tin nhắn.' });

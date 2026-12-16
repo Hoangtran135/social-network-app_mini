@@ -70,7 +70,7 @@ Công nghệ: React 19 + TypeScript + Tailwind 4 (giao diện), Express + MongoD
 ## 8. Nhắn tin
 - **Biệt danh và màu chủ đề dùng chung, đồng bộ realtime**: đặt / đổi ở một bên thì bên kia thấy ngay (kèm tin hệ thống), không cần tải lại; hộp thoại "Biệt danh" liệt kê mọi thành viên, gõ xong Enter là lưu.
 - Chat **1-1** (kể cả với người chưa kết bạn) và **nhóm** (từ 3 người, có tên nhóm); tìm hội thoại; tạo chat mới.
-- Gửi chữ, emoji, **ảnh, tệp**, **bài viết** được chia sẻ; **thu hồi** tin của mình; **"Xóa với tôi"**; **thả cảm xúc** lên tin nhắn; **biệt danh** (có tin nhắn hệ thống); **màu chủ đề** cho từng cuộc trò chuyện.
+- Gửi chữ, emoji, **ảnh, tệp**, **bài viết** được chia sẻ; **thu hồi** tin của mình; **"Xoá với tôi"**; **thả cảm xúc** lên tin nhắn; **biệt danh** (có tin nhắn hệ thống); **màu chủ đề** cho từng cuộc trò chuyện.
 - **Trạng thái tin**: Đã gửi → Đã nhận → Đã xem; **"đang gõ…"**; **online / "Hoạt động X phút trước"** theo thời gian thực (nhiều tab chỉ offline khi đóng tab cuối).
 - Số tin chưa đọc trên menu; có tin mới (kể cả từ **người lạ**) thì cửa sổ chat tự bật lên (màn hình rộng).
 - Cửa sổ chat nổi (tối đa 2, thu nhỏ được); **toàn màn hình trên điện thoại**.

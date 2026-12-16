@@ -90,12 +90,13 @@ describe('Sự kiện của nhóm', () => {
     expect(screen.queryByLabelText('Tên sự kiện')).toBeNull();
   });
 
-  it('hủy biểu mẫu tạo sự kiện; thiếu giờ bắt đầu thì chưa gửi được', async () => {
+  it('huỷ biểu mẫu tạo sự kiện; thiếu giờ bắt đầu thì chưa gửi được', async () => {
     const { user } = await openEvents();
     await user.click(await screen.findByRole('button', { name: 'Tạo sự kiện' }));
     await user.type(screen.getByLabelText(/Tên sự kiện/), 'Chưa có giờ');
     expect((screen.getByRole('button', { name: 'Tạo sự kiện' }) as HTMLButtonElement).disabled).toBe(true);
-    await user.click(screen.getByRole('button', { name: 'Hủy' }));
+    const form = screen.getByLabelText(/Tên sự kiện/).closest('form') as HTMLElement;
+    await user.click(within(form).getByRole('button', { name: 'Huỷ' }));
     expect(screen.queryByLabelText(/Tên sự kiện/)).toBeNull();
     expect(calls.some((c) => c.method === 'POST' && c.path === '/groups/g1/events')).toBe(false);
   });

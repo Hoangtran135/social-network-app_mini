@@ -115,11 +115,11 @@ export const ReelItem: React.FC<{ reel: Post; muted: boolean; onToggleMute: () =
         {isOwner && (
           <button
             onClick={async () => {
-              if (!(await confirm('Xóa Reel này?'))) return;
+              if (!(await confirm('Xoá Reel này?'))) return;
               await deletePost(reel.id);
               onDeleted(reel.id);
             }}
-            aria-label="Xóa reel"
+            aria-label="Xoá reel"
             className="size-11 rounded-full bg-black/40 flex items-center justify-center"
           >
             <Trash2 className="w-5 h-5" />

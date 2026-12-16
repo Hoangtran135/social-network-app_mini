@@ -126,11 +126,11 @@ describe('Trang cá nhân — của người khác', () => {
     expect(location()).toBe('/');
   });
 
-  it('bạn bè: nút "Bạn bè" (hủy kết bạn có xác nhận), có ô đăng lên tường', async () => {
+  it('bạn bè: nút "Bạn bè" (huỷ kết bạn có xác nhận), có ô đăng lên tường', async () => {
     const { user } = renderApp('/profile/f1');
     expect(await screen.findByText('Viết gì đó cho Bạn Một...')).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Bạn bè' }));
-    await confirmDialog(user, 'Hủy');
+    await confirmDialog(user, 'Huỷ');
     expect(screen.getByRole('button', { name: 'Bạn bè' })).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Bạn bè' }));
     await confirmDialog(user);
@@ -154,14 +154,14 @@ describe('Trang cá nhân — của người khác', () => {
     expect(await screen.findByPlaceholderText('Nhập tin nhắn...')).toBeTruthy();
   });
 
-  it('người lạ: Thêm bạn bè ⇄ Hủy lời mời; KHÔNG có ô đăng lên tường', async () => {
+  it('người lạ: Thêm bạn bè ⇄ Huỷ lời mời; KHÔNG có ô đăng lên tường', async () => {
     const { user } = renderApp('/profile/s1');
     await screen.findByRole('heading', { name: 'Người Lạ' });
     expect(screen.queryByText(/Viết gì đó cho/)).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Thêm bạn bè' }));
-    expect(await screen.findByRole('button', { name: 'Hủy lời mời' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Huỷ lời mời' })).toBeTruthy();
     expect(screen.getByText('Đã gửi lời mời kết bạn tới Người Lạ')).toBeTruthy();
-    await user.click(screen.getByRole('button', { name: 'Hủy lời mời' }));
+    await user.click(screen.getByRole('button', { name: 'Huỷ lời mời' }));
     expect(await screen.findByRole('button', { name: 'Thêm bạn bè' })).toBeTruthy();
   });
 
@@ -173,13 +173,13 @@ describe('Trang cá nhân — của người khác', () => {
 
   it('người mình đã mời: hiện "Hủy lời mời"', async () => {
     renderApp('/profile/s3');
-    expect(await screen.findByRole('button', { name: 'Hủy lời mời' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Huỷ lời mời' })).toBeTruthy();
   });
 
-  it('chặn: hỏi xác nhận; Hủy → không gọi API; Đồng ý → gọi API chặn', async () => {
+  it('chặn: hỏi xác nhận; Huỷ → không gọi API; Đồng ý → gọi API chặn', async () => {
     const { user } = renderApp('/profile/s1');
     await user.click(await screen.findByRole('button', { name: 'Chặn người dùng' }));
-    await confirmDialog(user, 'Hủy');
+    await confirmDialog(user, 'Huỷ');
     expect(calls.some((c) => c.path === '/users/s1/block')).toBe(false);
     await user.click(screen.getByRole('button', { name: 'Chặn người dùng' }));
     await confirmDialog(user);
@@ -227,10 +227,10 @@ describe('Trang Bạn bè', () => {
     expect(screen.getByText(/Không có kết quả cho "zzzz"/)).toBeTruthy();
   });
 
-  it('nhắn tin / hủy kết bạn từ thẻ bạn bè', async () => {
+  it('nhắn tin / huỷ kết bạn từ thẻ bạn bè', async () => {
     const { user } = renderApp('/friends');
     await screen.findByText('2 bạn bè · 1 lời mời');
-    await user.click(screen.getAllByRole('button', { name: 'Hủy kết bạn' })[0]);
+    await user.click(screen.getAllByRole('button', { name: 'Huỷ kết bạn' })[0]);
     await confirmDialog(user);
     await waitFor(() => expect(screen.getByText('1 bạn bè · 1 lời mời')).toBeTruthy());
     await user.click(screen.getByRole('button', { name: /Nhắn tin/ }));
@@ -255,13 +255,13 @@ describe('Trang Bạn bè', () => {
     await waitFor(() => expect(screen.getByText('3 bạn bè · 0 lời mời')).toBeTruthy());
   });
 
-  it('từ chối lời mời; hủy lời mời đã gửi', async () => {
+  it('từ chối lời mời; huỷ lời mời đã gửi', async () => {
     const { user } = renderApp('/friends');
     await screen.findByText('2 bạn bè · 1 lời mời');
     await user.click(screen.getByRole('button', { name: /^Lời mời/ }));
     await user.click(screen.getByRole('button', { name: 'Từ chối' }));
     await waitFor(() => expect(screen.queryByText('Lời mời đã nhận (1)')).toBeNull());
-    await user.click(screen.getByRole('button', { name: 'Hủy lời mời' }));
+    await user.click(screen.getByRole('button', { name: 'Huỷ lời mời' }));
     expect(await screen.findByText('Không có lời mời kết bạn nào')).toBeTruthy();
   });
 
@@ -456,9 +456,9 @@ describe('Trang Sửa hồ sơ', () => {
     await waitFor(() => expect(calls.find((c) => c.method === 'PATCH' && c.path === '/users/me')?.body).toMatchObject({ avatar: '/uploads/avatar.png', coverImage: '/uploads/cover.png' }));
   });
 
-  it('Hủy bỏ và "Quay lại trang cá nhân" đều về hồ sơ', async () => {
+  it('Huỷ bỏ và "Quay lại trang cá nhân" đều về hồ sơ', async () => {
     const { user, location } = renderApp('/settings/profile');
-    await user.click(await screen.findByRole('link', { name: 'Hủy bỏ' }));
+    await user.click(await screen.findByRole('link', { name: 'Huỷ bỏ' }));
     expect(location()).toBe('/profile/u1');
   });
 });
@@ -475,7 +475,7 @@ describe('Trang Danh sách chặn', () => {
     expect(await screen.findByText('Người Lạ')).toBeTruthy();
     expect(screen.getByText('Bạn đang chặn 1 người dùng')).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Bỏ chặn' }));
-    await confirmDialog(user, 'Hủy');
+    await confirmDialog(user, 'Huỷ');
     expect(screen.getByText('Người Lạ')).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Bỏ chặn' }));
     await confirmDialog(user);

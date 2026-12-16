@@ -448,7 +448,7 @@ route('PATCH', '/messages/conversations/([^/]+)/nickname', (m, b) => {
   conversation.nicknames = { ...conversation.nicknames };
   if (b.nickname) conversation.nicknames[b.userId] = b.nickname;
   else delete conversation.nicknames[b.userId];
-  const systemMessage = addMessage(m[1], { kind: 'system', senderId: '', content: b.nickname ? `đã đặt biệt danh "${b.nickname}"` : 'đã xóa biệt danh' });
+  const systemMessage = addMessage(m[1], { kind: 'system', senderId: '', content: b.nickname ? `đã đặt biệt danh "${b.nickname}"` : 'đã xoá biệt danh' });
   return { conversation, systemMessage };
 });
 route('PATCH', '/messages/conversations/([^/]+)/theme', (m, b) => {

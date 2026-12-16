@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useRef, useState } from 'react';
 import { AlertTriangle } from 'lucide-react';
 
-// Hộp thoại xác nhận "Đồng ý / Hủy" dùng chung, thay cho window.confirm() của trình duyệt.
+// Hộp thoại xác nhận "Đồng ý / Huỷ" dùng chung, thay cho window.confirm() của trình duyệt.
 // Cách dùng: const confirm = useConfirm(); if (await confirm('Xoá bài viết?')) { ...xoá... }
 
 type ConfirmFn = (message: string) => Promise<boolean>;
@@ -36,7 +36,7 @@ export const ConfirmDialogProvider: React.FC<{ children: React.ReactNode }> = ({
             <p className="mt-3 text-sm text-slate-600">{message}</p>
             <div className="flex gap-2 pt-5">
               <button onClick={() => close(false)} className="btn-secondary flex-1">
-                Hủy
+                Huỷ
               </button>
               <button onClick={() => close(true)} autoFocus className="btn-primary flex-1 bg-rose-600 hover:bg-rose-700">
                 Đồng ý

@@ -311,7 +311,7 @@ const MessageBubble: React.FC<{ message: Message; conversationId: string; color:
               <RotateCcw className="w-3 h-3" />
             </button>
           )}
-          <button title="Xóa với tôi" onClick={() => deleteMessageForMe(conversationId, m.id)} className="p-1 rounded-full bg-white border border-slate-200 text-slate-500 hover:text-rose-600">
+          <button title="Xoá với tôi" onClick={() => deleteMessageForMe(conversationId, m.id)} className="p-1 rounded-full bg-white border border-slate-200 text-slate-500 hover:text-rose-600">
             <Trash2 className="w-3 h-3" />
           </button>
           {showReactions && !m.isRecalled && (

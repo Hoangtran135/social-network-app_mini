@@ -290,7 +290,7 @@ const FriendButton: React.FC<{ user: User }> = ({ user }) => {
 
   if (friends.some((f) => f.id === user.id)) {
     return (
-      <button onClick={async () => (await confirm(`Hủy kết bạn với ${user.name}?`)) && removeFriend(user.id)} className="btn-secondary btn-stable">
+      <button onClick={async () => (await confirm(`Huỷ kết bạn với ${user.name}?`)) && removeFriend(user.id)} className="btn-secondary btn-stable">
         <UserCheck className="w-4 h-4 text-emerald-600" /> Bạn bè
       </button>
     );
@@ -305,7 +305,7 @@ const FriendButton: React.FC<{ user: User }> = ({ user }) => {
   if (sent) {
     return (
       <button onClick={() => cancelFriendRequest(sent.id)} className="btn-secondary btn-stable">
-        <UserPlus className="w-4 h-4" /> Hủy lời mời
+        <UserPlus className="w-4 h-4" /> Huỷ lời mời
       </button>
     );
   }

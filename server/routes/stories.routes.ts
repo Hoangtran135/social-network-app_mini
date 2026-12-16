@@ -37,7 +37,7 @@ storiesRouter.post('/', validate(createStorySchema), async (req, res) => {
 storiesRouter.delete('/:id', async (req, res) => {
   const story = await StoryModel.findById(req.params.id);
   if (!story) return res.status(404).json({ error: 'Không tìm thấy story.' });
-  if (story.user.toString() !== req.userId) return res.status(403).json({ error: 'Bạn không có quyền xóa story này.' });
+  if (story.user.toString() !== req.userId) return res.status(403).json({ error: 'Bạn không có quyền xoá story này.' });
   await story.deleteOne();
   res.json({ ok: true });
   emitToAllowedViewers(story.privacy, req.userId, 'story:delete', { storyId: story.id });

@@ -69,7 +69,7 @@ Bổ sung cho [FEATURES.md](FEATURES.md) (liệt kê theo nhóm chức năng). F
 | | `CreateStoryModal` | Story chữ (6 màu nền) hoặc ảnh; công khai / bạn bè |
 | | `StoryViewer` | Toàn màn hình: tự chuyển 5s, giữ để dừng, phím mũi tên / Esc, cảm xúc nhanh, trả lời bằng tin nhắn, chủ story xem danh sách người xem và xoá |
 | Chat | `ChatListDropdown` | Danh sách hội thoại + ô tìm + tạo chat mới (1-1 / nhóm) |
-| | `ChatWindow` | Cửa sổ chat: gửi chữ / emoji / ảnh / tệp, thu hồi, "Xóa với tôi", cảm xúc tin nhắn, biệt danh, màu chủ đề, "đang gõ…", Đã gửi → Đã nhận → Đã xem, thẻ bài viết được chia sẻ |
+| | `ChatWindow` | Cửa sổ chat: gửi chữ / emoji / ảnh / tệp, thu hồi, "Xoá với tôi", cảm xúc tin nhắn, biệt danh, màu chủ đề, "đang gõ…", Đã gửi → Đã nhận → Đã xem, thẻ bài viết được chia sẻ |
 | | `ChatWindowsLayer` | Tối đa 2 cửa sổ nổi, thu nhỏ được; toàn màn hình trên điện thoại; tin từ người lạ tự bật cửa sổ |
 | Nhóm | `components/group/*` | `CreateGroupModal`, `JoinGroupModal` (trả lời câu hỏi), `GroupMembersTab` (menu bổ nhiệm / gỡ quyền / chuyển quyền / xoá), `GroupAdminTab` (yêu cầu tham gia, bài chờ duyệt, báo cáo, cài đặt), `groupUi` (ảnh nhóm, nhãn riêng tư, nhãn vai trò) |
 | Trang | `components/page/*` | `CreatePageModal`, `PageAdminTab` (thông tin, quản trị viên, người theo dõi, xoá trang), `pageUi` (danh mục) |
@@ -170,7 +170,7 @@ Bổ sung cho [FEATURES.md](FEATURES.md) (liệt kê theo nhóm chức năng). F
 | `GET/POST /conversations/:id/messages` ⚡ | Lịch sử (chỉ thành viên) · gửi tin chữ / ảnh / tệp (≤ 5000 ký tự) |
 | `POST /conversations/:id/share-post` ⚡ | Gửi bài viết qua tin nhắn |
 | `DELETE …/messages/:messageId` ⚡ | Thu hồi tin của mình (người khác bị 403) |
-| `POST …/messages/:messageId/delete-for-me` | "Xóa với tôi" — chỉ ẩn phía mình |
+| `POST …/messages/:messageId/delete-for-me` | "Xoá với tôi" — chỉ ẩn phía mình |
 | `POST …/messages/:messageId/react` ⚡ | Thả cảm xúc tin nhắn |
 
 ### Thông báo — `/api/notifications`
@@ -281,7 +281,7 @@ Thuật toán nằm ở `server/recommend.ts` và bộ gán nhãn ở `server/to
 | `Comment` | Nội dung, ảnh, cha–con, gắn thẻ, cảm xúc, `editedAt` |
 | `Story` | Chữ / ảnh, nền, quyền xem, người xem, cảm xúc, hạn 24 giờ |
 | `FriendRequest` · `Friendship` · `Follow` | Lời mời (không trùng), quan hệ bạn bè, quan hệ theo dõi |
-| `Conversation` · `Message` | Hội thoại 1-1 / nhóm, biệt danh, màu chủ đề; tin nhắn, thu hồi, "xóa với tôi", đã nhận / đã xem, cảm xúc |
+| `Conversation` · `Message` | Hội thoại 1-1 / nhóm, biệt danh, màu chủ đề; tin nhắn, thu hồi, "xoá với tôi", đã nhận / đã xem, cảm xúc |
 | `Group` · `GroupMember` · `GroupReport` | Nhóm (quyền riêng tư, nội quy, câu hỏi, duyệt bài, số thành viên) · thành viên (vai trò, trạng thái chờ duyệt, câu trả lời) · báo cáo bài |
 | `Page` · `PageFollow` | Trang (danh mục, chủ trang, quản trị viên, số người theo dõi) · lượt theo dõi trang |
 | `Notification` | Thông báo kèm người gây ra, loại, liên kết tới bài / hồ sơ (`targetType: system` = thông báo hệ thống) |

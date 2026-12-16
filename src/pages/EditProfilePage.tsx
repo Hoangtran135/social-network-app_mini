@@ -134,7 +134,7 @@ export const EditProfilePage: React.FC = () => {
       {/* Nút lưu dính ở đáy màn hình khi cuộn; trên điện thoại xếp dọc, nút chính ở trên */}
       <div className="flex flex-col-reverse sm:flex-row gap-3 sm:justify-end">
         <Link to={`/profile/${currentUser?.id}`} className="btn-secondary px-6">
-          Hủy bỏ
+          Huỷ bỏ
         </Link>
         <button type="submit" disabled={saving || isUploading} className="btn-primary px-8">
           {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}

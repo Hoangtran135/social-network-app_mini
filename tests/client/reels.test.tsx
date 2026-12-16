@@ -191,14 +191,14 @@ describe('Thích & bình luận', () => {
 });
 
 describe('Reel của mình & đăng reel', () => {
-  it('chỉ reel của mình có nút xoá; xoá hỏi xác nhận (Hủy giữ lại, Đồng ý xoá)', async () => {
+  it('chỉ reel của mình có nút xoá; xoá hỏi xác nhận (Huỷ giữ lại, Đồng ý xoá)', async () => {
     const { user } = renderApp('/reels', { seed: () => db.posts.unshift(myReel('mine1', 'Reel của tôi')) });
     const mine = await reelOf('Reel của tôi');
-    expect(within(await reelOf('Reel của bạn một')).queryByRole('button', { name: 'Xóa reel' })).toBeNull();
-    await user.click(within(mine).getByRole('button', { name: 'Xóa reel' }));
-    await confirmDialog(user, 'Hủy');
+    expect(within(await reelOf('Reel của bạn một')).queryByRole('button', { name: 'Xoá reel' })).toBeNull();
+    await user.click(within(mine).getByRole('button', { name: 'Xoá reel' }));
+    await confirmDialog(user, 'Huỷ');
     expect(screen.getByText('Reel của tôi')).toBeTruthy();
-    await user.click(within(mine).getByRole('button', { name: 'Xóa reel' }));
+    await user.click(within(mine).getByRole('button', { name: 'Xoá reel' }));
     await confirmDialog(user);
     await waitFor(() => expect(screen.queryByText('Reel của tôi')).toBeNull());
     expect(calls.some((c) => c.method === 'DELETE' && c.path === '/posts/mine1')).toBe(true);

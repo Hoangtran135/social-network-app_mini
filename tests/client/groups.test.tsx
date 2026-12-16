@@ -224,7 +224,7 @@ describe('Trang nhóm — chủ nhóm', () => {
     expect(screen.queryByText('Lưu bài viết')).toBeNull();
     expect(screen.queryByText('Ghim bài viết')).toBeNull();
     expect(screen.getByText('Chỉnh sửa bài viết')).toBeTruthy();
-    await user.click(screen.getByText('Xóa bài viết'));
+    await user.click(screen.getByText('Xoá bài viết'));
     await confirmDialog(user);
     await waitFor(() => expect(screen.queryByText('Bài của tôi trong nhóm')).toBeNull());
   });
@@ -239,12 +239,12 @@ describe('Trang nhóm — chủ nhóm', () => {
     expect(within(dialog).queryByLabelText('Quyền riêng tư')).toBeNull();
   });
 
-  it('chủ nhóm xoá bài của người khác bằng "Xóa khỏi nhóm" (có hỏi xác nhận); thành viên thường thì không có mục này', async () => {
+  it('chủ nhóm xoá bài của người khác bằng "Xoá khỏi nhóm" (có hỏi xác nhận); thành viên thường thì không có mục này', async () => {
     const { user } = renderApp('/groups/g1', { seed: seedPosts(groupPost('gp1', 'g1', 'f1', 'Bài của bạn một trong nhóm')) });
     const card = (await screen.findByText('Bài của bạn một trong nhóm')).closest('article')!;
     await user.click(within(card).getByRole('button', { name: 'Tuỳ chọn bài viết' }));
     expect(screen.getByText('Báo cáo bài viết')).toBeTruthy();
-    await user.click(screen.getByText('Xóa khỏi nhóm'));
+    await user.click(screen.getByText('Xoá khỏi nhóm'));
     await confirmDialog(user);
     await waitFor(() => expect(screen.queryByText('Bài của bạn một trong nhóm')).toBeNull());
     expect(calls.some((c) => c.method === 'DELETE' && c.path === '/groups/g1/posts/gp1')).toBe(true);
@@ -255,7 +255,7 @@ describe('Trang nhóm — chủ nhóm', () => {
     const card = (await screen.findByText('Bài khó xoá')).closest('article')!;
     await user.click(within(card).getByRole('button', { name: 'Tuỳ chọn bài viết' }));
     db.failNext.add('DELETE /groups/g1/posts/gp1');
-    await user.click(screen.getByText('Xóa khỏi nhóm'));
+    await user.click(screen.getByText('Xoá khỏi nhóm'));
     await confirmDialog(user);
     expect((await screen.findByRole('alert')).textContent).toContain('Lỗi máy chủ giả lập');
     expect(screen.getByText('Bài khó xoá')).toBeTruthy();
@@ -336,10 +336,10 @@ describe('Tham gia / rời nhóm công khai', () => {
     expect(mainText()).toContain('2 thành viên'); // chưa tính mình
   });
 
-  it('rời nhóm: hỏi xác nhận; Hủy → vẫn ở lại; Đồng ý → rời, nút đổi lại thành "Xin tham gia"', async () => {
+  it('rời nhóm: hỏi xác nhận; Huỷ → vẫn ở lại; Đồng ý → rời, nút đổi lại thành "Xin tham gia"', async () => {
     const { user } = renderApp('/groups/g3');
     await user.click(await screen.findByRole('button', { name: 'Rời nhóm' }));
-    await confirmDialog(user, 'Hủy');
+    await confirmDialog(user, 'Huỷ');
     expect(screen.getByRole('button', { name: 'Rời nhóm' })).toBeTruthy();
     expect(calls.some((c) => c.method === 'DELETE' && c.path === '/groups/g3/join')).toBe(false);
     await user.click(screen.getByRole('button', { name: 'Rời nhóm' }));
@@ -402,12 +402,12 @@ describe('Xin vào nhóm riêng tư', () => {
     expect(screen.getByText('Đây là nhóm riêng tư')).toBeTruthy(); // vẫn chưa xem được bài
   });
 
-  it('huỷ yêu cầu đang chờ → hỏi xác nhận (Hủy thì giữ nguyên); đồng ý → quay lại "Xin tham gia"', async () => {
+  it('huỷ yêu cầu đang chờ → hỏi xác nhận (Huỷ thì giữ nguyên); đồng ý → quay lại "Xin tham gia"', async () => {
     const { user } = renderApp('/groups/g2', {
       seed: () => void db.members.g2.push({ user: db.me, role: 'member', status: 'pending', joinedAt: new Date().toISOString() }),
     });
     await user.click(await screen.findByRole('button', { name: 'Huỷ yêu cầu' }));
-    await confirmDialog(user, 'Hủy');
+    await confirmDialog(user, 'Huỷ');
     expect(calls.some((c) => c.method === 'DELETE' && c.path === '/groups/g2/join')).toBe(false);
     await user.click(screen.getByRole('button', { name: 'Huỷ yêu cầu' }));
     await confirmDialog(user);
@@ -452,7 +452,7 @@ describe('Nhóm bật duyệt bài', () => {
     const card = (await screen.findByText('Bài đợi duyệt')).closest('article')!;
     await user.click(within(card).getByRole('button', { name: 'Tuỳ chọn bài viết' }));
     expect(screen.queryByText('Báo cáo bài viết')).toBeNull();
-    await user.click(screen.getByText('Xóa bài viết'));
+    await user.click(screen.getByText('Xoá bài viết'));
     await confirmDialog(user);
     await waitFor(() => expect(screen.queryByText('Bài đợi duyệt')).toBeNull());
   });
@@ -603,7 +603,7 @@ describe('Quản trị — thành viên (bổ nhiệm, gỡ quyền, chuyển qu
     const list = await membersTab(user);
     await user.click(await within(list).findByRole('button', { name: 'Quản lý Bạn Một' }));
     await user.click(screen.getByText('Chuyển quyền chủ nhóm'));
-    await confirmDialog(user, 'Hủy');
+    await confirmDialog(user, 'Huỷ');
     expect(db.groups.find((g) => g.id === 'g1')!.ownerId).toBe('u1');
     await user.click(within(row(list, 'Bạn Một')).getByRole('button', { name: 'Quản lý Bạn Một' }));
     await user.click(screen.getByText('Chuyển quyền chủ nhóm'));
@@ -620,7 +620,7 @@ describe('Quản trị — thành viên (bổ nhiệm, gỡ quyền, chuyển qu
     const list = await membersTab(user);
     await user.click(await within(list).findByRole('button', { name: 'Quản lý Bạn Một' }));
     await user.click(screen.getByText('Xoá khỏi nhóm'));
-    await confirmDialog(user, 'Hủy');
+    await confirmDialog(user, 'Huỷ');
     expect(within(list).getByText('Bạn Một')).toBeTruthy();
     await user.click(within(row(list, 'Bạn Một')).getByRole('button', { name: 'Quản lý Bạn Một' }));
     await user.click(screen.getByText('Xoá khỏi nhóm'));
@@ -758,12 +758,12 @@ describe('Quản trị — cài đặt nhóm', () => {
     expect(document.querySelector('img[src="/uploads/cover.png"]')).not.toBeNull();
   });
 
-  it('XOÁ NHÓM: hỏi xác nhận; Hủy giữ nhóm; Đồng ý → về /groups và nhóm biến mất', async () => {
+  it('XOÁ NHÓM: hỏi xác nhận; Huỷ giữ nhóm; Đồng ý → về /groups và nhóm biến mất', async () => {
     const { user, location } = renderApp('/groups/g1');
     await user.click(await tab(/^Quản trị/));
     const form = (await screen.findByText('Cài đặt nhóm')).closest('section')!;
     await user.click(within(form).getByRole('button', { name: 'Xoá nhóm' }));
-    await confirmDialog(user, 'Hủy');
+    await confirmDialog(user, 'Huỷ');
     expect(db.groups.some((g) => g.id === 'g1')).toBe(true);
     await user.click(within(form).getByRole('button', { name: 'Xoá nhóm' }));
     await confirmDialog(user);

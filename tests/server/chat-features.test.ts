@@ -9,7 +9,7 @@ import { MessageModel } from '../../server/models/Message';
 import { vi } from 'vitest';
 import { buildApp, connectTestDb, disconnectTestDb, signUp, as, bogusId, TestUser } from './helpers';
 
-// Chat: hiện diện (online / lần cuối hoạt động), "đang gõ...", đã nhận (delivered), và "Xóa với tôi".
+// Chat: hiện diện (online / lần cuối hoạt động), "đang gõ...", đã nhận (delivered), và "Xoá với tôi".
 
 let app: Express;
 let server: http.Server;
@@ -308,7 +308,7 @@ describe('Đã gửi / đã nhận / đã xem', () => {
   });
 });
 
-describe('"Xóa với tôi"', () => {
+describe('"Xoá với tôi"', () => {
   const del = (u: TestUser, conv: string, id: string) => as(app, u).post(`/api/messages/conversations/${conv}/messages/${id}/delete-for-me`);
   const texts = async (u: TestUser, conv: string) => ((await as(app, u).get(`/api/messages/conversations/${conv}/messages`)).body.messages as { content: string }[]).map((m) => m.content);
 

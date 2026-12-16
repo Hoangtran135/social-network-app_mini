@@ -197,10 +197,10 @@ describe('Người dùng', () => {
     expect((await rowOf('Người Lạ')).getByText('Phát tán tin giả')).toBeTruthy();
   });
 
-  it('khoá rồi bấm Hủy → không gọi API', async () => {
+  it('khoá rồi bấm Huỷ → không gọi API', async () => {
     const { user } = openAdmin('/admin/users');
     await user.click((await rowOf('Người Lạ')).getByRole('button', { name: /^Khoá/ }));
-    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Hủy' }));
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Huỷ' }));
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(apiCalls('PATCH', '/admin/users')).toHaveLength(0);
   });
@@ -238,7 +238,7 @@ describe('Người dùng', () => {
   it('từ chối xác nhận → không đổi gì; tài khoản bị khoá không có nút "Cấp quyền"', async () => {
     const { user } = openAdmin('/admin/users');
     await user.click((await rowOf('Người Lạ')).getByRole('button', { name: /Cấp quyền/ }));
-    await confirmDialog(user, 'Hủy');
+    await confirmDialog(user, 'Huỷ');
     expect(apiCalls('PATCH', '/admin/users')).toHaveLength(0);
     expect((await rowOf('Kẻ Phá Hoại')).queryByRole('button', { name: /Cấp quyền/ })).toBeNull();
   });
@@ -319,10 +319,10 @@ describe('Bài viết & Reels', () => {
     await waitFor(() => expect(screen.queryByText('Bài thường của bạn một')).toBeNull());
   });
 
-  it('gỡ bài: phải xác nhận; đồng ý → bài biến mất; Hủy → còn nguyên', async () => {
+  it('gỡ bài: phải xác nhận; đồng ý → bài biến mất; Huỷ → còn nguyên', async () => {
     const { user } = openAdmin('/admin/posts');
     await user.click((await rowOf('Bài thường của bạn một')).getByRole('button', { name: /Gỡ/ }));
-    await confirmDialog(user, 'Hủy');
+    await confirmDialog(user, 'Huỷ');
     expect(apiCalls('DELETE', '/admin/posts')).toHaveLength(0);
     await user.click((await rowOf('Bài thường của bạn một')).getByRole('button', { name: /Gỡ/ }));
     await confirmDialog(user);
@@ -382,7 +382,7 @@ describe('Nhóm & Trang', () => {
     expect(await screen.findByText('Không có nhóm nào')).toBeTruthy();
     await user.clear(screen.getByRole('searchbox'));
     await user.click((await rowOf('Nhóm Công Khai')).getByRole('button', { name: /Gỡ nhóm/ }));
-    await confirmDialog(user, 'Hủy');
+    await confirmDialog(user, 'Huỷ');
     expect(apiCalls('DELETE', '/admin/groups')).toHaveLength(0);
     await user.click((await rowOf('Nhóm Công Khai')).getByRole('button', { name: /Gỡ nhóm/ }));
     await confirmDialog(user);
@@ -477,12 +477,12 @@ describe('Báo cáo vi phạm', () => {
     expect(await screen.findByText('Không có báo cáo nào đang chờ')).toBeTruthy();
   });
 
-  it('đóng hộp thoại bằng Hủy → không gọi API; lỗi server → toast đỏ, hộp thoại còn để thử lại', async () => {
+  it('đóng hộp thoại bằng Huỷ → không gọi API; lỗi server → toast đỏ, hộp thoại còn để thử lại', async () => {
     const { user } = openAdmin('/admin/reports', () => void db.failNext.add('PATCH /admin/reports/ar1'));
     const post = () => within(screen.getByRole('article', { name: /Bài thường của bạn một/ }));
     await articles();
     await user.click(post().getByRole('button', { name: 'Bỏ qua' }));
-    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Hủy' }));
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Huỷ' }));
     expect(apiCalls('PATCH', '/admin/reports')).toHaveLength(0);
     await user.click(post().getByRole('button', { name: 'Bỏ qua' }));
     await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Bỏ qua' }));
@@ -537,7 +537,7 @@ describe('Thông báo hệ thống', () => {
     await user.selectOptions(screen.getByLabelText('Mức độ'), 'alert');
     await user.type(screen.getByLabelText('Nội dung'), 'Có tính năng mới');
     await user.click(screen.getByRole('button', { name: /Gửi tới tất cả/ }));
-    await confirmDialog(user, 'Hủy');
+    await confirmDialog(user, 'Huỷ');
     expect(apiCalls('POST', '/admin/announcements')).toHaveLength(0);
     await user.click(screen.getByRole('button', { name: /Gửi tới tất cả/ }));
     await confirmDialog(user);
@@ -563,7 +563,7 @@ describe('Thông báo hệ thống', () => {
   it('xoá bản ghi thông báo; hết thì hiện màn hình trống', async () => {
     const { user } = openAdmin('/admin/announcements');
     await user.click(await screen.findByRole('button', { name: 'Xoá thông báo Bảo trì' }));
-    await confirmDialog(user, 'Hủy');
+    await confirmDialog(user, 'Huỷ');
     expect(apiCalls('DELETE', '/admin/announcements')).toHaveLength(0);
     await user.click(screen.getByRole('button', { name: 'Xoá thông báo Bảo trì' }));
     await confirmDialog(user);

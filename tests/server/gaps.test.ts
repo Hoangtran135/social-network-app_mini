@@ -264,7 +264,7 @@ describe('Route — các trường hợp hiếm', () => {
     const ghost = await as(app, a).patch(`/api/messages/conversations/${conv}/nickname`).send({ userId: bogusId, nickname: 'Ma' });
     expect(ghost.body.systemMessage.content).toContain('thành viên');
     const removed = await as(app, a).patch(`/api/messages/conversations/${conv}/nickname`).send({ userId: b.id });
-    expect(removed.body.systemMessage.content).toContain('xóa biệt danh');
+    expect(removed.body.systemMessage.content).toContain('xoá biệt danh');
   });
 
   it('thả cảm xúc tin nhắn không kèm emoji → gỡ cảm xúc của mình', async () => {

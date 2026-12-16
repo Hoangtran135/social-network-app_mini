@@ -25,7 +25,7 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <AuthLayout subtitle="Kết nối, chia sẻ và lan tỏa khoảnh khắc cuộc sống">
+    <AuthLayout subtitle="Kết nối, chia sẻ và lan toả khoảnh khắc cuộc sống">
       <h2 className="page-title mb-5">Đăng nhập tài khoản</h2>
       <ErrorBox message={error} />
       <form onSubmit={handleSubmit} className="space-y-4">

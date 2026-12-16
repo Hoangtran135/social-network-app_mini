@@ -56,7 +56,7 @@
 - [x] 🟢 Trạng thái online / lần cuối hoạt động
 - [x] 🟢 Hiển thị "đang gõ..."
 - [x] 🟢 Trạng thái đã gửi / đã nhận / đã xem
-- [x] 🟢 Thu hồi và xóa tin nhắn
+- [x] 🟢 Thu hồi và xoá tin nhắn
 - [ ] 🟡 Trả lời (reply) một tin nhắn cụ thể
 - [ ] 🟡 Reaction tin nhắn
 - [ ] 🟡 Chuyển tiếp tin nhắn
@@ -109,7 +109,7 @@
 - [ ] 🟡 Đăng nhập Google / Facebook / GitHub (OAuth)
 - [ ] 🟡 Quản lý phiên đăng nhập, đăng xuất khỏi thiết bị khác
 - [ ] 🟡 Nhật ký hoạt động đăng nhập, cảnh báo đăng nhập lạ
-- [ ] 🟡 Vô hiệu hóa / xóa tài khoản (kèm thời gian chờ khôi phục)
+- [ ] 🟡 Vô hiệu hóa / xoá tài khoản (kèm thời gian chờ khôi phục)
 - [ ] 🟡 Tải xuống dữ liệu cá nhân
 - [ ] 🟡 Refresh token và thu hồi token
 - [ ] 🔴 Xác thực 2 bước (TOTP / SMS)

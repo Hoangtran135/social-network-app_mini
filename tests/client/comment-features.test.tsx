@@ -50,11 +50,11 @@ describe('Sửa bình luận', () => {
     expect(calls.find((c) => c.method === 'PATCH' && c.path === '/comments/mc')?.body).toEqual({ content: 'Đã sửa xong' });
   });
 
-  it('Hủy → giữ nguyên nội dung cũ và không gọi server; mở lại thấy nội dung cũ', async () => {
+  it('Huỷ → giữ nguyên nội dung cũ và không gọi server; mở lại thấy nội dung cũ', async () => {
     const { user, card } = await open(withMine);
     await user.click(await card.findByRole('button', { name: 'Sửa' }));
     await user.type(card.getByLabelText('Sửa bình luận'), ' thêm chữ');
-    await user.click(card.getByRole('button', { name: 'Hủy' }));
+    await user.click(card.getByRole('button', { name: 'Huỷ' }));
     expect(card.getByText('Bình luận của tôi')).toBeTruthy();
     expect(calls.some((c) => c.method === 'PATCH')).toBe(false);
     await user.click(card.getByRole('button', { name: 'Sửa' }));

@@ -491,10 +491,10 @@ describe('Story — xem', () => {
 
   it('xoá story của mình có xác nhận → biến mất khỏi thanh story', async () => {
     const { user, dialog } = await openStory('Trần Xuân Hoàng', mine);
-    await user.click(within(dialog).getByRole('button', { name: 'Xóa tin' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Xoá tin' }));
     await confirmDialog(user);
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Xem tin của Trần Xuân Hoàng' })).toBeNull());
-    expect(screen.getByText('Đã xóa Story!')).toBeTruthy();
+    expect(screen.getByText('Đã xoá Story!')).toBeTruthy();
   });
 
   it('story ảnh hiển thị ảnh', async () => {

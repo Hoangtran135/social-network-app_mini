@@ -406,15 +406,15 @@ describe('Thẻ bài viết — menu "..." và chia sẻ', () => {
     expect(menu.getByText('Lưu bài viết')).toBeTruthy();
     expect(menu.getByText('Sao chép liên kết')).toBeTruthy();
     expect(menu.queryByText('Chỉnh sửa bài viết')).toBeNull();
-    expect(menu.queryByText('Xóa bài viết')).toBeNull();
+    expect(menu.queryByText('Xoá bài viết')).toBeNull();
     expect(menu.queryByText('Ghim bài viết')).toBeNull();
   });
 
-  it('bài của mình: đủ Ghim / Sửa / Xóa', async () => {
+  it('bài của mình: đủ Ghim / Sửa / Xoá', async () => {
     const { user } = renderApp('/');
     await feedLoaded();
     await openMenu(user, 'p2');
-    for (const t of ['Ghim bài viết', 'Chỉnh sửa bài viết', 'Xóa bài viết']) expect(within(post('p2')).getByText(t)).toBeTruthy();
+    for (const t of ['Ghim bài viết', 'Chỉnh sửa bài viết', 'Xoá bài viết']) expect(within(post('p2')).getByText(t)).toBeTruthy();
   });
 
   it('lưu bài → toast, nút lưu đổi trạng thái; bỏ lưu', async () => {
@@ -464,18 +464,18 @@ describe('Thẻ bài viết — menu "..." và chia sẻ', () => {
     expect(within(post('p2')).getByText('(đã chỉnh sửa)')).toBeTruthy();
   });
 
-  it('xoá bài: hỏi xác nhận; Hủy giữ lại, Đồng ý xoá', async () => {
+  it('xoá bài: hỏi xác nhận; Huỷ giữ lại, Đồng ý xoá', async () => {
     const { user } = renderApp('/');
     await feedLoaded();
     await openMenu(user, 'p2');
-    await user.click(within(post('p2')).getByText('Xóa bài viết'));
-    await confirmDialog(user, 'Hủy');
+    await user.click(within(post('p2')).getByText('Xoá bài viết'));
+    await confirmDialog(user, 'Huỷ');
     expect(screen.getByText('Bài của tôi')).toBeTruthy();
     await openMenu(user, 'p2');
-    await user.click(within(post('p2')).getByText('Xóa bài viết'));
+    await user.click(within(post('p2')).getByText('Xoá bài viết'));
     await confirmDialog(user);
     await waitFor(() => expect(screen.queryByText('Bài của tôi')).toBeNull());
-    expect(screen.getByText('Đã xóa bài viết!')).toBeTruthy();
+    expect(screen.getByText('Đã xoá bài viết!')).toBeTruthy();
   });
 
   it('bấm ra ngoài thì menu "..." đóng', async () => {

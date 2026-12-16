@@ -767,7 +767,7 @@ describe('BÀI NHÓM KHÔNG LỌT RA NGOÀI (các route cũ phải đóng)', () 
     const c2 = (await api(other).post('/api/comments').send({ postId: post.id, content: 'giữ' })).body.comment;
     expect((await api(await signUp(app)).delete(`/api/comments/${c2.id}`)).status).toBe(403);
     expect((await api(owner).delete(`/api/comments/${c.id}`)).status).toBe(200);
-    expect((await notifs(other)).some((n) => /xóa bình luận của bạn/.test(n.content))).toBe(true);
+    expect((await notifs(other)).some((n) => /xoá bình luận của bạn/.test(n.content))).toBe(true);
     // tác giả bài (member, không phải quản trị viên) vẫn xoá được vì là chủ bài
     expect((await api(member).delete(`/api/comments/${c2.id}`)).status).toBe(200);
   });

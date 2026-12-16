@@ -198,9 +198,9 @@ export const PostCard: React.FC<{ post: Post; groupRole?: GroupRole | null; page
               {pageAdmin && !isOwner && !!post.pageId && (
                 <MenuItem
                   icon={Trash2}
-                  label="Xóa khỏi trang"
+                  label="Xoá khỏi trang"
                   danger
-                  onClick={run(async () => (await confirm('Xóa bài viết này khỏi trang?')) && deletePagePost(post.pageId!, post.id))}
+                  onClick={run(async () => (await confirm('Xoá bài viết này khỏi trang?')) && deletePagePost(post.pageId!, post.id))}
                 />
               )}
               {canModerate && !isOwner && (
@@ -222,9 +222,9 @@ export const PostCard: React.FC<{ post: Post; groupRole?: GroupRole | null; page
                   <MenuItem icon={Edit2} label="Chỉnh sửa bài viết" onClick={run(() => setIsEditing(true))} />
                   <MenuItem
                     icon={Trash2}
-                    label="Xóa bài viết"
+                    label="Xoá bài viết"
                     danger
-                    onClick={run(async () => (await confirm('Bạn có chắc muốn xóa bài viết này?')) && deletePost(post.id))}
+                    onClick={run(async () => (await confirm('Bạn có chắc muốn xoá bài viết này?')) && deletePost(post.id))}
                   />
                 </>
               )}

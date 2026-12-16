@@ -352,7 +352,7 @@ describe('Story / hook — nhánh hiếm', () => {
     });
     await feedLoaded();
     await user.click(screen.getByRole('button', { name: 'Xem tin của Trần Xuân Hoàng' }));
-    await user.click(within(screen.getByRole('dialog', { name: 'Xem tin' })).getByRole('button', { name: 'Xóa tin' }));
+    await user.click(within(screen.getByRole('dialog', { name: 'Xem tin' })).getByRole('button', { name: 'Xoá tin' }));
     await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Đồng ý' }));
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Xem tin' })).toBeNull());
   });
@@ -382,7 +382,7 @@ describe('Trang — nhánh hiếm', () => {
     await screen.findByText('2 bạn bè · 1 lời mời');
     await user.click(screen.getByRole('button', { name: /^Lời mời/ }));
     expect(screen.getByText('Lời mời đã gửi (2)')).toBeTruthy();
-    expect(screen.getAllByRole('button', { name: 'Hủy lời mời' })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: 'Huỷ lời mời' })).toHaveLength(1);
   });
 
   it('hồ sơ của mình khi chưa có bạn → tab Bạn bè trống', async () => {

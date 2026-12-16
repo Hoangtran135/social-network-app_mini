@@ -192,7 +192,7 @@
     @apply inline-flex items-center justify-center gap-2 min-h-10 px-4 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-sm font-semibold whitespace-nowrap transition-colors disabled:opacity-50;
   }
   /* Nút nhỏ (trong thẻ nhỏ, danh sách): cao 32px */
-  /* Nút đổi nhãn theo trạng thái (Thêm bạn bè / Hủy lời mời / Bạn bè...): bề rộng cố định để các nút bên cạnh không bị đẩy */
+  /* Nút đổi nhãn theo trạng thái (Thêm bạn bè / Huỷ lời mời / Bạn bè...): bề rộng cố định để các nút bên cạnh không bị đẩy */
   .btn-stable {
     @apply min-w-36;
   }

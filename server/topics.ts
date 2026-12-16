@@ -19,7 +19,7 @@ export const TOPIC_LIST: TopicDef[] = [
   { id: 'nhiep-anh', label: 'Nhiếp ảnh', keywords: ['nhiếp ảnh', 'chụp ảnh', 'máy ảnh', 'ống kính', 'khẩu độ', 'giờ vàng', 'phông', 'film', 'portrait', 'macro', 'ảnh phố', 'preset'] },
   { id: 'hoc-tap', label: 'Học tập', keywords: ['học tập', 'ôn thi', 'thi cuối kỳ', 'ielts', 'khoá học', 'tài liệu', 'đại học', 'sinh viên', 'bài tập', 'môn học', 'học bổng', 'tiếng anh', 'du học'] },
   { id: 'thu-cung', label: 'Thú cưng', keywords: ['thú cưng', 'chó', 'mèo', 'cún', 'boss', 'thú y', 'hạt cho', 'nuôi mèo', 'nuôi chó', 'pet'] },
-  { id: 'game', label: 'Game', keywords: ['game', 'rank', 'leo rank', 'esports', 'liên minh', 'steam', 'đồ họa', 'chơi game', 'gamer', 'pc gaming', 'đội hình'] },
+  { id: 'game', label: 'Game', keywords: ['game', 'rank', 'leo rank', 'esports', 'liên minh', 'steam', 'đồ hoạ', 'chơi game', 'gamer', 'pc gaming', 'đội hình'] },
   { id: 'khoi-nghiep', label: 'Khởi nghiệp', keywords: ['khởi nghiệp', 'startup', 'kinh doanh', 'khách hàng', 'doanh thu', 'marketing', 'dòng tiền', 'đầu tư', 'cố vấn', 'thương hiệu', 'bán hàng', 'tài chính'] },
   { id: 'lam-vuon', label: 'Làm vườn', keywords: ['làm vườn', 'trồng', 'cây', 'hoa hồng', 'sen đá', 'rau', 'chậu', 'tưới', 'sân thượng', 'vườn', 'hạt giống', 'bón'] },
   { id: 'lam-dep', label: 'Làm đẹp', keywords: ['làm đẹp', 'skincare', 'chăm da', 'son', 'trang điểm', 'makeup', 'kem chống nắng', 'kiểu tóc', 'tóc', 'dưỡng ẩm', 'mỹ phẩm', 'spa'] },

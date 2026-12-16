@@ -196,20 +196,20 @@ describe('ConfirmDialog', () => {
     expect(screen.queryByRole('alertdialog')).toBeNull();
   });
 
-  it('bấm "Hủy" → trả false', async () => {
+  it('bấm "Huỷ" → trả false', async () => {
     open();
-    fireEvent.click(screen.getByRole('button', { name: 'Hủy' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Huỷ' }));
     await waitFor(() => expect(results).toEqual([false]));
     expect(screen.queryByRole('alertdialog')).toBeNull();
   });
 
-  it('nhấn Esc → hủy (false)', async () => {
+  it('nhấn Esc → huỷ (false)', async () => {
     open();
     fireEvent.keyDown(screen.getByRole('button', { name: 'Đồng ý' }), { key: 'Escape' });
     await waitFor(() => expect(results).toEqual([false]));
   });
 
-  it('bấm ra ngoài hộp thoại (nền mờ) → hủy; bấm bên trong hộp thì KHÔNG đóng', async () => {
+  it('bấm ra ngoài hộp thoại (nền mờ) → huỷ; bấm bên trong hộp thì KHÔNG đóng', async () => {
     open();
     fireEvent.click(screen.getByText('Xoá bài viết này?'));
     expect(screen.getByRole('alertdialog')).toBeTruthy();
@@ -225,7 +225,7 @@ describe('ConfirmDialog', () => {
 
   it('hỏi lần 2 sau khi đã đóng vẫn hoạt động', async () => {
     open();
-    fireEvent.click(screen.getByRole('button', { name: 'Hủy' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Huỷ' }));
     await waitFor(() => expect(results).toEqual([false]));
     fireEvent.click(screen.getByText('hỏi'));
     fireEvent.click(screen.getByRole('button', { name: 'Đồng ý' }));

@@ -97,7 +97,7 @@ export const GroupEventsTab: React.FC<{ group: Group }> = ({ group }) => {
                 Tạo sự kiện
               </button>
               <button type="button" onClick={() => setForm(null)} className="btn-secondary">
-                Hủy
+                Huỷ
               </button>
             </div>
           </form>

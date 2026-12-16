@@ -102,7 +102,7 @@ export const FriendsPage: React.FC = () => {
                     <button onClick={async () => openChat(await getOrCreateConversation(f))} className="btn-secondary flex-1 flex items-center justify-center gap-1.5">
                       <MessageCircle className="w-4 h-4" /> Nhắn tin
                     </button>
-                    <button title="Hủy kết bạn" aria-label="Hủy kết bạn" onClick={async () => (await confirm(`Hủy kết bạn với ${f.name}?`)) && removeFriend(f.id)} className="btn-secondary px-3">
+                    <button title="Huỷ kết bạn" aria-label="Huỷ kết bạn" onClick={async () => (await confirm(`Huỷ kết bạn với ${f.name}?`)) && removeFriend(f.id)} className="btn-secondary px-3">
                       <UserX className="w-4 h-4" />
                     </button>
                   </>
@@ -147,7 +147,7 @@ export const FriendsPage: React.FC = () => {
                       user={r.receiver}
                       actions={
                         <button onClick={() => cancelFriendRequest(r.id)} className="btn-secondary w-full">
-                          Hủy lời mời
+                          Huỷ lời mời
                         </button>
                       }
                     />

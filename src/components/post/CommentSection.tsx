@@ -198,7 +198,7 @@ const CommentItem: React.FC<{ comment: Comment; postId: string; canReply?: boole
                 }}
                 className="px-3 py-1 rounded-full bg-slate-200 text-slate-700"
               >
-                Hủy
+                Huỷ
               </button>
             </div>
           </form>

@@ -479,7 +479,7 @@ describe('Đánh giá trang', () => {
     expect(db.reviews.pg1).toHaveLength(2);
 
     await user.click(screen.getByRole('button', { name: /Xoá/ }));
-    await confirmDialog(user, 'Hủy');
+    await confirmDialog(user, 'Huỷ');
     expect(calls.some((c) => c.method === 'DELETE' && c.path === '/pages/pg1/reviews')).toBe(false);
     await user.click(screen.getByRole('button', { name: /Xoá/ }));
     await confirmDialog(user);

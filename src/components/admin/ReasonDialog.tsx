@@ -20,7 +20,7 @@ export const ReasonDialog: React.FC<{
       <textarea autoFocus rows={3} maxLength={500} value={text} onChange={(e) => setText(e.target.value)} aria-label={label} placeholder={label} className="input resize-none" />
       <div className="flex gap-2 mt-3">
         <button onClick={onClose} className="btn-secondary flex-1">
-          Hủy
+          Huỷ
         </button>
         <button onClick={() => onSubmit(text.trim())} disabled={busy} className={`${danger ? 'btn-primary !bg-rose-600 hover:!bg-rose-700' : 'btn-primary'} flex-1`}>
           {submitLabel}

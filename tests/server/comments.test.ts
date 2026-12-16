@@ -178,7 +178,7 @@ describe('Xoá bình luận', () => {
     const c = (await comment(b, post.id)).body.comment;
     expect((await as(app, a).delete(`/api/comments/${c.id}`)).status).toBe(200);
     const notifs = (await as(app, b).get('/api/notifications')).body.notifications;
-    expect(notifs.some((n: { content: string }) => n.content.includes('xóa bình luận'))).toBe(true);
+    expect(notifs.some((n: { content: string }) => n.content.includes('xoá bình luận'))).toBe(true);
   });
 
   it('người thứ ba xoá → 403, bình luận còn nguyên', async () => {

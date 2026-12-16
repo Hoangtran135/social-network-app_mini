@@ -142,7 +142,7 @@ describe('Xếp hạng nâng cao', () => {
   it('chủ đề bị né (ẩn / không quan tâm) bị đẩy xuống dưới bài cùng độ mới nhưng chủ đề khác', async () => {
     const author = await signUp(app);
     const viewer = await signUp(app);
-    const noisy = await post(author, 'Leo rank game cả đêm, đồ họa đẹp');
+    const noisy = await post(author, 'Leo rank game cả đêm, đồ hoạ đẹp');
     await send(viewer, [{ postId: noisy.id, type: 'not_interested' }]);
     const avoided = await post(author, 'Cày game esports tối nay cùng đội');
     const neutral = await post(author, 'Quán phở sáng nay nước dùng rất ngon');

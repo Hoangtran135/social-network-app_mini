@@ -71,7 +71,7 @@ export const StoryViewer: React.FC<{ startIndex: number; onClose: () => void }> 
     <div role="dialog" aria-modal="true" aria-label="Xem tin" className="fixed inset-0 z-50 bg-black/95 flex items-center justify-center sm:p-4 select-none">
       <div className="absolute top-6 right-3 sm:top-4 sm:right-4 z-40 flex gap-2 text-white">
         {isMine && (
-          <button aria-label="Xóa tin" onClick={async () => (await confirm('Xóa Story này?')) && deleteStory(story.id)} className="p-2.5 rounded-full bg-white/10 hover:bg-rose-500">
+          <button aria-label="Xoá tin" onClick={async () => (await confirm('Xoá Story này?')) && deleteStory(story.id)} className="p-2.5 rounded-full bg-white/10 hover:bg-rose-500">
             <Trash2 className="w-5 h-5" />
           </button>
         )}

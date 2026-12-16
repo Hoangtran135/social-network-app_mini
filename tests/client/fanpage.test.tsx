@@ -242,17 +242,17 @@ describe('Trang — chủ trang đăng bài', () => {
     expect((await screen.findByRole('alert')).textContent).toContain('Lỗi máy chủ giả lập');
   });
 
-  it('quản trị viên (không phải chủ) cũng đăng được; bài của người khác có mục "Xóa khỏi trang" và ghi "đăng bởi"', async () => {
+  it('quản trị viên (không phải chủ) cũng đăng được; bài của người khác có mục "Xoá khỏi trang" và ghi "đăng bởi"', async () => {
     const { user } = renderApp('/pages/pg1', { seed: all(asAdmin('pg1'), seedPosts(pagePost('pp1', 'pg1', 'Bài do chủ trang đăng'))) });
     const card = (await screen.findByText('Bài do chủ trang đăng')).closest('article')!;
     expect(within(card).getByText(/đăng bởi Bạn Một/)).toBeTruthy();
     expect(screen.getByRole('button', { name: /Đăng gì đó với tư cách/ })).toBeTruthy();
     await user.click(within(card).getByRole('button', { name: 'Tuỳ chọn bài viết' }));
-    await user.click(screen.getByText('Xóa khỏi trang'));
-    await confirmDialog(user, 'Hủy');
+    await user.click(screen.getByText('Xoá khỏi trang'));
+    await confirmDialog(user, 'Huỷ');
     expect(screen.getByText('Bài do chủ trang đăng')).toBeTruthy();
     await user.click(within(card).getByRole('button', { name: 'Tuỳ chọn bài viết' }));
-    await user.click(screen.getByText('Xóa khỏi trang'));
+    await user.click(screen.getByText('Xoá khỏi trang'));
     await confirmDialog(user);
     await waitFor(() => expect(screen.queryByText('Bài do chủ trang đăng')).toBeNull());
     expect(calls.some((c) => c.method === 'DELETE' && c.path === '/pages/pg1/posts/pp1')).toBe(true);
@@ -263,17 +263,17 @@ describe('Trang — chủ trang đăng bài', () => {
     const card = (await screen.findByText('Bài khó xoá')).closest('article')!;
     await user.click(within(card).getByRole('button', { name: 'Tuỳ chọn bài viết' }));
     db.failNext.add('DELETE /pages/pg1/posts/pp1');
-    await user.click(screen.getByText('Xóa khỏi trang'));
+    await user.click(screen.getByText('Xoá khỏi trang'));
     await confirmDialog(user);
     expect((await screen.findByRole('alert')).textContent).toContain('Lỗi máy chủ giả lập');
     expect(screen.getByText('Bài khó xoá')).toBeTruthy();
   });
 
-  it('bài trang không có mục "Xóa khỏi trang" với người xem thường', async () => {
+  it('bài trang không có mục "Xoá khỏi trang" với người xem thường', async () => {
     const { user } = renderApp('/pages/pg1', { seed: seedPosts(pagePost('pp1', 'pg1', 'Bài công khai')) });
     const card = (await screen.findByText('Bài công khai')).closest('article')!;
     await user.click(within(card).getByRole('button', { name: 'Tuỳ chọn bài viết' }));
-    expect(screen.queryByText('Xóa khỏi trang')).toBeNull();
+    expect(screen.queryByText('Xoá khỏi trang')).toBeNull();
   });
 });
 
@@ -351,13 +351,13 @@ describe('Trang — quản trị', () => {
     expect(await screen.findByText('Không tìm thấy người dùng nào.')).toBeTruthy();
   });
 
-  it('GỠ quyền quản trị viên: hỏi xác nhận; Hủy giữ nguyên; Đồng ý → biến khỏi danh sách', async () => {
+  it('GỠ quyền quản trị viên: hỏi xác nhận; Huỷ giữ nguyên; Đồng ý → biến khỏi danh sách', async () => {
     const { user } = renderApp('/pages/pg2');
     await user.click(await tab('Quản trị'));
     const admins = await screen.findByRole('list', { name: 'Danh sách quản trị viên' });
     const row = within(admins).getByText('Bạn Hai').closest('li')!;
     await user.click(within(row).getByRole('button', { name: 'Gỡ quyền' }));
-    await confirmDialog(user, 'Hủy');
+    await confirmDialog(user, 'Huỷ');
     expect(within(admins).getByText('Bạn Hai')).toBeTruthy();
     await user.click(within(row).getByRole('button', { name: 'Gỡ quyền' }));
     await confirmDialog(user);
@@ -378,11 +378,11 @@ describe('Trang — quản trị', () => {
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Quản trị' })).toBeNull()); // mất quyền ngay
   });
 
-  it('XOÁ TRANG: hỏi xác nhận; Hủy giữ trang; Đồng ý → về /pages, trang biến mất', async () => {
+  it('XOÁ TRANG: hỏi xác nhận; Huỷ giữ trang; Đồng ý → về /pages, trang biến mất', async () => {
     const { user, location } = renderApp('/pages/pg2');
     await user.click(await tab('Quản trị'));
     await user.click(await screen.findByRole('button', { name: 'Xoá trang' }));
-    await confirmDialog(user, 'Hủy');
+    await confirmDialog(user, 'Huỷ');
     expect(db.pages.some((p) => p.id === 'pg2')).toBe(true);
     await user.click(screen.getByRole('button', { name: 'Xoá trang' }));
     await confirmDialog(user);

@@ -8,7 +8,7 @@ import { installBrowserStubs, renderApp, feedLoaded, screen, waitFor, within, fi
 import { db, calls, emitted, serverEmit, makeUser } from './fakeServer';
 import type { Message } from '../../src/types';
 
-// Chat: trạng thái online / lần cuối hoạt động, "đang gõ...", đã gửi / đã nhận / đã xem, "Xóa với tôi".
+// Chat: trạng thái online / lần cuối hoạt động, "đang gõ...", đã gửi / đã nhận / đã xem, "Xoá với tôi".
 
 beforeEach(() => installBrowserStubs());
 afterEach(() => vi.useRealTimers());
@@ -251,15 +251,15 @@ describe('Online / lần cuối hoạt động', () => {
   });
 });
 
-describe('"Xóa với tôi"', () => {
-  it('mỗi tin (của mình và của người khác) đều có nút "Xóa với tôi"', async () => {
+describe('"Xoá với tôi"', () => {
+  it('mỗi tin (của mình và của người khác) đều có nút "Xoá với tôi"', async () => {
     await openChat();
-    expect(screen.getAllByTitle('Xóa với tôi')).toHaveLength(2);
+    expect(screen.getAllByTitle('Xoá với tôi')).toHaveLength(2);
   });
 
   it('xoá tin của người khác → biến mất khỏi cửa sổ, gọi đúng API', async () => {
     const { user } = await openChat();
-    await user.click(screen.getAllByTitle('Xóa với tôi')[0]);
+    await user.click(screen.getAllByTitle('Xoá với tôi')[0]);
     await waitFor(() => expect(screen.queryByText('Xin chào', { selector: 'p.whitespace-pre-wrap' })).toBeNull());
     expect(calls.some((c) => c.method === 'POST' && c.path === '/messages/conversations/cv1/messages/m1/delete-for-me')).toBe(true);
     expect(screen.getByText('Chào bạn', { selector: 'p.whitespace-pre-wrap' })).toBeTruthy();
@@ -267,14 +267,14 @@ describe('"Xóa với tôi"', () => {
 
   it('xoá tin của mình khác với thu hồi: không hiện "đã được thu hồi"', async () => {
     const { user } = await openChat();
-    await user.click(screen.getAllByTitle('Xóa với tôi')[1]);
+    await user.click(screen.getAllByTitle('Xoá với tôi')[1]);
     await waitFor(() => expect(screen.queryByText('Chào bạn', { selector: 'p.whitespace-pre-wrap' })).toBeNull());
     expect(screen.queryByText('Tin nhắn đã được thu hồi')).toBeNull();
   });
 
   it('xoá tin cuối → tin cuối trong danh sách chat lùi về tin trước đó', async () => {
     const { user } = await openChat();
-    await user.click(screen.getAllByTitle('Xóa với tôi')[1]); // xoá "Chào bạn"
+    await user.click(screen.getAllByTitle('Xoá với tôi')[1]); // xoá "Chào bạn"
     await waitFor(() => expect(screen.queryByText('Chào bạn', { selector: 'p.whitespace-pre-wrap' })).toBeNull());
     await user.click(screen.getByRole('button', { name: 'Tin nhắn' }));
     expect(await screen.findByText('Xin chào', { selector: 'p.truncate' })).toBeTruthy();
@@ -282,9 +282,9 @@ describe('"Xóa với tôi"', () => {
 
   it('xoá hết tin → danh sách chat hiện "Bắt đầu cuộc trò chuyện"', async () => {
     const { user } = await openChat();
-    await user.click(screen.getAllByTitle('Xóa với tôi')[0]);
-    await user.click(screen.getAllByTitle('Xóa với tôi')[0]);
-    await waitFor(() => expect(screen.queryAllByTitle('Xóa với tôi')).toHaveLength(0));
+    await user.click(screen.getAllByTitle('Xoá với tôi')[0]);
+    await user.click(screen.getAllByTitle('Xoá với tôi')[0]);
+    await waitFor(() => expect(screen.queryAllByTitle('Xoá với tôi')).toHaveLength(0));
     await user.click(screen.getByRole('button', { name: 'Tin nhắn' }));
     expect(await screen.findByText('Bắt đầu cuộc trò chuyện')).toBeTruthy();
   });
@@ -292,7 +292,7 @@ describe('"Xóa với tôi"', () => {
   it('server lỗi → toast lỗi và tin vẫn còn', async () => {
     const { user } = await openChat();
     db.failNext.add('POST /messages/conversations/cv1/messages/m1/delete-for-me');
-    await user.click(screen.getAllByTitle('Xóa với tôi')[0]);
+    await user.click(screen.getAllByTitle('Xoá với tôi')[0]);
     expect((await screen.findByRole('alert')).textContent).toContain('Lỗi máy chủ giả lập');
     expect(screen.getByText('Xin chào', { selector: 'p.whitespace-pre-wrap' })).toBeTruthy();
   });
@@ -302,7 +302,7 @@ describe('"Xóa với tôi"', () => {
     await user.click(screen.getByTitle('Thu hồi'));
     await screen.findByText('Tin nhắn đã được thu hồi');
     expect(screen.queryByTitle('Thu hồi')).toBeNull();
-    expect(screen.getAllByTitle('Xóa với tôi').length).toBeGreaterThan(0);
+    expect(screen.getAllByTitle('Xoá với tôi').length).toBeGreaterThan(0);
     void makeUser; void fireEvent;
   });
 });
