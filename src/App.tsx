@@ -38,6 +38,7 @@ import { AdminReportsPage } from './pages/admin/AdminReportsPage';
 import { AdminAnnouncementsPage } from './pages/admin/AdminAnnouncementsPage';
 import { AdminAuditPage } from './pages/admin/AdminAuditPage';
 import { PageLoading } from './components/ui';
+import { titleForPath } from './utils/pageTitle';
 
 // Component gốc của giao diện: bọc các "Provider" (dữ liệu dùng chung) và khai báo đường dẫn → trang.
 // Thứ tự lồng Provider quan trọng: SocialProvider cần biết ai đang đăng nhập nên phải nằm TRONG AuthProvider.
@@ -60,6 +61,15 @@ export const ScrollToTop: React.FC = () => {
   const { pathname } = useLocation();
   useEffect(() => {
     window.scrollTo(0, 0);
+  }, [pathname]);
+  return null;
+};
+
+/** Đổi tiêu đề tab trình duyệt theo trang đang mở (bảng tên trang ở utils/pageTitle.ts). */
+export const PageTitle: React.FC = () => {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    document.title = titleForPath(pathname);
   }, [pathname]);
   return null;
 };
@@ -127,6 +137,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <ScrollToTop />
+      <PageTitle />
       <AppProviders>
         <AppRoutes />
       </AppProviders>

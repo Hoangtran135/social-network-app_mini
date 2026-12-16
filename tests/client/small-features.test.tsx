@@ -9,6 +9,7 @@ import { db } from './fakeServer';
 import { greetingFor, givenName } from '../../src/utils/greeting';
 import { LONG_POST_CHARS } from '../../src/components/post/PostContent';
 import { clearPostDraft, loadPostDraft, savePostDraft } from '../../src/utils/postDraft';
+import { titleForPath } from '../../src/utils/pageTitle';
 
 // Các tính năng nhỏ: "Xem thêm / Thu gọn" cho bài dài, lời chào đầu bảng tin, nút "Lên đầu trang", bản nháp bài viết.
 
@@ -174,5 +175,23 @@ describe('Trang xem một bài (/post/:id)', () => {
     renderApp('/');
     await feedLoaded();
     expect(within(post('p2')).getByRole('button', { name: 'Bình luận' }).getAttribute('aria-expanded')).toBe('false');
+  });
+});
+
+describe('Tiêu đề tab trình duyệt theo trang', () => {
+  it('đường dẫn cố định, đường dẫn có tham số và đường dẫn lạ', () => {
+    expect(titleForPath('/')).toBe('Bảng tin · SocialNet');
+    expect(titleForPath('/admin/reports')).toBe('Quản trị · Báo cáo · SocialNet');
+    expect(titleForPath('/profile/u2')).toBe('Trang cá nhân · SocialNet');
+    expect(titleForPath('/groups/g1')).toBe('Nhóm · SocialNet');
+    expect(titleForPath('/khong-co')).toBe('SocialNet');
+  });
+
+  it('chuyển trang thì tiêu đề đổi theo', async () => {
+    const { user } = renderApp('/');
+    await feedLoaded();
+    expect(document.title).toBe('Bảng tin · SocialNet');
+    await user.click(screen.getAllByRole('link', { name: /Bạn bè & Lời mời/ })[0]);
+    await waitFor(() => expect(document.title).toBe('Bạn bè · SocialNet'));
   });
 });

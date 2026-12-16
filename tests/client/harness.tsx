@@ -4,7 +4,7 @@ import { vi, expect } from 'vitest';
 import { render, screen, waitFor, act, within, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useLocation } from 'react-router-dom';
-import { AppProviders, AppRoutes, ScrollToTop } from '../../src/App';
+import { AppProviders, AppRoutes, PageTitle, ScrollToTop } from '../../src/App';
 import { resetDb, setLoggedIn } from './fakeServer';
 
 // Dựng cả ứng dụng (Provider thật + Route thật) trong MemoryRouter, nói chuyện với backend giả (fakeServer.ts).
@@ -48,6 +48,7 @@ export function renderApp(path = '/', { loggedIn = true, seed }: { loggedIn?: bo
   const utils = render(
     <MemoryRouter initialEntries={[path]}>
       <ScrollToTop />
+      <PageTitle />
       <AppProviders>
         <AppRoutes />
         <LocationProbe />
