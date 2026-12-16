@@ -12,6 +12,7 @@ import { useReactionPicker } from '../../hooks/useReactionPicker';
 import { useClickOutside } from '../../hooks/useClickOutside';
 import { REACTIONS, REACTION_TYPES } from '../../utils/reactions';
 import { timeAgo } from '../../utils/format';
+import { commentRelevance } from '../../utils/commentRanking';
 import { UserLinks } from '../ui';
 import { FriendPicker, toggleId } from '../FriendPicker';
 import { MentionSuggestions } from './MentionSuggestions';
@@ -20,6 +21,7 @@ import { MentionSuggestions } from './MentionSuggestions';
 // và danh sách bình luận 2 cấp: bình luận gốc, bên dưới là các câu trả lời của nó.
 // Người quản lý bài (canManage: tác giả, chủ tường, quản trị viên nhóm / trang — giống server/postManagers.ts)
 // được ghim 1 bình luận gốc lên đầu và được xoá bình luận của người khác.
+// Thứ tự mặc định là "Phù hợp nhất" (xem utils/commentRanking.ts); có thể đổi sang Cũ nhất / Mới nhất / Nổi bật.
 
 interface CommentSectionProps {
   post: Post;
@@ -63,14 +65,24 @@ export const CommentSection: React.FC<CommentSectionProps> = ({ post, canManage,
     setTimeout(() => el?.classList.remove(...mark), 3000);
   }, [hasFocusTarget, focusCommentId]);
 
-  const [sort, setSort] = useState<'oldest' | 'newest' | 'top'>('oldest');
+  const repliesOf = (id: string) => all.filter((c) => c.parentId === id);
+
+  // Các cách sắp xếp bình luận gốc
+  const [sort, setSort] = useState<'relevant' | 'oldest' | 'newest' | 'top'>('relevant');
+  const friendIds = new Set(friends.map((f) => f.id));
+  const relevanceOf = (c: Comment) =>
+    commentRelevance({ authorId: c.author.id, reactions: reactionsOf(c).length, replies: repliesOf(c.id).length }, { viewerId: currentUser?.id, postAuthorId: post.author.id, friendIds });
   const byTime = (a: Comment, b: Comment) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
-  const sorters = { oldest: byTime, newest: (a: Comment, b: Comment) => byTime(b, a), top: (a: Comment, b: Comment) => reactionsOf(b).length - reactionsOf(a).length || byTime(a, b) };
+  const sorters = {
+    relevant: (a: Comment, b: Comment) => relevanceOf(b) - relevanceOf(a) || byTime(a, b),
+    oldest: byTime,
+    newest: (a: Comment, b: Comment) => byTime(b, a),
+    top: (a: Comment, b: Comment) => reactionsOf(b).length - reactionsOf(a).length || byTime(a, b),
+  };
   const sorted = all.filter((c) => !c.parentId).sort(sorters[sort]);
   // Bình luận được ghim luôn đứng đầu, các bình luận còn lại giữ thứ tự đã sắp xếp
   const pinned = sorted.filter((c) => c.id === post.pinnedCommentId);
   const topLevel = [...pinned, ...sorted.filter((c) => c.id !== post.pinnedCommentId)];
-  const repliesOf = (id: string) => all.filter((c) => c.parentId === id);
   const taggedUsers = friends.filter((f) => taggedIds.includes(f.id));
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -138,6 +150,7 @@ export const CommentSection: React.FC<CommentSectionProps> = ({ post, canManage,
       {topLevel.length > 1 && (
         <div className="flex justify-end">
           <select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} aria-label="Sắp xếp bình luận" className="text-[11px] font-semibold text-slate-600 bg-white border border-slate-200 rounded-lg px-2 py-1">
+            <option value="relevant">Phù hợp nhất</option>
             <option value="oldest">Cũ nhất</option>
             <option value="newest">Mới nhất</option>
             <option value="top">Nổi bật</option>

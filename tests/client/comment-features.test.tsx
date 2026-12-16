@@ -7,6 +7,7 @@ vi.mock('../../src/utils/socket', async () => (await import('./fakeServer')).soc
 import { installBrowserStubs, renderApp, feedLoaded, post, screen, waitFor, within, fireEvent } from './harness';
 import { db, calls, makeUser } from './fakeServer';
 import type { Comment } from '../../src/types';
+import { RELEVANCE_POINTS, commentRelevance } from '../../src/utils/commentRanking';
 
 // Bình luận: sửa nội dung, thả cảm xúc đa dạng (rê chuột / nhấn giữ), sắp xếp.
 
@@ -210,10 +211,10 @@ describe('Sắp xếp bình luận', () => {
     expect(card.queryByLabelText('Sắp xếp bình luận')).toBeNull();
   });
 
-  it('mặc định "Cũ nhất": theo thời gian tăng dần', async () => {
-    const { card } = await open(three);
+  it('"Cũ nhất": theo thời gian tăng dần', async () => {
+    const { user, card } = await open(three);
     await card.findByText('Giữa');
-    expect((card.getByLabelText('Sắp xếp bình luận') as HTMLSelectElement).value).toBe('oldest');
+    await user.selectOptions(card.getByLabelText('Sắp xếp bình luận'), 'oldest');
     expect(commentTexts().filter((t) => ['Cũ nhất', 'Giữa', 'Mới nhất'].includes(t!))).toEqual(['Cũ nhất', 'Giữa', 'Mới nhất']);
   });
 
@@ -229,6 +230,31 @@ describe('Sắp xếp bình luận', () => {
     await card.findByText('Giữa');
     await user.selectOptions(card.getByLabelText('Sắp xếp bình luận'), 'top');
     expect(commentTexts().filter((t) => ['Cũ nhất', 'Giữa', 'Mới nhất'].includes(t!))).toEqual(['Giữa', 'Cũ nhất', 'Mới nhất']);
+  });
+
+  it('mặc định "Phù hợp nhất": của mình (và là chủ bài) → nhiều tương tác → bạn bè → người lạ', async () => {
+    const stranger = makeUser('s1', 'Người Lạ');
+    const mixed = () => {
+      db.comments = [
+        mkComment('stranger', 'Người lạ viết', 30, { author: stranger }),
+        mkComment('popular', 'Nhiều cảm xúc', 25, { author: stranger, reactions: [{ type: 'like', userId: 'a' }, { type: 'love', userId: 'b' }, { type: 'wow', userId: 'c' }] }),
+        mkComment('friend', 'Bạn bè viết', 15),
+        mine('mine', 'Tôi viết'),
+      ];
+    };
+    const { card } = await open(mixed);
+    await card.findByText('Tôi viết');
+    expect((card.getByLabelText('Sắp xếp bình luận') as HTMLSelectElement).value).toBe('relevant');
+    expect(commentTexts()).toEqual(['Tôi viết', 'Nhiều cảm xúc', 'Bạn bè viết', 'Người lạ viết']);
+  });
+
+  it('commentRelevance: cộng điểm theo từng yếu tố', () => {
+    const viewer = { viewerId: 'me', postAuthorId: 'owner', friendIds: new Set(['f']) };
+    expect(commentRelevance({ authorId: 'x', reactions: 0, replies: 0 }, viewer)).toBe(0);
+    expect(commentRelevance({ authorId: 'me', reactions: 0, replies: 0 }, viewer)).toBe(RELEVANCE_POINTS.mine);
+    expect(commentRelevance({ authorId: 'owner', reactions: 0, replies: 0 }, viewer)).toBe(RELEVANCE_POINTS.postAuthor);
+    expect(commentRelevance({ authorId: 'f', reactions: 2, replies: 1 }, viewer)).toBe(RELEVANCE_POINTS.friend + 2 * RELEVANCE_POINTS.perReaction + RELEVANCE_POINTS.perReply);
+    expect(commentRelevance({ authorId: 'x', reactions: 0, replies: 0 }, { ...viewer, viewerId: undefined })).toBe(0);
   });
 
   it('câu trả lời luôn nằm dưới bình luận cha dù đổi cách sắp xếp', async () => {
