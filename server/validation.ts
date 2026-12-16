@@ -3,6 +3,7 @@ import { PAGE_CATEGORIES, PAGE_CTA_LABELS } from './models/Page';
 import { REPORT_TARGETS, REPORT_REASONS } from './models/Report';
 import { TOPIC_IDS } from './topics';
 import { SIGNAL_TYPES } from './models/Signal';
+import { RELATIONSHIP_STATUSES } from './models/User';
 import { Request, Response, NextFunction } from 'express';
 
 // Kiểm tra dữ liệu client gửi lên (req.body) trước khi vào route, dùng thư viện Zod.
@@ -64,6 +65,19 @@ const socialUrl = z
   .trim()
   .max(300)
   .refine((v) => v === '' || /^https?:\/\/[^\s<>"']+$/i.test(v), 'Liên kết phải bắt đầu bằng http:// hoặc https://');
+/**
+ * Ngày sinh hợp lệ: dạng "YYYY-MM-DD", là ngày có thật (không có 30/02), không ở tương lai, từ năm 1900 trở đi.
+ * Chuỗi rỗng cũng hợp lệ (= xoá ngày sinh khỏi hồ sơ).
+ */
+export function isValidBirthDate(value: string) {
+  if (value === '') return true;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00Z`);
+  const isRealDay = !isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+  const notInFuture = date.getTime() <= Date.now();
+  return isRealDay && notInFuture && date.getUTCFullYear() >= 1900;
+}
+
 export const updateProfileSchema = z.object({
   name: text(100).min(1).optional(),
   bio: text(500).optional(),
@@ -76,6 +90,8 @@ export const updateProfileSchema = z.object({
   avatarFrame: z.enum(AVATAR_FRAMES).optional(),
   interests: onboarding.interests,
   purposes: onboarding.purposes,
+  birthDate: z.string().refine(isValidBirthDate, 'Ngày sinh không hợp lệ.').optional(),
+  relationship: z.enum(RELATIONSHIP_STATUSES).or(z.literal('')).optional(), // '' = không hiển thị
   socialLinks: z.object(Object.fromEntries(SOCIAL_PLATFORMS.map((p) => [p, socialUrl.optional()])) as Record<(typeof SOCIAL_PLATFORMS)[number], z.ZodOptional<typeof socialUrl>>).optional(),
 });
 

@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { User } from '../types';
+import { RelationshipStatus, User } from '../types';
 import { api, ApiError, getToken, setToken, SESSION_ENDED_EVENT } from '../utils/api';
 import { disconnectSocket } from '../utils/socket';
 
@@ -70,7 +70,8 @@ function useAuthState() {
       return user.emailVerified;
     },
     resendVerification: () => api.post('/auth/resend-verification'),
-    updateProfile: (data: Partial<User>) => updateMe(api.patch('/users/me', data)),
+    /** Sửa hồ sơ. relationship = '' nghĩa là bỏ hiển thị tình trạng mối quan hệ. */
+    updateProfile: (data: Partial<Omit<User, 'relationship'>> & { relationship?: RelationshipStatus | '' }) => updateMe(api.patch('/users/me', data)),
     blockUser: (userId: string) => updateMe(api.post(`/users/${userId}/block`)),
     unblockUser: (userId: string) => updateMe(api.delete(`/users/${userId}/block`)),
   };

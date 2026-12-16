@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import {
-  Edit3, UserPlus, UserCheck, MessageCircle, Image as ImageIcon, Users, FileText, Info, Ban, Flag, Briefcase, GraduationCap, MapPin, CalendarDays, Globe,
+  Edit3, UserPlus, UserCheck, MessageCircle, Image as ImageIcon, Users, FileText, Info, Ban, Flag, Briefcase, GraduationCap, MapPin, CalendarDays, Globe, Cake, Heart,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useSocial } from '../context/SocialContext';
@@ -12,6 +12,7 @@ import { api } from '../utils/api';
 import { EmptyState, PageLoading, TabButton, AvatarFrame } from '../components/ui';
 import { ReportButton } from '../components/SystemReport';
 import { SOCIAL_PLATFORMS } from '../utils/socialLinks';
+import { RELATIONSHIP_LABELS, formatBirthday } from '../utils/profileInfo';
 import { CreatePostBox } from '../components/post/CreatePostBox';
 import { PostCard } from '../components/post/PostCard';
 import { PostFormModal } from '../components/post/PostFormModal';
@@ -104,11 +105,15 @@ export const ProfilePage: React.FC = () => {
   const photos = userPosts.flatMap((p) => p.images || []);
   const joined = new Date(user.joinDate).toLocaleDateString('vi-VN');
   const links = SOCIAL_PLATFORMS.filter((p) => user.socialLinks?.[p.key]);
+  // Có ít nhất một dòng giới thiệu để hiện không (nếu không thì hiện câu nhắc)
+  const hasIntro = [user.workplace, user.education, user.location, user.website, user.birthday, user.relationship].some(Boolean);
   const info: [string, React.ReactNode][] = [
     ['Tiểu sử', user.bio],
     ['Nơi làm việc', user.workplace],
     ['Học vấn', user.education],
     ['Nơi sống', user.location],
+    ['Sinh nhật', user.birthday && formatBirthday(user.birthday)],
+    ['Mối quan hệ', user.relationship && RELATIONSHIP_LABELS[user.relationship]],
     ['Website', user.website && <a href={/^https?:\/\//.test(user.website) ? user.website : `https://${user.website}`} target="_blank" rel="noreferrer noopener" className="text-blue-600 hover:underline break-all">{user.website}</a>],
     ['Email', isMe ? user.email : undefined], // email chỉ hiện với chính chủ
     ['Tham gia', joined],
@@ -216,9 +221,11 @@ export const ProfilePage: React.FC = () => {
               <InfoRow icon={GraduationCap}>{user.education && `Học tại ${user.education}`}</InfoRow>
               <InfoRow icon={MapPin}>{user.location && `Sống tại ${user.location}`}</InfoRow>
               <InfoRow icon={Globe}>{user.website}</InfoRow>
+              <InfoRow icon={Cake}>{user.birthday && `Sinh nhật ${formatBirthday(user.birthday)}`}</InfoRow>
+              <InfoRow icon={Heart}>{user.relationship && RELATIONSHIP_LABELS[user.relationship]}</InfoRow>
               <InfoRow icon={CalendarDays}>Tham gia {joined}</InfoRow>
             </ul>
-            {!user.workplace && !user.education && !user.location && !user.website && (
+            {!hasIntro && (
               <p className="text-xs text-slate-400 mt-3">{isMe ? 'Hãy thêm thông tin để mọi người hiểu bạn hơn.' : 'Chưa có thông tin giới thiệu.'}</p>
             )}
           </aside>

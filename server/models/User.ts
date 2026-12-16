@@ -2,6 +2,9 @@ import mongoose, { Schema } from 'mongoose';
 
 // Model Người dùng: thông tin tài khoản, hồ sơ cá nhân, trạng thái online và danh sách người đã chặn.
 
+/** Các tình trạng mối quan hệ được chọn trong hồ sơ (chữ hiển thị nằm ở src/utils/profileInfo.ts). */
+export const RELATIONSHIP_STATUSES = ['single', 'dating', 'engaged', 'married', 'complicated'] as const;
+
 const userSchema = new Schema(
   {
     name: { type: String, required: true },
@@ -16,6 +19,10 @@ const userSchema = new Schema(
     education: String,
     location: String,
     website: String,
+    // Ngày sinh dạng "YYYY-MM-DD". Người khác chỉ thấy ngày + tháng (xem userToJson), năm sinh chỉ chính chủ thấy.
+    birthDate: String,
+    // Tình trạng mối quan hệ: một trong RELATIONSHIP_STATUSES (kiểm tra ở server/validation.ts); chuỗi rỗng = không hiển thị
+    relationship: String,
     // Khung quanh ảnh đại diện (none = không khung) và liên kết mạng xã hội hiển thị trên hồ sơ
     avatarFrame: { type: String, enum: ['none', 'blue', 'green', 'rose', 'gold', 'rainbow'], default: 'none' },
     socialLinks: {

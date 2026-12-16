@@ -2,13 +2,15 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { TrendingUp, UserPlus } from 'lucide-react';
 import { api } from '../utils/api';
-import { Trending } from '../types';
+import { Trending, User } from '../types';
 import { topicById } from '../utils/topics';
 import { useSocial } from '../context/SocialContext';
 import { useChatWindows } from '../context/ChatWindowsContext';
 import { Avatar } from '../components/ui';
+import { TodayBirthdays } from '../components/TodayBirthdays';
 
-// Sidebar bên phải của bảng tin (màn hình rất lớn): 2 lời mời kết bạn mới nhất và danh sách bạn bè để nhắn tin nhanh.
+// Sidebar bên phải của bảng tin (màn hình rất lớn): sinh nhật hôm nay, 2 lời mời kết bạn mới nhất, chủ đề đang thịnh hành
+// và danh sách bạn bè để nhắn tin nhanh.
 // Người đang online được xếp lên đầu danh sách.
 
 export const RightSidebar: React.FC = () => {
@@ -20,9 +22,13 @@ export const RightSidebar: React.FC = () => {
   }, []);
   const hasTrending = !!trending && (trending.topics.length > 0 || trending.hashtags.length > 0);
   const sortedFriends = [...friends].sort((a, b) => Number(!!b.isOnline) - Number(!!a.isOnline));
+  /** Mở cửa sổ chat với một người bạn (tạo cuộc trò chuyện nếu chưa có). */
+  const chatWith = async (user: User) => openChat(await getOrCreateConversation(user));
 
   return (
     <aside className="sticky top-20 space-y-4 max-h-[calc(100vh-6rem)] overflow-y-auto" aria-label="Bạn bè và lời mời">
+      <TodayBirthdays friends={friends} onWish={chatWith} />
+
       {friendRequests.length > 0 && (
         <div className="card p-4">
           <div className="flex items-center justify-between mb-3">
@@ -97,7 +103,7 @@ export const RightSidebar: React.FC = () => {
           {sortedFriends.map((user) => (
             <button
               key={user.id}
-              onClick={async () => openChat(await getOrCreateConversation(user))}
+              onClick={() => chatWith(user)}
               className="w-full flex items-center gap-2.5 p-2 rounded-xl hover:bg-slate-100 text-left"
             >
               <Avatar src={user.avatar} size="w-8 h-8" online={user.isOnline} />

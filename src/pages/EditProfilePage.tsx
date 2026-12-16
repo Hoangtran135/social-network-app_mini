@@ -8,9 +8,11 @@ import { FormField, AvatarFrame } from '../components/ui';
 import { AVATAR_FRAMES } from '../utils/avatarFrames';
 import { SOCIAL_PLATFORMS, isValidSocialUrl } from '../utils/socialLinks';
 import { TopicPicker } from '../components/TopicPicker';
-import { AvatarFrame as FrameKey, SocialPlatform } from '../types';
+import { RELATIONSHIP_LABELS } from '../utils/profileInfo';
+import { AvatarFrame as FrameKey, RelationshipStatus, SocialPlatform } from '../types';
 
-// Trang sửa hồ sơ (/settings/profile): ảnh bìa, ảnh đại diện, họ tên, tiểu sử, nơi làm việc, học vấn, nơi sống, website.
+// Trang sửa hồ sơ (/settings/profile): ảnh bìa, ảnh đại diện, họ tên, tiểu sử, nơi làm việc, học vấn, nơi sống, website,
+// ngày sinh, tình trạng mối quan hệ.
 // Chọn ảnh là upload ngay, nhưng chỉ khi bấm "Lưu thay đổi" hồ sơ mới được cập nhật.
 
 export const EditProfilePage: React.FC = () => {
@@ -18,7 +20,10 @@ export const EditProfilePage: React.FC = () => {
   const { showToast } = useSocial();
   const navigate = useNavigate();
   const bioId = useId();
+  const relationshipId = useId();
   const [saving, setSaving] = useState(false);
+  const [birthDate, setBirthDate] = useState(currentUser?.birthDate || ''); // "YYYY-MM-DD", rỗng = chưa nhập
+  const [relationship, setRelationship] = useState<RelationshipStatus | ''>(currentUser?.relationship || '');
   const [frame, setFrame] = useState<FrameKey>(currentUser?.avatarFrame || 'none');
   const [interests, setInterests] = useState<string[]>(currentUser?.interests || []);
   const [links, setLinks] = useState<Record<SocialPlatform, string>>(() => Object.fromEntries(SOCIAL_PLATFORMS.map((p) => [p.key, currentUser?.socialLinks?.[p.key] || ''])) as Record<SocialPlatform, string>);
@@ -44,7 +49,8 @@ export const EditProfilePage: React.FC = () => {
     if (bad) return showToast(`Liên kết ${bad.label} phải bắt đầu bằng http:// hoặc https://`, 'error');
     setSaving(true);
     try {
-      await updateProfile({ ...form, interests, avatarFrame: frame, socialLinks: Object.fromEntries(SOCIAL_PLATFORMS.map((p) => [p.key, links[p.key].trim()])) });
+      const socialLinks = Object.fromEntries(SOCIAL_PLATFORMS.map((p) => [p.key, links[p.key].trim()]));
+      await updateProfile({ ...form, interests, birthDate, relationship, avatarFrame: frame, socialLinks });
       showToast('Đã lưu thông tin trang cá nhân!');
       navigate(`/profile/${currentUser?.id}`);
     } catch {
@@ -122,7 +128,22 @@ export const EditProfilePage: React.FC = () => {
           {textField('education', 'Học vấn', 'VD: Đại học Bách Khoa')}
           {textField('location', 'Nơi sống', 'VD: Hà Nội')}
           {textField('website', 'Website', 'https://...')}
+          <FormField label="Ngày sinh" type="date" max={new Date().toISOString().slice(0, 10)} value={birthDate} onChange={(e) => setBirthDate(e.target.value)} />
+          <div>
+            <label htmlFor={relationshipId} className="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">
+              Tình trạng mối quan hệ
+            </label>
+            <select id={relationshipId} value={relationship} onChange={(e) => setRelationship(e.target.value as RelationshipStatus | '')} className="input">
+              <option value="">Không hiển thị</option>
+              {Object.entries(RELATIONSHIP_LABELS).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
+        <p className="text-xs text-slate-500">Người khác chỉ thấy ngày và tháng sinh của bạn, không thấy năm sinh.</p>
         <div>
           <label htmlFor={bioId} className="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">
             Tiểu sử

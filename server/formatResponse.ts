@@ -29,6 +29,9 @@ export function userToJson(u: Doc) {
     education: u.education,
     location: u.location,
     website: u.website,
+    // Sinh nhật công khai chỉ gồm tháng-ngày "MM-DD" (cắt bỏ năm sinh "YYYY-") để giữ riêng tư tuổi
+    birthday: u.birthDate ? u.birthDate.slice(5) : undefined,
+    relationship: u.relationship || undefined,
     avatarFrame: u.avatarFrame || 'none',
     // Chỉ trả các liên kết có giá trị
     socialLinks: Object.fromEntries(Object.entries(u.socialLinks?.toObject?.() ?? u.socialLinks ?? {}).filter(([, v]) => typeof v === 'string' && v)),
@@ -39,10 +42,20 @@ export function userToJson(u: Doc) {
   };
 }
 
-/** Thông tin của chính mình: như trên + danh sách người mình đã chặn. */
+/** Thông tin của chính mình: như trên + các thông tin riêng tư (email, người đã chặn, sở thích, ngày sinh đầy đủ). */
 export function meToJson(u: Doc) {
   const base = userToJson(u);
-  return base && { ...base, email: u.email, role: u.role === 'admin' ? 'admin' : 'user', blockedUserIds: (u.blockedUsers || []).map(getId), interests: u.interests || [], purposes: u.purposes || [], emailVerified: u.emailVerified !== false };
+  if (!base) return null;
+  return {
+    ...base,
+    email: u.email,
+    role: u.role === 'admin' ? 'admin' : 'user',
+    blockedUserIds: (u.blockedUsers || []).map(getId),
+    interests: u.interests || [],
+    purposes: u.purposes || [],
+    birthDate: u.birthDate || undefined, // "YYYY-MM-DD" đầy đủ, để chính chủ sửa
+    emailVerified: u.emailVerified !== false,
+  };
 }
 
 /** viewerId: người đang xem, để biết họ đã lưu bài này chưa (isSaved). */
