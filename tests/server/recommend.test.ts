@@ -182,6 +182,16 @@ describe('Bảng tin "Dành cho bạn" (/api/posts/recommended)', () => {
     }
   });
 
+  it('không gợi ý bài của chính người xem (kể cả bài đúng sở thích của họ)', async () => {
+    const author = await signUp(app);
+    const viewer = (await registerWith({ interests: ['lam-dep'] })).body;
+    const mine = await post(viewer, 'Mẹo trang điểm nhẹ nhàng đi học, kem chống nắng và son dưỡng');
+    const theirs = await post(author, 'Chia sẻ cách chọn son dưỡng và kem lót cho da dầu');
+    const ids = (await recommended({ token: viewer.token }, '?limit=100')).posts.map((p) => p.id);
+    expect(ids).toContain(theirs.id);
+    expect(ids).not.toContain(mine.id);
+  });
+
   it('hay thích bài chủ đề nào thì chủ đề đó được ưu tiên (học từ hành vi, không cần chọn lúc đăng ký)', async () => {
     const author = await signUp(app);
     const viewer = await signUp(app);
@@ -236,14 +246,15 @@ describe('Bảng tin "Dành cho bạn" (/api/posts/recommended)', () => {
     for (const hiddenText of ['Chỉ bạn bè', 'Chỉ mình tôi', 'Bài của người bị chặn', 'Bài đã ẩn', 'Bài trong nhóm', 'reel']) expect(contents).not.toContain(hiddenText);
   });
 
-  it('chỉ lấy bài 30 ngày gần đây; phân trang với limit / skip và hasMore', async () => {
+  it('lâu không có bài mới: bài cũ vẫn được gợi ý nhưng xếp sau bài mới; phân trang với limit / skip và hasMore', async () => {
     const author = await signUp(app);
     const viewer = await signUp(app);
     const old = await post(author, 'Bài rất cũ');
     await PostModel.collection.updateOne({ _id: new mongoose.Types.ObjectId(old.id) }, { $set: { createdAt: new Date(Date.now() - 40 * 24 * 3_600_000) } }); // createdAt của mongoose không sửa được qua updateOne → ghi thẳng
     for (let i = 0; i < 5; i++) await post(author, `Bài ${i}`);
     const everything = (await recommended(viewer, '?limit=100')).posts.map((p) => p.id);
-    expect(everything).not.toContain(old.id);
+    expect(everything).toContain(old.id);
+    expect(everything.at(-1)).toBe(old.id); // bài cũ nhất có độ mới thấp nhất → đứng cuối
     const first = await recommended(viewer, '?limit=2');
     const second = await recommended(viewer, '?limit=2&skip=2');
     expect(first.hasMore).toBe(true);
@@ -251,8 +262,6 @@ describe('Bảng tin "Dành cho bạn" (/api/posts/recommended)', () => {
     const last = await recommended(viewer, `?limit=5&skip=${everything.length - 1}`);
     expect(last.posts).toHaveLength(1);
     expect(last.hasMore).toBe(false);
-    const all = everything;
-    expect(all).not.toContain(old.id);
   });
 
   it('bài cũ trong DB chưa có nhãn (thiếu trường topics) vẫn không gây lỗi; chưa đăng nhập → 401', async () => {

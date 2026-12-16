@@ -22,7 +22,7 @@ const openEvents = async (groupId = 'g1', seed?: () => void) => {
 };
 
 describe('Vì sao tôi thấy bài này?', () => {
-  it('bài gợi ý có nút; bấm hiện các lý do, bấm lại thì ẩn; bài của chính mình không có nút', async () => {
+  it('mọi bài gợi ý đều có nút; bấm hiện các lý do, bấm lại thì ẩn; không gợi ý bài của chính mình', async () => {
     const { user } = renderApp('/');
     await feedLoaded();
     await user.click(screen.getByRole('button', { name: 'Dành cho bạn' }));
@@ -33,8 +33,8 @@ describe('Vì sao tôi thấy bài này?', () => {
     expect(first.getAttribute('aria-expanded')).toBe('true');
     await user.click(first);
     expect(screen.queryByRole('list', { name: 'Lý do gợi ý' })).toBeNull();
-    const mine = db.posts.filter((p) => !p.groupId && !p.kind && p.author.id === db.me.id).length;
-    expect(screen.getAllByRole('button', { name: /Vì sao tôi thấy bài này/ }).length).toBe(document.querySelectorAll('article').length - mine);
+    expect(screen.getAllByRole('button', { name: /Vì sao tôi thấy bài này/ }).length).toBe(document.querySelectorAll('article').length);
+    for (const mine of db.posts.filter((p) => p.author.id === db.me.id)) expect(document.getElementById(`post-${mine.id}`)).toBeNull();
   });
 });
 

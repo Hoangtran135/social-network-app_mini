@@ -133,12 +133,13 @@ describe('Bảng tin "Dành cho bạn"', () => {
 
   it('nhiều bài → "Xem thêm bài viết" nối thêm trang kế, không trùng bài', async () => {
     const { user } = await openForYou(() => {
-      for (let i = 0; i < 25; i++) db.posts.push({ ...db.posts[0], id: `x${i}`, content: `Bài thêm ${i}`, createdAt: new Date(Date.now() - i * 1000).toISOString() });
+      const friendPost = db.posts.find((p) => p.author.id !== db.me.id)!; // bài của người khác (bài của mình không được gợi ý)
+      for (let i = 0; i < 25; i++) db.posts.push({ ...friendPost, id: `x${i}`, content: `Bài thêm ${i}`, createdAt: new Date(Date.now() - i * 1000).toISOString() });
     });
     const more = await screen.findByRole('button', { name: 'Xem thêm bài viết' });
     expect(document.querySelectorAll('article').length).toBe(20);
     await user.click(more);
-    const total = db.posts.filter((p) => !p.groupId && !p.kind).length;
+    const total = db.posts.filter((p) => !p.groupId && !p.kind && p.author.id !== db.me.id).length;
     await waitFor(() => expect(document.querySelectorAll('article').length).toBe(total));
     expect(new Set([...document.querySelectorAll('article')].map((a) => a.id)).size).toBe(total);
     expect(screen.getByText('Bạn đã xem hết bài viết gợi ý.')).toBeTruthy();

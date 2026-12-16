@@ -62,14 +62,16 @@ postsRouter.get('/', async (req, res) => {
 });
 
 /**
- * Bảng tin "Dành cho bạn" (phải đặt trước '/:id'): lấy các bài xem được trong 30 ngày gần đây rồi xếp theo độ hợp với SỞ THÍCH của người xem
+ * Bảng tin "Dành cho bạn" (phải đặt trước '/:id'): lấy 300 bài xem được MỚI NHẤT rồi xếp theo độ hợp với SỞ THÍCH của người xem
  * (chủ đề đã chọn, bài đã thả cảm xúc / bình luận / đăng) + quan hệ với tác giả + độ mới + tương tác. Mỗi bài kèm matchedTopics (chủ đề trùng sở thích).
  */
 postsRouter.get('/recommended', async (req, res) => {
   const { limit, skip } = pageParams(req.query, 20);
   const me = req.userId;
   const { friendIds, blockedIds } = await getFriendAndBlockedIds(me);
-  const filter = { hiddenBy: { $ne: me }, group: null, kind: { $ne: 'reel' }, createdAt: { $gte: new Date(Date.now() - 30 * 24 * 3_600_000) }, ...visibleToViewerFilter(me, friendIds, blockedIds) };
+  // Không cắt theo ngày: cộng đồng nhỏ vài tuần ít ai đăng thì vẫn còn bài cũ để gợi ý (độ mới đã nằm trong điểm, bài cũ tự xếp sau).
+  // author: bỏ bài của người bị chặn VÀ bài của chính mình (bài mình đã có ở bảng tin chính / trang cá nhân, không cần "gợi ý").
+  const filter = { ...visibleToViewerFilter(me, friendIds, blockedIds), author: { $nin: [...blockedIds, me] }, hiddenBy: { $ne: me }, group: null, kind: { $ne: 'reel' } };
   const [candidates, user] = await Promise.all([PostModel.find(filter).sort({ createdAt: -1 }).limit(300).populate(POPULATE), UserModel.findById(me).select('interests')]);
   const ranked = await rankPosts(me, candidates.filter((p: Doc) => !p.author?.banned), user?.interests); // bài của tài khoản bị khoá không được gợi ý
   res.json({ posts: ranked.slice(skip, skip + limit).map(({ post, matchedTopics, exploration, why }) => ({ ...postToJson(post, me), matchedTopics, exploration, why })), hasMore: skip + limit < ranked.length });
