@@ -28,6 +28,8 @@ const postSchema = new Schema(
     commentsCount: { type: Number, default: 0 },
     sharesCount: { type: Number, default: 0 },
     pinned: { type: Boolean, default: false },
+    // Bình luận gốc được chủ bài ghim lên đầu khung bình luận (mỗi bài ghim tối đa 1 bình luận)
+    pinnedComment: { type: Schema.Types.ObjectId, ref: 'Comment' },
     // Thời điểm sửa nội dung gần nhất (để hiện "đã chỉnh sửa")
     editedAt: Date,
     // Các phiên bản nội dung TRƯỚC mỗi lần sửa (editedAt = thời điểm bị thay thế)

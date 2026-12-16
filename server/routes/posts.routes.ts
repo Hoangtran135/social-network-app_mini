@@ -3,7 +3,7 @@ import mongoose from 'mongoose';
 import { PostModel } from '../models/Post';
 import { createNotification } from '../createNotification';
 import { requireAuth } from '../jwtAuth';
-import { validate, createPostSchema, updatePostSchema, reactPostSchema, sharePostSchema, voteSchema } from '../validation';
+import { validate, createPostSchema, updatePostSchema, reactPostSchema, sharePostSchema, voteSchema, pinCommentSchema } from '../validation';
 import { buildPoll } from '../polls';
 import { postToJson, getId, Doc } from '../formatResponse';
 import { getFriendAndBlockedIds, getFriendIds, isBlockedBetween, emitToAllowedViewers, visibleToViewerFilter } from '../privacyRules';
@@ -18,6 +18,7 @@ import { extractHashtags, normalizeTag } from '../hashtags';
 import { topicsFor } from '../topics';
 import { rankPosts } from '../recommend';
 import { recordSignal } from '../signals';
+import { canManagePost } from '../postManagers';
 
 // API bài viết (/api/posts): bảng tin (lọc theo #hashtag, bỏ bài đã ẩn), kỷ niệm, đăng / sửa (có lịch sử) / xoá bài,
 // thả cảm xúc, ghim, lưu, chia sẻ, tắt / bật bình luận, ẩn / hiện lại bài.
@@ -210,7 +211,10 @@ postsRouter.post('/:id/vote', validate(voteSchema), async (req, res) => {
 postsRouter.delete('/:id', async (req, res) => {
   const post = await PostModel.findById(req.params.id);
   if (!post) return res.status(404).json({ error: 'Không tìm thấy bài viết.' });
-  if (post.author.toString() !== req.userId) return res.status(403).json({ error: 'Bạn không có quyền xóa bài viết này.' });
+  // Tác giả xoá được bài của mình; chủ tường xoá được bài bạn bè đăng lên tường của mình
+  const isAuthor = post.author.toString() === req.userId;
+  const isWallOwner = !!post.wallOwner && post.wallOwner.toString() === req.userId;
+  if (!isAuthor && !isWallOwner) return res.status(403).json({ error: 'Bạn không có quyền xoá bài viết này.' });
 
   // Xoá kèm bình luận của bài (không để lại bình luận mồ côi)
   await Promise.all([CommentModel.deleteMany({ post: post._id }), post.deleteOne()]);
@@ -218,7 +222,7 @@ postsRouter.delete('/:id', async (req, res) => {
   if (post.group) {
     await GroupReportModel.deleteMany({ post: post._id });
     emitToGroupMembers(getId(post.group), 'post:delete', { postId: post.id }, { exclude: req.userId, adminsOnly: post.groupStatus === 'pending' });
-  } else emitToAllowedViewers(post.privacy, req.userId, 'post:delete', { postId: post.id });
+  } else emitToAllowedViewers(post.privacy, post.author.toString(), 'post:delete', { postId: post.id }, req.userId);
 });
 
 /** Thả / đổi / bỏ cảm xúc bài viết */
@@ -274,6 +278,23 @@ postsRouter.post('/:id/toggle-comments', async (req, res) => {
   if (getId(post.author) !== req.userId) return res.status(403).json({ error: 'Bạn không có quyền tắt bình luận của bài viết này.' });
 
   post.commentsDisabled = !post.commentsDisabled;
+  await post.save();
+  res.json({ post: postToJson(post, req.userId) });
+  emitPostToViewers(post, 'post:update');
+});
+
+/** Người quản lý bài (xem postManagers.ts) ghim một bình luận gốc lên đầu khung bình luận. Gửi lại đúng bình luận đang ghim = bỏ ghim. */
+postsRouter.post('/:id/pin-comment', validate(pinCommentSchema), async (req, res) => {
+  const post = await PostModel.findById(req.params.id).populate(POPULATE);
+  if (!post) return res.status(404).json({ error: 'Không tìm thấy bài viết.' });
+  if (!(await canManagePost(post, req.userId))) return res.status(403).json({ error: 'Bạn không có quyền ghim bình luận trong bài viết này.' });
+
+  const comment = await CommentModel.findById(req.body.commentId).select('post parent');
+  if (!comment || comment.post.toString() !== post.id) return res.status(404).json({ error: 'Không tìm thấy bình luận trong bài viết này.' });
+  if (comment.parent) return res.status(400).json({ error: 'Chỉ ghim được bình luận gốc, không ghim câu trả lời.' });
+
+  const isPinnedNow = !!post.pinnedComment && post.pinnedComment.toString() === comment.id;
+  post.pinnedComment = isPinnedNow ? undefined : comment._id;
   await post.save();
   res.json({ post: postToJson(post, req.userId) });
   emitPostToViewers(post, 'post:update');

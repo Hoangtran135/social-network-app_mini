@@ -135,7 +135,7 @@ export const ReelItem: React.FC<{ reel: Post; muted: boolean; onToggleMute: () =
               <X className="w-5 h-5" />
             </button>
           </div>
-          <CommentSection postId={reel.id} disabled={!!reel.commentsDisabled} />
+          <CommentSection post={reel} canManage={isOwner} />
         </div>
       )}
     </div>

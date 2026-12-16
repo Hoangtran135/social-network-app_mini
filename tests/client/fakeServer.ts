@@ -299,6 +299,11 @@ route('POST', '/posts/([^/]+)/toggle-comments', (m) => {
   post.commentsDisabled = !post.commentsDisabled;
   return { post };
 });
+route('POST', '/posts/([^/]+)/pin-comment', (m, b) => {
+  const post = findPost(m[1]);
+  post.pinnedCommentId = post.pinnedCommentId === b.commentId ? undefined : b.commentId;
+  return { post };
+});
 route('POST', '/posts/([^/]+)/hide', (m) => {
   db.hidden.push(m[1]);
   return { ok: true };

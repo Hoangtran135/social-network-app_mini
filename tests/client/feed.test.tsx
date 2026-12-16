@@ -347,14 +347,14 @@ describe('Thẻ bài viết — bình luận', () => {
     expect(card.getAllByRole('button', { name: 'Thích' })).toHaveLength(2);
   });
 
-  it('xoá bình luận của mình có xác nhận; bình luận của người khác không có nút Xóa', async () => {
+  /** Khung của một bình luận (tìm theo nội dung) để bấm đúng nút của bình luận đó. */
+  const commentBox = async (card: ReturnType<typeof within>, text: string) => within((await card.findByText(text)).closest('[id^="comment-"]') as HTMLElement);
+
+  it('xoá bình luận của mình có xác nhận', async () => {
     const { user, card } = await open();
-    await card.findByText('Bình luận đầu tiên');
-    expect(card.queryByRole('button', { name: 'Xóa' })).toBeNull();
     await user.type(card.getByPlaceholderText(/Viết bình luận/), 'Của tôi');
     await user.click(card.getByRole('button', { name: 'Gửi bình luận' }));
-    await card.findByText('Của tôi');
-    await user.click(card.getByRole('button', { name: 'Xóa' }));
+    await user.click((await commentBox(card, 'Của tôi')).getByRole('button', { name: 'Xoá' }));
     await confirmDialog(user);
     await waitFor(() => expect(card.queryByText('Của tôi')).toBeNull());
     expect(card.getByText('1 bình luận')).toBeTruthy();
@@ -364,9 +364,8 @@ describe('Thẻ bài viết — bình luận', () => {
     const { user, card } = await open();
     await user.type(card.getByPlaceholderText(/Viết bình luận/), 'Giữ lại');
     await user.click(card.getByRole('button', { name: 'Gửi bình luận' }));
-    await card.findByText('Giữ lại');
-    await user.click(card.getByRole('button', { name: 'Xóa' }));
-    await confirmDialog(user, 'Hủy');
+    await user.click((await commentBox(card, 'Giữ lại')).getByRole('button', { name: 'Xoá' }));
+    await confirmDialog(user, 'Huỷ');
     expect(card.getByText('Giữ lại')).toBeTruthy();
   });
 

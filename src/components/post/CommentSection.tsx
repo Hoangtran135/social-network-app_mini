@@ -1,13 +1,13 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { Image as ImageIcon, Trash2, Loader2, UserPlus, Send } from 'lucide-react';
+import { Image as ImageIcon, Trash2, Loader2, UserPlus, Send, Pin } from 'lucide-react';
 import { ReportButton } from '../SystemReport';
 import { useAuth } from '../../context/AuthContext';
 import { useSocial } from '../../context/SocialContext';
 import { useConfirm } from '../../context/ConfirmDialogContext';
 import { useFileUpload } from '../../hooks/useFileUpload';
 import { useMention } from '../../hooks/useMention';
-import { Comment, ReactionType } from '../../types';
+import { Comment, Post, ReactionType } from '../../types';
 import { useReactionPicker } from '../../hooks/useReactionPicker';
 import { useClickOutside } from '../../hooks/useClickOutside';
 import { REACTIONS, REACTION_TYPES } from '../../utils/reactions';
@@ -18,9 +18,19 @@ import { MentionSuggestions } from './MentionSuggestions';
 
 // Khung bình luận bên dưới một bài viết: ô viết bình luận (đính kèm ảnh, gắn thẻ bạn bè bằng @ hoặc bằng danh sách)
 // và danh sách bình luận 2 cấp: bình luận gốc, bên dưới là các câu trả lời của nó.
+// Người quản lý bài (canManage: tác giả, chủ tường, quản trị viên nhóm / trang — giống server/postManagers.ts)
+// được ghim 1 bình luận gốc lên đầu và được xoá bình luận của người khác.
 
-export const CommentSection: React.FC<{ postId: string; disabled?: boolean; focusCommentId?: string }> = ({ postId, disabled = false, focusCommentId }) => {
+interface CommentSectionProps {
+  post: Post;
+  canManage: boolean; // người xem quản lý bài này: được ghim và xoá bình luận của người khác
+  focusCommentId?: string;
+}
+
+export const CommentSection: React.FC<CommentSectionProps> = ({ post, canManage, focusCommentId }) => {
   const { currentUser } = useAuth();
+  const postId = post.id;
+  const disabled = !!post.commentsDisabled; // chủ bài đã tắt bình luận
   const { comments, fetchComments, addComment, friends } = useSocial();
   const [text, setText] = useState('');
   const [image, setImage] = useState('');
@@ -56,7 +66,10 @@ export const CommentSection: React.FC<{ postId: string; disabled?: boolean; focu
   const [sort, setSort] = useState<'oldest' | 'newest' | 'top'>('oldest');
   const byTime = (a: Comment, b: Comment) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
   const sorters = { oldest: byTime, newest: (a: Comment, b: Comment) => byTime(b, a), top: (a: Comment, b: Comment) => reactionsOf(b).length - reactionsOf(a).length || byTime(a, b) };
-  const topLevel = all.filter((c) => !c.parentId).sort(sorters[sort]);
+  const sorted = all.filter((c) => !c.parentId).sort(sorters[sort]);
+  // Bình luận được ghim luôn đứng đầu, các bình luận còn lại giữ thứ tự đã sắp xếp
+  const pinned = sorted.filter((c) => c.id === post.pinnedCommentId);
+  const topLevel = [...pinned, ...sorted.filter((c) => c.id !== post.pinnedCommentId)];
   const repliesOf = (id: string) => all.filter((c) => c.parentId === id);
   const taggedUsers = friends.filter((f) => taggedIds.includes(f.id));
 
@@ -133,9 +146,9 @@ export const CommentSection: React.FC<{ postId: string; disabled?: boolean; focu
       )}
       {topLevel.length === 0 && !disabled && <p className="text-center text-xs text-slate-400 py-2">Chưa có bình luận nào. Hãy là người đầu tiên bình luận!</p>}
       {topLevel.map((c) => (
-        <CommentItem key={c.id} comment={c} postId={postId} canReply={!disabled}>
+        <CommentItem key={c.id} comment={c} postId={postId} canReply={!disabled} isPinned={c.id === post.pinnedCommentId} canManage={canManage}>
           {repliesOf(c.id).map((r) => (
-            <CommentItem key={r.id} comment={r} postId={postId} canReply={false} />
+            <CommentItem key={r.id} comment={r} postId={postId} canReply={false} canManage={canManage} />
           ))}
         </CommentItem>
       ))}
@@ -146,10 +159,19 @@ export const CommentSection: React.FC<{ postId: string; disabled?: boolean; focu
 /** Các cảm xúc của bình luận (dữ liệu cũ chỉ có likes thì coi như toàn "like"). */
 const reactionsOf = (c: Comment) => c.reactions ?? c.likes.map((userId) => ({ type: 'like' as ReactionType, userId }));
 
-/** Một bình luận: nội dung, nút Thích (rê chuột / nhấn giữ để chọn cảm xúc) / Trả lời / Sửa / Xoá. children = các câu trả lời (chỉ bình luận gốc mới có). */
-const CommentItem: React.FC<{ comment: Comment; postId: string; canReply?: boolean; children?: React.ReactNode }> = ({ comment: c, postId, canReply = true, children }) => {
+interface CommentItemProps {
+  comment: Comment;
+  postId: string;
+  canReply?: boolean;
+  isPinned?: boolean; // bình luận này đang được ghim
+  canManage?: boolean; // người xem quản lý bài: được ghim và xoá bình luận của người khác
+  children?: React.ReactNode; // các câu trả lời (chỉ bình luận gốc mới có)
+}
+
+/** Một bình luận: nội dung, nút Thích (rê chuột / nhấn giữ để chọn cảm xúc) / Trả lời / Ghim / Sửa / Xoá. */
+const CommentItem: React.FC<CommentItemProps> = ({ comment: c, postId, canReply = true, isPinned = false, canManage = false, children }) => {
   const { currentUser } = useAuth();
-  const { reactToComment, editComment, deleteComment, addComment } = useSocial();
+  const { reactToComment, editComment, deleteComment, addComment, pinComment } = useSocial();
   const confirm = useConfirm();
   const picker = useReactionPicker();
   const pickerRef = useClickOutside(() => picker.close());
@@ -183,6 +205,11 @@ const CommentItem: React.FC<{ comment: Comment; postId: string; canReply?: boole
         <img src={c.author.avatar} alt="" className={`${isReply ? 'w-6 h-6' : 'w-7 h-7'} rounded-full object-cover shrink-0`} />
       </Link>
       <div className="flex-1 min-w-0">
+        {isPinned && (
+          <p className="flex items-center gap-1 pl-2 mb-1 text-[11px] font-semibold text-amber-600">
+            <Pin className="w-3 h-3" /> Bình luận được ghim
+          </p>
+        )}
         {editing ? (
           <form onSubmit={saveEdit} className="space-y-1.5">
             <textarea autoFocus rows={2} value={draft} onChange={(e) => setDraft(e.target.value)} aria-label="Sửa bình luận" className="w-full text-xs bg-white border border-blue-300 rounded-2xl p-2.5 focus:outline-none resize-none" />
@@ -253,6 +280,11 @@ const CommentItem: React.FC<{ comment: Comment; postId: string; canReply?: boole
               Trả lời
             </button>
           )}
+          {canManage && !isReply && (
+            <button onClick={() => pinComment(postId, c.id)} className="hover:underline">
+              {isPinned ? 'Bỏ ghim' : 'Ghim'}
+            </button>
+          )}
           {isMine && !editing && (
             <button
               onClick={() => {
@@ -269,9 +301,9 @@ const CommentItem: React.FC<{ comment: Comment; postId: string; canReply?: boole
               Báo cáo
             </ReportButton>
           )}
-          {isMine && (
-            <button onClick={async () => (await confirm('Xóa bình luận này?')) && deleteComment(postId, c.id)} className="text-rose-500 hover:underline">
-              Xóa
+          {(isMine || canManage) && (
+            <button onClick={async () => (await confirm('Xoá bình luận này?')) && deleteComment(postId, c.id)} className="text-rose-500 hover:underline">
+              Xoá
             </button>
           )}
         </div>

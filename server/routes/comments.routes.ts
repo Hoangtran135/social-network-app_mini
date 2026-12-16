@@ -8,7 +8,8 @@ import { validate, createCommentSchema, updateCommentSchema, reactPostSchema } f
 import { commentToJson, getId } from '../formatResponse';
 import { emitToUser } from '../socketServer';
 import { emitToAllowedViewers } from '../privacyRules';
-import { canViewPost, canInteractPost, emitToGroupMembers, getMembership, getMemberIds, isGroupAdmin } from '../groupRules';
+import { canViewPost, canInteractPost, emitToGroupMembers, getMemberIds } from '../groupRules';
+import { canManagePost } from '../postManagers';
 
 // API bình luận (/api/comments): xem, thêm (hoặc trả lời), sửa, xoá, thả cảm xúc (like / love / haha / wow / sad / angry).
 // Chỉ ai xem được bài viết mới được xem / bình luận / thích bình luận trong bài đó.
@@ -73,15 +74,17 @@ commentsRouter.delete('/:id', async (req, res) => {
   if (!comment) return res.status(404).json({ error: 'Không tìm thấy bình luận.' });
   const post = await PostModel.findById(comment.post);
   const isAuthor = comment.author.toString() === req.userId;
-  // Chủ bài viết được xoá bình luận trong bài; bài trong nhóm thì quản trị viên nhóm cũng được
-  const isPostOwner = post?.author.toString() === req.userId || (!!post?.group && isGroupAdmin(await getMembership(post.group.toString(), req.userId)));
-  if (!isAuthor && !isPostOwner) return res.status(403).json({ error: 'Bạn không có quyền xóa bình luận này.' });
+  // Người quản lý bài (tác giả, chủ tường, quản trị viên nhóm / trang) được xoá bình luận của người khác
+  const isManager = post ? await canManagePost(post, req.userId) : false;
+  if (!isAuthor && !isManager) return res.status(403).json({ error: 'Bạn không có quyền xoá bình luận này.' });
 
-  // Chủ bài xoá bình luận của người khác → báo cho người viết bình luận
+  // Xoá bình luận của người khác → báo cho người viết bình luận
   if (!isAuthor) {
-    await createNotification({ user: comment.author.toString(), actor: req.userId, type: 'system', content: 'đã xóa bình luận của bạn khỏi bài viết của họ.', targetId: post.id, targetType: 'post' });
+    await createNotification({ user: comment.author.toString(), actor: req.userId, type: 'system', content: 'đã xoá bình luận của bạn trong một bài viết.', targetId: post.id, targetType: 'post' });
   }
   await comment.deleteOne();
+  // Bình luận đang được ghim thì bỏ ghim luôn (bộ lọc chỉ khớp khi đúng bình luận này đang được ghim)
+  if (post) await PostModel.updateOne({ _id: post._id, pinnedComment: comment._id }, { $unset: { pinnedComment: 1 } });
   if (post) await PostModel.updateOne({ _id: post._id }, [{ $set: { commentsCount: { $max: [0, { $subtract: [{ $ifNull: ['$commentsCount', 0] }, 1] }] } } }], { updatePipeline: true });
   res.json({ ok: true });
   if (post?.group) emitToGroupMembers(post.group.toString(), 'comment:delete', { postId: post.id, commentId: comment.id }, { exclude: req.userId });

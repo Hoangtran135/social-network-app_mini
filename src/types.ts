@@ -60,6 +60,7 @@ export interface Post {
   sharesCount: number;
   isSaved?: boolean; // người đang xem đã lưu bài này chưa
   pinned?: boolean;
+  pinnedCommentId?: string; // bình luận gốc được chủ bài ghim lên đầu
   hashtags?: string[]; // chữ thường
   commentsDisabled?: boolean; // chủ bài đã tắt bình luận
   editHistory?: { content: string; editedAt: string }[]; // các phiên bản nội dung TRƯỚC mỗi lần sửa (editedAt = lúc bị thay thế)

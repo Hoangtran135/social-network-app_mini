@@ -84,6 +84,7 @@ export function postToJson(p: Doc, viewerId?: string) {
     commentsCount: p.commentsCount || 0,
     sharesCount: p.sharesCount || 0,
     pinned: p.pinned,
+    pinnedCommentId: p.pinnedComment ? getId(p.pinnedComment) : undefined,
     // Bài trong nhóm: id + tên nhóm (khi đã populate) + trạng thái duyệt
     groupId: p.group ? getId(p.group) : undefined,
     groupName: p.group?.name,

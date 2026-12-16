@@ -103,6 +103,9 @@ export const PostCard: React.FC<{ post: Post; groupRole?: GroupRole | null; page
   const reactionTypes = [...new Set(post.reactions.map((r) => r.type))];
   const isGroupPost = !!post.groupId;
   const canModerate = isGroupPost && (groupRole === 'owner' || groupRole === 'admin');
+  const isWallOwner = !!post.wallOwnerId && post.wallOwnerId === currentUser?.id; // bài bạn bè đăng lên tường của mình
+  // Người quản lý bài được ghim / xoá bình luận của người khác (cùng quy tắc với server/postManagers.ts)
+  const canManage = isOwner || isWallOwner || canModerate || (pageAdmin && !!post.pageId);
   const PrivacyIcon = isGroupPost ? Users : PRIVACY_ICONS[post.privacy];
   const privacyLabel = isGroupPost ? `Bài viết trong nhóm ${post.groupName || ''}`.trim() : PRIVACY_LABELS[post.privacy];
 
@@ -206,9 +209,17 @@ export const PostCard: React.FC<{ post: Post; groupRole?: GroupRole | null; page
               {canModerate && !isOwner && (
                 <MenuItem
                   icon={Trash2}
-                  label="Xóa khỏi nhóm"
+                  label="Xoá khỏi nhóm"
                   danger
-                  onClick={run(async () => (await confirm('Xóa bài viết này khỏi nhóm?')) && deleteGroupPost(post.groupId!, post.id))}
+                  onClick={run(async () => (await confirm('Xoá bài viết này khỏi nhóm?')) && deleteGroupPost(post.groupId!, post.id))}
+                />
+              )}
+              {isWallOwner && !isOwner && (
+                <MenuItem
+                  icon={Trash2}
+                  label="Xoá khỏi trang cá nhân"
+                  danger
+                  onClick={run(async () => (await confirm('Xoá bài viết này khỏi trang cá nhân của bạn?')) && deletePost(post.id))}
                 />
               )}
               {isOwner && (
@@ -340,7 +351,7 @@ export const PostCard: React.FC<{ post: Post; groupRole?: GroupRole | null; page
         )}
       </div>
 
-      {showComments && <CommentSection postId={post.id} disabled={!!post.commentsDisabled} focusCommentId={focusCommentId} />}
+      {showComments && <CommentSection post={post} canManage={canManage} focusCommentId={focusCommentId} />}
 
       {/* ----- Các hộp thoại ----- */}
       {isEditing && <PostFormModal post={post} onClose={() => setIsEditing(false)} />}

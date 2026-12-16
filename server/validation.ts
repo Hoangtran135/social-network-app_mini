@@ -121,6 +121,9 @@ export const reactPostSchema = z.object({ type: z.enum(['like', 'love', 'haha', 
 export const sharePostSchema = z.object({ message: text(2000).optional() });
 
 // ----- Bình luận, story, bạn bè -----
+/** Chủ bài ghim / bỏ ghim một bình luận */
+export const pinCommentSchema = z.object({ commentId: id });
+
 export const createCommentSchema = z.object({
   postId: id,
   content: text(3000).default(''),
