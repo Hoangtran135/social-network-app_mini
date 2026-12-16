@@ -146,7 +146,7 @@ export const PostCard: React.FC<{ post: Post; groupRole?: GroupRole | null; page
       {/* ----- Phần đầu: tác giả, thời gian, menu "..." ----- */}
       <div className="p-5 pb-3 flex items-start justify-between">
         <div className="flex items-center gap-3 min-w-0">
-          <Link to={post.pageId ? `/pages/${post.pageId}` : `/profile/${post.author.id}`} aria-label={post.pageId ? `Trang ${post.pageName}` : undefined}>
+          <Link to={post.pageId ? `/pages/${post.pageId}` : `/profile/${post.author.id}`} aria-label={post.pageId ? `Trang ${post.pageName}` : `Trang cá nhân của ${post.author.name}`}>
             {post.pageId ? (
               <SquareAvatar item={{ name: post.pageName || '?', avatar: post.pageAvatar }} size="w-11 h-11" />
             ) : (

@@ -214,7 +214,7 @@ const CommentItem: React.FC<CommentItemProps> = ({ comment: c, postId, canReply 
 
   return (
     <div id={`comment-${c.id}`} className="flex items-start gap-2.5">
-      <Link to={`/profile/${c.author.id}`}>
+      <Link to={`/profile/${c.author.id}`} aria-label={`Trang cá nhân của ${c.author.name}`}>
         <img src={c.author.avatar} alt="" className={`${isReply ? 'w-6 h-6' : 'w-7 h-7'} rounded-full object-cover shrink-0`} />
       </Link>
       <div className="flex-1 min-w-0">

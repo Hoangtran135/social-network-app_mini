@@ -558,7 +558,8 @@ describe('Navbar & sidebar', () => {
     const { user, location } = renderApp('/');
     await feedLoaded();
     await user.type(screen.getByRole('searchbox'), 'Lạ');
-    await user.click(await screen.findByRole('link', { name: /Người Lạ/ }));
+    // ^ = tên bắt đầu bằng "Người Lạ": đúng link kết quả tìm kiếm (link ảnh đại diện trong bảng tin tên là "Trang cá nhân của …")
+    await user.click(await screen.findByRole('link', { name: /^Người Lạ/ }));
     expect(location()).toBe('/profile/s1');
   });
 
