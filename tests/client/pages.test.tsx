@@ -171,7 +171,15 @@ describe('Trang cá nhân — của người khác', () => {
     expect(await screen.findByRole('button', { name: 'Bạn bè' })).toBeTruthy();
   });
 
-  it('người mình đã mời: hiện "Hủy lời mời"', async () => {
+  it('người đã mời mình: "Từ chối" ngay trên hồ sơ → lời mời biến mất, quay về "Thêm bạn bè"', async () => {
+    const { user } = renderApp('/profile/s2');
+    await user.click(await screen.findByRole('button', { name: 'Từ chối' }));
+    expect(await screen.findByRole('button', { name: 'Thêm bạn bè' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Chấp nhận kết bạn' })).toBeNull();
+    expect(calls.some((c) => c.method === 'POST' && /\/friends\/requests\/.+\/reject/.test(c.path))).toBe(true);
+  });
+
+  it('người mình đã mời: hiện "Huỷ lời mời"', async () => {
     renderApp('/profile/s3');
     expect(await screen.findByRole('button', { name: 'Huỷ lời mời' })).toBeTruthy();
   });

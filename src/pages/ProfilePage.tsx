@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import {
-  Edit3, UserPlus, UserCheck, MessageCircle, Image as ImageIcon, Users, FileText, Info, Ban, Flag, Briefcase, GraduationCap, MapPin, CalendarDays, Globe, Cake, Heart,
+  Edit3, UserPlus, UserCheck, UserX, MessageCircle, Image as ImageIcon, Users, FileText, Info, Ban, Flag, Briefcase, GraduationCap, MapPin, CalendarDays, Globe, Cake, Heart,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useSocial } from '../context/SocialContext';
@@ -288,9 +288,9 @@ export const ProfilePage: React.FC = () => {
   );
 };
 
-/** Nút kết bạn có 4 trạng thái: đã là bạn / họ đã mời mình / mình đã mời họ / chưa có gì. */
+/** Nút kết bạn có 4 trạng thái: đã là bạn / họ đã mời mình (Chấp nhận + Từ chối) / mình đã mời họ / chưa có gì. */
 const FriendButton: React.FC<{ user: User }> = ({ user }) => {
-  const { friends, friendRequests, sentFriendRequests, sendFriendRequest, acceptFriendRequest, cancelFriendRequest, removeFriend } = useSocial();
+  const { friends, friendRequests, sentFriendRequests, sendFriendRequest, acceptFriendRequest, rejectFriendRequest, cancelFriendRequest, removeFriend } = useSocial();
   const confirm = useConfirm();
   const incoming = friendRequests.find((r) => r.sender.id === user.id);
   const sent = sentFriendRequests.find((r) => r.receiverId === user.id);
@@ -304,9 +304,14 @@ const FriendButton: React.FC<{ user: User }> = ({ user }) => {
   }
   if (incoming) {
     return (
-      <button onClick={() => acceptFriendRequest(incoming.id)} className="btn-primary btn-stable">
-        <UserPlus className="w-4 h-4" /> Chấp nhận kết bạn
-      </button>
+      <>
+        <button onClick={() => acceptFriendRequest(incoming.id)} className="btn-primary btn-stable">
+          <UserPlus className="w-4 h-4" /> Chấp nhận kết bạn
+        </button>
+        <button onClick={() => rejectFriendRequest(incoming.id)} className="btn-secondary btn-stable">
+          <UserX className="w-4 h-4" /> Từ chối
+        </button>
+      </>
     );
   }
   if (sent) {
