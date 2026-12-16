@@ -21,5 +21,5 @@ export const FriendPicker: React.FC<{ friends: User[]; selectedIds: string[]; on
 );
 
 /** Thêm id nếu chưa có, bỏ đi nếu đã có. */
-// eslint-disable-next-line react-refresh/only-export-components
+// eslint-disable-next-line react-refresh/only-export-components -- hàm nhỏ dùng kèm FriendPicker nên để chung file
 export const toggleId = (ids: string[], id: string) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]);

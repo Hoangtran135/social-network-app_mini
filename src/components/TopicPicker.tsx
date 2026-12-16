@@ -4,7 +4,8 @@ import { TOPICS } from '../utils/topics';
 // Bộ chọn nhiều chủ đề dạng chip (đăng ký, sửa hồ sơ, đăng bài). `max` = số chủ đề tối đa được chọn.
 
 export const TopicPicker: React.FC<{ value: string[]; onChange: (ids: string[]) => void; max?: number; label?: string }> = ({ value, onChange, max = 8, label = 'Chủ đề' }) => {
-  const toggle = (id: string) => onChange(value.includes(id) ? value.filter((x) => x !== id) : value.length < max ? [...value, id] : value);
+  // Đang chọn → bỏ chọn; chưa chọn → chọn thêm (khi đã đủ `max` thì các chủ đề còn lại bị khoá nên không bấm được)
+  const toggle = (id: string) => onChange(value.includes(id) ? value.filter((x) => x !== id) : [...value, id]);
   return (
     <div role="group" aria-label={label} className="flex flex-wrap gap-2">
       {TOPICS.map((t) => {

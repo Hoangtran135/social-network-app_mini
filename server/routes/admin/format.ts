@@ -24,10 +24,18 @@ export const adminUserToJson = (u: Doc) => ({
   lastActive: iso(u.lastActive),
 });
 
+/** Loại bài: reel / bài trong nhóm / bài của trang / bài thường. */
+function postKind(p: Doc) {
+  if (p.kind === 'reel') return 'reel';
+  if (p.group) return 'group';
+  if (p.page) return 'page';
+  return 'post';
+}
+
 /** Bài viết: loại = bài thường / reel / bài trong nhóm / bài của trang. */
 export const adminPostToJson = (p: Doc) => ({
   id: getId(p),
-  kind: p.kind === 'reel' ? 'reel' : p.group ? 'group' : p.page ? 'page' : 'post',
+  kind: postKind(p),
   content: excerpt(p.content, 300),
   mediaCount: p.images.length + (p.video ? 1 : 0),
   author: personToJson(p.author),

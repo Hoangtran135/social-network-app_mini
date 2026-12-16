@@ -6,6 +6,13 @@ import { useConfirm } from '../../context/ConfirmDialogContext';
 import { useEscapeKey } from '../../hooks/useEscapeKey';
 import { timeAgo } from '../../utils/format';
 
+/** Độ dài thanh tiến trình của story thứ `i`: story đã xem đầy, story đang xem theo `progress`, story sau trống. */
+function progressWidth(i: number, current: number, progress: number) {
+  if (i < current) return '100%';
+  if (i === current) return `${progress}%`;
+  return '0%';
+}
+
 // Trình xem story toàn màn hình: mỗi story hiện 5 giây rồi tự chuyển sang story sau (giữ chuột để tạm dừng),
 // bấm nửa trái / phải để lùi / tiến. Story của mình: xem ai đã xem, xoá. Story người khác: thả cảm xúc hoặc trả lời
 // (gửi thành tin nhắn cho người đăng).
@@ -38,7 +45,7 @@ export const StoryViewer: React.FC<{ startIndex: number; onClose: () => void }> 
     };
     document.addEventListener('keydown', handle);
     return () => document.removeEventListener('keydown', handle);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- next / prev đổi theo index nên chỉ cần đăng ký lại phím khi index hoặc số story đổi
   }, [index, stories.length]);
 
   // Sang story mới: tính lại tiến trình từ 0 và báo server là đã xem. Hết story (vd vừa xoá cái cuối) thì đóng.
@@ -46,7 +53,7 @@ export const StoryViewer: React.FC<{ startIndex: number; onClose: () => void }> 
     if (!story) return onClose();
     setProgress(0);
     viewStory(story.id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ chạy khi chuyển sang story khác
   }, [story?.id]);
 
   // Mỗi 100ms tăng 2% → 5 giây / story; đầy 100% thì chuyển tiếp
@@ -57,7 +64,7 @@ export const StoryViewer: React.FC<{ startIndex: number; onClose: () => void }> 
   }, [paused]);
   useEffect(() => {
     if (progress >= 100) next();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ kiểm tra khi thanh tiến trình thay đổi
   }, [progress]);
 
   if (!story) return null;
@@ -92,7 +99,7 @@ export const StoryViewer: React.FC<{ startIndex: number; onClose: () => void }> 
         <div className="absolute top-3 inset-x-3 z-30 flex gap-1.5">
           {stories.map((s, i) => (
             <div key={s.id} className="flex-1 h-1 bg-white/30 rounded-full overflow-hidden">
-              <div className="h-full bg-white" style={{ width: i < index ? '100%' : i === index ? `${progress}%` : '0%' }} />
+              <div className="h-full bg-white" style={{ width: progressWidth(i, index, progress) }} />
             </div>
           ))}
         </div>

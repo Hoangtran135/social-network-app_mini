@@ -16,7 +16,7 @@ export const PostPage: React.FC = () => {
   useEffect(() => {
     setStatus('loading');
     fetchPostById(id).then((post) => setStatus(post ? 'ready' : 'missing'));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ tải lại khi đổi bài; hàm lấy từ useSocial() được tạo mới mỗi lần render, đưa vào sẽ tải lại liên tục
   }, [id]);
 
   const post = posts.find((p) => p.id === id);

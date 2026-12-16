@@ -37,6 +37,16 @@ const DECISION_TEXT = {
   dismiss: { title: 'Bỏ qua báo cáo', submit: 'Bỏ qua', description: 'Không phát hiện vi phạm. Người báo cáo sẽ nhận thông báo.' },
 };
 
+/** Câu báo sau khi xử lý xong, theo từng loại quyết định. */
+const DONE_TOAST = { remove: 'Đã gỡ nội dung và xử lý báo cáo', resolve: 'Đã xác nhận báo cáo', dismiss: 'Đã bỏ qua báo cáo' };
+
+/** Loại quyết định: gỡ nội dung / xác nhận (giữ nội dung) / bỏ qua. */
+function decisionKind(decision: Decision): keyof typeof DECISION_TEXT {
+  if (decision.removeContent) return 'remove';
+  if (decision.status === 'resolved') return 'resolve';
+  return 'dismiss';
+}
+
 /** Liên kết xem đối tượng bị báo cáo (nếu có trang để xem). */
 const targetLink = (r: AdminReport) => ({ post: `/post/${r.targetId}`, user: `/profile/${r.targetId}`, group: `/groups/${r.targetId}`, page: `/pages/${r.targetId}`, comment: undefined })[r.targetType];
 
@@ -50,9 +60,9 @@ export const AdminReportsPage: React.FC = () => {
   const submit = async (note: string) => {
     if (!decision) return;
     const { report, status, removeContent } = decision;
-    if (await act(() => api.patch(`/admin/reports/${report.id}`, { status, note, removeContent }), removeContent ? 'Đã gỡ nội dung và xử lý báo cáo' : status === 'resolved' ? 'Đã xác nhận báo cáo' : 'Đã bỏ qua báo cáo')) setDecision(null);
+    if (await act(() => api.patch(`/admin/reports/${report.id}`, { status, note, removeContent }), DONE_TOAST[decisionKind(decision)])) setDecision(null);
   };
-  const text = decision && DECISION_TEXT[decision.removeContent ? 'remove' : decision.status === 'resolved' ? 'resolve' : 'dismiss'];
+  const text = decision && DECISION_TEXT[decisionKind(decision)];
 
   return (
     <div>

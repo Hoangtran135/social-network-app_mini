@@ -12,7 +12,7 @@ export const PendingPosts: React.FC<{ group: Group; reload: () => void }> = ({ g
   const pending = posts.filter((p) => p.groupId === group.id && p.groupStatus === 'pending');
   useEffect(() => {
     loadGroupPosts(group.id, 'pending');
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ tải lại khi đổi nhóm; hàm lấy từ useSocial() được tạo mới mỗi lần render, đưa vào sẽ tải lại liên tục
   }, [group.id]);
   const [busyId, setBusyId] = useState<string | null>(null); // bài đang được xử lý (khoá nút để không bấm đúp)
   const moderate = async (postId: string, action: 'approve' | 'reject') => {

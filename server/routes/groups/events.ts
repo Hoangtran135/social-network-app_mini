@@ -6,6 +6,13 @@ import { userToJson, getId, Doc } from '../../formatResponse';
 import { isActiveMember, isGroupAdmin, emitToGroupMembers } from '../../groupRules';
 import { withGroup, requireActive, requireAdmin } from './middleware';
 
+/** Trạng thái tham gia sự kiện của người xem: sẽ đi / quan tâm / chưa chọn (null). */
+function myRsvp(isGoing: boolean, isInterested: boolean) {
+  if (isGoing) return 'going';
+  if (isInterested) return 'interested';
+  return null;
+}
+
 // Sự kiện của nhóm: xem (sắp diễn ra / đã qua), tạo (quản trị viên), bấm "Sẽ tham gia" / "Quan tâm" (thành viên), xoá.
 // Mọi thay đổi báo realtime tới thành viên (group:updated, what = 'events') để tab Sự kiện đang mở tự cập nhật.
 
@@ -26,7 +33,7 @@ function eventToJson(e: Doc, viewerId: string) {
     creator: e.creator?.name ? userToJson(e.creator) : undefined,
     goingCount: e.going.length,
     interestedCount: e.interested.length,
-    myStatus: mine(e.going) ? 'going' : mine(e.interested) ? 'interested' : null,
+    myStatus: myRsvp(mine(e.going), mine(e.interested)),
     ended: endOf(e) < new Date(),
   };
 }

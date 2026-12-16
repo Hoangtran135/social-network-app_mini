@@ -23,6 +23,13 @@ export class ApiError extends Error {
   }
 }
 
+/** Thân request: tệp (FormData) gửi nguyên; dữ liệu thường đổi sang JSON; không có dữ liệu thì không gửi gì. */
+function requestBody(body: unknown, isFile: boolean) {
+  if (isFile) return body as FormData;
+  if (body === undefined) return undefined;
+  return JSON.stringify(body);
+}
+
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   const isFile = body instanceof FormData;
   const res = await fetch(`/api${path}`, {
@@ -31,7 +38,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
       ...(isFile || body === undefined ? {} : { 'Content-Type': 'application/json' }),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
-    body: isFile ? body : body === undefined ? undefined : JSON.stringify(body),
+    body: requestBody(body, isFile),
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {

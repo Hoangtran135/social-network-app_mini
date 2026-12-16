@@ -105,7 +105,7 @@ export const GroupMembersTab: React.FC<{ group: Group; reload: () => void }> = (
   // Tải lại khi số thành viên đổi (có người vào / rời / bị xoá) hoặc vai trò của mình đổi
   useEffect(() => {
     if (!locked) load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- tải lại khi nhóm / số thành viên / vai trò thay đổi; hàm load được tạo mới mỗi lần render
   }, [group.id, group.membersCount, group.myRole, locked]);
 
   if (locked) return <EmptyState icon={ShieldCheck} title="Danh sách thành viên chỉ dành cho thành viên" description="Hãy tham gia nhóm để xem những ai đang ở đây." />;

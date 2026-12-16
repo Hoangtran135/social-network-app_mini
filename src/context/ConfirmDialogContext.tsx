@@ -49,5 +49,5 @@ export const ConfirmDialogProvider: React.FC<{ children: React.ReactNode }> = ({
   );
 };
 
-// eslint-disable-next-line react-refresh/only-export-components
+// eslint-disable-next-line react-refresh/only-export-components -- hook dùng context đặt chung file với Provider cho dễ tìm
 export const useConfirm = () => useContext(ConfirmDialogContext)!;

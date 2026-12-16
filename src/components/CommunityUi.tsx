@@ -39,11 +39,18 @@ export const ReasonLine: React.FC<{ reasons?: string[] }> = ({ reasons }) =>
     </p>
   ) : null;
 
+/** Màu của ngôi sao thứ `i` (1..5) khi điểm là `value`: đầy, nửa sao (tô nhạt) hoặc rỗng. */
+function starClass(value: number, i: number) {
+  if (value >= i - 0.25) return 'fill-amber-400 text-amber-400';
+  if (value >= i - 0.75) return 'fill-amber-200 text-amber-400';
+  return 'text-slate-300';
+}
+
 /** Hiển thị điểm sao (0–5, làm tròn nửa sao) kèm số liệu. */
 export const Stars: React.FC<{ value: number; className?: string }> = ({ value, className = 'w-4 h-4' }) => (
   <span className="inline-flex" role="img" aria-label={`${value} trên 5 sao`}>
     {[1, 2, 3, 4, 5].map((i) => (
-      <Star key={i} className={`${className} ${value >= i - 0.25 ? 'fill-amber-400 text-amber-400' : value >= i - 0.75 ? 'fill-amber-200 text-amber-400' : 'text-slate-300'}`} />
+      <Star key={i} className={`${className} ${starClass(value, i)}`} />
     ))}
   </span>
 );

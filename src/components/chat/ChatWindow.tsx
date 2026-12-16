@@ -10,6 +10,20 @@ import { NicknameDialog } from './NicknameDialog';
 import { UploadResult } from '../../utils/api';
 import { fileSize, timeAgo } from '../../utils/format';
 
+/** Dòng trạng thái dưới tên người chat: đang online / hoạt động bao lâu trước / không rõ. */
+function activityText(partner: { isOnline?: boolean; lastActive?: string }) {
+  if (partner.isOnline) return 'Đang hoạt động';
+  if (partner.lastActive) return `Hoạt động ${timeAgo(partner.lastActive)}`;
+  return 'Không hoạt động';
+}
+
+/** Màu bong bóng tin nhắn: đã thu hồi = xám nghiêng; của mình = chữ trắng (nền theo màu chủ đề); của người kia = nền trắng. */
+function bubbleClass(isRecalled: boolean | undefined, isMine: boolean) {
+  if (isRecalled) return 'bg-slate-100 text-slate-400 italic';
+  if (isMine) return 'text-white';
+  return 'bg-white text-slate-800 border border-slate-200';
+}
+
 // Một cửa sổ chat nổi ở góc dưới màn hình (có thể thu nhỏ):
 // danh sách tin nhắn, gửi chữ / emoji / ảnh / tệp, thả cảm xúc, thu hồi tin của mình,
 // menu "..." để xem trang cá nhân, đổi màu chủ đề và đặt biệt danh (cả hai đều lưu trên server và hiện giống nhau ở mọi thành viên).
@@ -53,7 +67,7 @@ export const ChatWindow: React.FC<{ conversationId: string; minimized: boolean; 
     clearTimeout(idleTimer.current);
     idleTimer.current = setTimeout(stopTyping, 2500);
   };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ chạy một lần khi đóng cửa sổ chat (báo "ngừng gõ")
   useEffect(() => () => stopTyping(), []);
 
   // Tệp upload xong chỉ nằm trong danh sách "chờ gửi"; bấm Gửi mới gửi kèm tin nhắn
@@ -69,7 +83,7 @@ export const ChatWindow: React.FC<{ conversationId: string; minimized: boolean; 
   // Mở cửa sổ → tải tin nhắn (server đánh dấu đã đọc)
   useEffect(() => {
     loadMessages(conversationId);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ tải lại khi đổi hội thoại; hàm lấy từ useSocial() được tạo mới mỗi lần render, đưa vào sẽ tải lại liên tục
   }, [conversationId]);
   // Có tin mới hoặc vừa mở rộng cửa sổ → cuộn xuống cuối
   useEffect(() => {
@@ -132,7 +146,7 @@ export const ChatWindow: React.FC<{ conversationId: string; minimized: boolean; 
         <div className="flex-1 min-w-0">
           <div className="font-semibold text-xs truncate">{title}</div>
           {partner && (
-            <div className="text-[11px] opacity-80">{partner.isOnline ? 'Đang hoạt động' : partner.lastActive ? `Hoạt động ${timeAgo(partner.lastActive)}` : 'Không hoạt động'}</div>
+            <div className="text-[11px] opacity-80">{activityText(partner)}</div>
           )}
         </div>
         <div className="flex items-center" onClick={(e) => e.stopPropagation()}>
@@ -269,7 +283,7 @@ const MessageBubble: React.FC<{ message: Message; conversationId: string; color:
       {!isMine && <img src={m.senderAvatar} alt="" className="w-6 h-6 rounded-full object-cover shrink-0" />}
 
       <div className="max-w-[75%] min-w-0">
-        <div style={isMine && !m.isRecalled ? { backgroundColor: color } : undefined} className={`rounded-2xl px-3 py-2 text-xs ${m.isRecalled ? 'bg-slate-100 text-slate-400 italic' : isMine ? 'text-white' : 'bg-white text-slate-800 border border-slate-200'}`}>
+        <div style={isMine && !m.isRecalled ? { backgroundColor: color } : undefined} className={`rounded-2xl px-3 py-2 text-xs ${bubbleClass(m.isRecalled, isMine)}`}>
           {m.isRecalled ? (
             'Tin nhắn đã được thu hồi'
           ) : (

@@ -53,7 +53,7 @@ export const ReelItem: React.FC<{ reel: Post; muted: boolean; onToggleMute: () =
       viewReel(reel.id);
     }, 1000);
     return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ chạy khi reel vào / rời khung nhìn; hàm lấy từ useSocial() được tạo mới mỗi lần render, đưa vào sẽ tải lại liên tục
   }, [active, reel.id]);
 
   const togglePlay = () => {

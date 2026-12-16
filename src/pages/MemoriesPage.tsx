@@ -13,7 +13,7 @@ export const MemoriesPage: React.FC = () => {
 
   useEffect(() => {
     loadMemoryPosts();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- tải một lần mỗi khi vào trang
   }, []);
 
   return (

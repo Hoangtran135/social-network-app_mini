@@ -67,7 +67,7 @@ export const ProfilePage: React.FC = () => {
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ tải lại khi đổi hồ sơ; hàm lấy từ useSocial() được tạo mới mỗi lần render, đưa vào sẽ tải lại liên tục
   }, [id, isMe]);
 
   // Số người theo dõi / đang theo dõi (cả của mình)

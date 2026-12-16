@@ -31,7 +31,7 @@ const PostsTab: React.FC<{ page: Page }> = ({ page }) => {
   const load = useCallback(async () => {
     setStatus('loading');
     setStatus((await loadPagePosts(page.id)) ? 'ready' : 'error');
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ tạo lại khi đổi trang; hàm lấy từ useSocial() được tạo mới mỗi lần render, đưa vào sẽ tải lại liên tục
   }, [page.id]);
   useEffect(() => {
     load();

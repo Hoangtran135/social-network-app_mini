@@ -18,7 +18,7 @@ export const JoinRequests: React.FC<{ group: Group; reload: () => void }> = ({ g
       .catch(() => setRequests([]));
   useEffect(() => {
     load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- tải lại khi đổi nhóm hoặc số yêu cầu chờ thay đổi; hàm load được tạo mới mỗi lần render
   }, [group.id, group.pendingMembersCount]);
   const { act, busy } = useManageAction(() => {
     load();

@@ -45,7 +45,7 @@ export const CommentSection: React.FC<CommentSectionProps> = ({ post, canManage,
   // Tải bình luận khi khung bình luận được mở lần đầu
   useEffect(() => {
     fetchComments(postId);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ tải lại khi đổi bài; hàm lấy từ useSocial() được tạo mới mỗi lần render, đưa vào sẽ tải lại liên tục
   }, [postId]);
 
   const all = comments[postId] || [];

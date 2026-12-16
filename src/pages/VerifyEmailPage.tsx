@@ -36,7 +36,7 @@ export const VerifyEmailPage: React.FC = () => {
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ gửi yêu cầu xác minh khi liên kết (token, email) đổi
   }, [token, email]);
 
   return (

@@ -70,7 +70,10 @@ export const PollView: React.FC<{ postId: string; poll: Poll }> = ({ postId, pol
   const toggle = (index: number) => {
     if (ended) return;
     const mine = poll.myVotes;
-    const next = poll.multiple ? (mine.includes(index) ? mine.filter((i) => i !== index) : [...mine, index]) : mine.includes(index) ? [] : [index];
+    const alreadyChosen = mine.includes(index);
+    let next: number[];
+    if (poll.multiple) next = alreadyChosen ? mine.filter((i) => i !== index) : [...mine, index]; // bật / tắt lựa chọn này
+    else next = alreadyChosen ? [] : [index]; // chọn một: bấm lại = rút phiếu
     void votePoll(postId, next);
   };
 

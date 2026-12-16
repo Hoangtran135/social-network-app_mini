@@ -15,7 +15,7 @@ export const HashtagPage: React.FC = () => {
   useEffect(() => {
     setLoading(true);
     loadTagPosts(tag).finally(() => setLoading(false));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ tải lại khi đổi hashtag; hàm lấy từ useSocial() được tạo mới mỗi lần render, đưa vào sẽ tải lại liên tục
   }, [tag]);
 
   return (

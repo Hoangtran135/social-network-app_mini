@@ -32,6 +32,14 @@ const GroupCard: React.FC<{ group: Group }> = ({ group }) => (
   </Link>
 );
 
+/** Tiêu đề khi danh sách nhóm trống: đang tìm theo tên / đang lọc theo chủ đề / tab "Nhóm của tôi" / tab "Khám phá". */
+function emptyTitle(query: string, topic: string, scope: Scope) {
+  if (query) return `Không tìm thấy nhóm "${query}"`;
+  if (topic) return 'Chưa có nhóm nào thuộc chủ đề này';
+  if (scope === 'mine') return 'Bạn chưa tham gia nhóm nào';
+  return 'Chưa có nhóm nào để khám phá';
+}
+
 export const GroupsPage: React.FC = () => {
   const [scope, setScope] = useState<Scope>('mine');
   const [query, setQuery] = useState('');
@@ -112,7 +120,7 @@ export const GroupsPage: React.FC = () => {
       {!!groups && rest!.length === 0 && suggested.length === 0 && (
         <EmptyState
           icon={UsersRound}
-          title={query ? `Không tìm thấy nhóm "${query}"` : topic ? 'Chưa có nhóm nào thuộc chủ đề này' : scope === 'mine' ? 'Bạn chưa tham gia nhóm nào' : 'Chưa có nhóm nào để khám phá'}
+          title={emptyTitle(query, topic, scope)}
           description={scope === 'mine' && !query ? 'Tạo nhóm của riêng bạn hoặc khám phá các nhóm đang có.' : undefined}
         >
           {scope === 'mine' && !query && (

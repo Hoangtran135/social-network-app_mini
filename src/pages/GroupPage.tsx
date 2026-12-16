@@ -39,7 +39,7 @@ const PostsTab: React.FC<{ group: Group }> = ({ group }) => {
     const ok = await loadGroupPosts(group.id, 'approved');
     if (ok && active) await loadGroupPosts(group.id, 'pending'); // bài chờ duyệt của chính mình
     setLoaded(ok ? 'ready' : 'error');
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ tạo lại khi đổi nhóm hoặc trạng thái thành viên; hàm lấy từ useSocial() được tạo mới mỗi lần render, đưa vào sẽ tải lại liên tục
   }, [group.id, active]);
   useEffect(() => {
     if (!locked) load();

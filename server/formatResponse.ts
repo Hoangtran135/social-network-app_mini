@@ -249,6 +249,13 @@ export function reportToJson(r: Doc) {
   };
 }
 
+/** Vai trò của người xem với một trang: chủ trang / quản trị viên / người xem thường (null). */
+function pageRoleOf(isOwner: boolean, isAdmin: boolean) {
+  if (isOwner) return 'owner';
+  if (isAdmin) return 'admin';
+  return null;
+}
+
 /** Trang (fanpage) + quan hệ của người xem với trang (myRole: owner / admin / null, isFollowing). */
 export function pageToJson(pg: Doc, viewerId: string, isFollowing = false) {
   const ownerId = getId(pg.owner);
@@ -272,7 +279,7 @@ export function pageToJson(pg: Doc, viewerId: string, isFollowing = false) {
     ratingAvg: pg.ratingAvg || 0,
     ratingCount: pg.ratingCount || 0,
     createdAt: pg.createdAt,
-    myRole: ownerId === viewerId ? 'owner' : isAdmin ? 'admin' : null,
+    myRole: pageRoleOf(ownerId === viewerId, isAdmin),
     isFollowing,
     // Chỉ quản trị viên thấy danh sách người quản trị (đã populate)
     admins: isAdmin ? [pg.owner, ...pg.admins].filter((u: Doc) => u.name).map(userToJson) : undefined,

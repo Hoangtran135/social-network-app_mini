@@ -15,6 +15,13 @@ import { AvatarFrame as FrameKey, RelationshipStatus, SocialPlatform } from '../
 // ngày sinh, tình trạng mối quan hệ.
 // Chọn ảnh là upload ngay, nhưng chỉ khi bấm "Lưu thay đổi" hồ sơ mới được cập nhật.
 
+/** Chữ trên nút lưu: đang lưu / đang tải ảnh lên / bình thường. */
+function saveButtonText(saving: boolean, isUploading: boolean) {
+  if (saving) return 'Đang lưu...';
+  if (isUploading) return 'Đang tải ảnh...';
+  return 'Lưu thay đổi';
+}
+
 export const EditProfilePage: React.FC = () => {
   const { currentUser, updateProfile } = useAuth();
   const { showToast } = useSocial();
@@ -159,7 +166,7 @@ export const EditProfilePage: React.FC = () => {
         </Link>
         <button type="submit" disabled={saving || isUploading} className="btn-primary px-8">
           {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-          {saving ? 'Đang lưu...' : isUploading ? 'Đang tải ảnh...' : 'Lưu thay đổi'}
+          {saveButtonText(saving, isUploading)}
         </button>
       </div>
     </form>

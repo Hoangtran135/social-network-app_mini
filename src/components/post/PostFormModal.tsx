@@ -22,10 +22,20 @@ import { clearPostDraft, loadPostDraft, savePostDraft } from '../../utils/postDr
 
 const FEELINGS = ['hạnh phúc 😊', 'hào hứng 🌟', 'thư giãn ☕', 'tuyệt vời 🌄', 'đang ăn 🍕', 'đang du lịch ✈️', 'đang code 💻', 'yêu đời ❤️'];
 
+/** Tiêu đề hộp thoại và chữ trên nút đăng, tuỳ theo đang sửa bài hay đăng lên trang / nhóm / tường bạn bè / tường mình. */
+function formTexts(options: { isEdit: boolean; pageId?: string; pageName?: string; groupId?: string; groupName?: string; wallOwner?: User }) {
+  if (options.isEdit) return { title: 'Chỉnh sửa bài viết', submit: 'Lưu thay đổi' };
+  if (options.pageId) return { title: `Đăng lên trang ${options.pageName || ''}`.trim(), submit: 'Đăng lên trang' };
+  if (options.groupId) return { title: `Đăng vào nhóm ${options.groupName || ''}`.trim(), submit: 'Đăng vào nhóm' };
+  if (options.wallOwner) return { title: `Đăng lên tường của ${options.wallOwner.name}`, submit: 'Đăng lên tường' };
+  return { title: 'Tạo bài viết mới', submit: 'Đăng bài viết' };
+}
+
 export const PostFormModal: React.FC<{ post?: Post; wallOwner?: User; groupId?: string; groupName?: string; pageId?: string; pageName?: string; canAnnounce?: boolean; onClose: () => void }> = ({ post, wallOwner, groupId, groupName, pageId, pageName, canAnnounce = false, onClose }) => {
   const { createPost, createGroupPost, createPagePost, updatePost, friends } = useSocial();
   const { currentUser } = useAuth();
   const isEdit = !!post;
+  const texts = formTexts({ isEdit, pageId, pageName, groupId, groupName, wallOwner });
   const userId = currentUser ? currentUser.id : 'guest';
 
   // Bản nháp chỉ dùng khi đăng bài mới lên tường của chính mình
@@ -90,7 +100,7 @@ export const PostFormModal: React.FC<{ post?: Post; wallOwner?: User; groupId?: 
         className="animate-pop bg-white rounded-t-3xl sm:rounded-2xl max-w-lg w-full p-5 shadow-2xl space-y-4 max-h-[92dvh] overflow-y-auto overscroll-contain"
       >
         <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-          <h3 className="section-title">{isEdit ? 'Chỉnh sửa bài viết' : pageId ? `Đăng lên trang ${pageName || ''}`.trim() : groupId ? `Đăng vào nhóm ${groupName || ''}`.trim() : wallOwner ? `Đăng lên tường của ${wallOwner.name}` : 'Tạo bài viết mới'}</h3>
+          <h3 className="section-title">{texts.title}</h3>
           <button type="button" aria-label="Đóng" onClick={onClose} className="p-1.5 rounded-full hover:bg-slate-100 text-slate-400">
             <X className="w-5 h-5" />
           </button>
@@ -241,7 +251,7 @@ export const PostFormModal: React.FC<{ post?: Post; wallOwner?: User; groupId?: 
         </div>
 
         <button type="submit" disabled={isEmpty || isUploading} className="btn-primary w-full sticky bottom-0">
-          {isEdit ? 'Lưu thay đổi' : pageId ? 'Đăng lên trang' : groupId ? 'Đăng vào nhóm' : wallOwner ? 'Đăng lên tường' : 'Đăng bài viết'}
+          {texts.submit}
         </button>
       </form>
     </div>

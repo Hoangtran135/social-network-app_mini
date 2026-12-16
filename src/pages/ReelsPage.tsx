@@ -36,7 +36,7 @@ export const ReelsPage: React.FC = () => {
     setIds([...(focus ? [focus.id] : []), ...first.map((r) => r.id).filter((id) => id !== focus?.id)]);
     setHasMore(first.length === REELS_PER_PAGE);
     setStatus('ready');
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ tạo lại khi đổi reel cần mở; hàm lấy từ useSocial() được tạo mới mỗi lần render, đưa vào sẽ tải lại liên tục
   }, [focusId]);
   useEffect(() => {
     load();

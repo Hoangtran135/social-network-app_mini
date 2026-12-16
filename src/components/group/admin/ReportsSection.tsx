@@ -19,7 +19,7 @@ export const Reports: React.FC<{ group: Group; reload: () => void }> = ({ group,
       .catch(() => setReports([]));
   useEffect(() => {
     load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- tải lại khi đổi nhóm hoặc số báo cáo mở thay đổi; hàm load được tạo mới mỗi lần render
   }, [group.id, group.openReportsCount]);
   const { act, busy } = useManageAction(() => {
     load();

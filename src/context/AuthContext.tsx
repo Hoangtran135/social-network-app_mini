@@ -52,7 +52,9 @@ function useAuthState() {
     /** true = đã đăng nhập; chuỗi = tài khoản bị khoá (lời nhắn của server); false = sai email / mật khẩu hoặc lỗi khác. */
     login: async (email: string, password: string) => {
       const result = await signIn('/auth/login', { email, password });
-      return result === true ? true : result.code === 'banned' ? result.message : false;
+      if (result === true) return true;
+      if (result.code === 'banned') return result.message;
+      return false;
     },
     /** extra: câu hỏi làm quen lúc đăng ký (chủ đề quan tâm, mục đích dùng, nơi sống) — không bắt buộc. */
     register: async (name: string, username: string, email: string, password: string, extra: { interests?: string[]; purposes?: string[]; location?: string } = {}) =>
@@ -83,5 +85,5 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   <AuthContext.Provider value={useAuthState()}>{children}</AuthContext.Provider>
 );
 
-// eslint-disable-next-line react-refresh/only-export-components
+// eslint-disable-next-line react-refresh/only-export-components -- hook dùng context đặt chung file với Provider cho dễ tìm
 export const useAuth = () => useContext(AuthContext)!;

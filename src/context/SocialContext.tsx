@@ -53,5 +53,5 @@ export const SocialProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   <SocialContext.Provider value={useSocialState()}>{children}</SocialContext.Provider>
 );
 
-// eslint-disable-next-line react-refresh/only-export-components
+// eslint-disable-next-line react-refresh/only-export-components -- hook dùng context đặt chung file với Provider cho dễ tìm
 export const useSocial = () => useContext(SocialContext)!;

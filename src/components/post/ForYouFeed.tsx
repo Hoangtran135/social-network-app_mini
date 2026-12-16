@@ -31,7 +31,7 @@ export const ForYouFeed: React.FC = () => {
   const { forYouPosts, forYouStatus, hasMoreForYou, loadForYou } = useSocial();
   useEffect(() => {
     void loadForYou(true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ tải trang đầu một lần khi mở tab "Dành cho bạn"
   }, []);
 
   if (forYouStatus === 'loading') return <PostSkeleton count={3} />;

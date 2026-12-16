@@ -165,6 +165,13 @@ function explain(matched: string[], parts: Parts): string[] {
   return reasons.length ? reasons.slice(0, 3) : ['Gợi ý chung dành cho bạn'];
 }
 
+/** Điểm quan hệ với tác giả bài: bạn bè = 1, người mình theo dõi = 0,7, người lạ = 0. */
+function socialPoints(authorId: string, friends: Set<string>, followed: Set<string>) {
+  if (friends.has(authorId)) return 1;
+  if (followed.has(authorId)) return 0.7;
+  return 0;
+}
+
 /** Xếp hạng các bài ứng viên cho một người xem: điểm cao trước. */
 export async function rankPosts(viewerId: string, candidates: Doc[], declared: string[] = [], now = Date.now()): Promise<ScoredPost[]> {
   const [profile, follows, friends, seenIds, reportRows, closeness] = await Promise.all([
@@ -191,7 +198,7 @@ export async function rankPosts(viewerId: string, candidates: Doc[], declared: s
       const topics: string[] = post.topics;
       const authorId = getId(post.author);
       const ageHours = (now - new Date(post.createdAt).getTime()) / 3_600_000;
-      const social = friends.has(authorId) ? 1 : followed.has(authorId) ? 0.7 : 0;
+      const social = socialPoints(authorId, friends, followed);
       const engagement = Math.log1p(post.reactions.length + 2 * post.commentsCount) / 5;
       const trending = (coldStart ? 3 : 0.8) * (heat(post) / maxHeat);
       const spam = Math.min(SPAM.maxReports, SPAM.perReport * (reports.get(getId(post)) ?? 0)) + Math.min(SPAM.maxBurst, SPAM.perExtra * Math.max(0, (perAuthor.get(authorId) ?? 0) - SPAM.freeBurst));
