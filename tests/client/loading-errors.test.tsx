@@ -13,15 +13,24 @@ import { ErrorBoundary } from '../../src/components/ErrorBoundary';
 
 // Khung xương khi tải, màn hình lỗi có "Thử lại", và ErrorBoundary chặn lỗi không lường trước.
 
+const originalGet = apiModule.api.get;
 beforeEach(() => installBrowserStubs());
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  apiModule.api.get = originalGet; // test lỗi giữa chừng cũng không để lại api.get giả cho test sau
+});
 
 /** Làm một request GET treo cho tới khi gọi release(). */
 const holdGet = (match: (path: string) => boolean) => {
-  const original = apiModule.api.get;
-  let release!: () => void;
-  apiModule.api.get = (p: string) => (match(p) ? new Promise((resolve) => (release = () => resolve(original(p)))) : original(p));
-  return { release: () => release(), restore: () => void (apiModule.api.get = original) };
+  let release: (() => void) | undefined;
+  apiModule.api.get = (p: string) => (match(p) ? new Promise((resolve) => (release = () => resolve(originalGet(p)))) : originalGet(p));
+  return {
+    release: async () => {
+      await waitFor(() => expect(release).toBeDefined()); // máy chậm: request có thể chưa kịp gửi đi
+      release!();
+    },
+    restore: () => void (apiModule.api.get = originalGet),
+  };
 };
 
 describe('Skeleton / PostSkeleton / ListSkeleton', () => {
@@ -80,7 +89,7 @@ describe('Trang Thông báo', () => {
     renderApp('/notifications', { seed: () => void (db.notifications = []) });
     expect(await screen.findByRole('status', { name: 'Đang tải danh sách' })).toBeTruthy();
     expect(screen.queryByText('Chưa có thông báo nào')).toBeNull();
-    hold.release();
+    await hold.release();
     expect(await screen.findByText('Chưa có thông báo nào')).toBeTruthy();
     expect(screen.queryByRole('status', { name: 'Đang tải danh sách' })).toBeNull();
     hold.restore();
@@ -112,7 +121,7 @@ describe('Trang Bạn bè', () => {
     expect(await screen.findByRole('status', { name: 'Đang tải danh sách' })).toBeTruthy();
     expect(screen.queryByText('Chưa có bạn bè nào')).toBeNull();
     expect(screen.queryByText('Bạn Một', { selector: 'b' })).toBeNull();
-    hold.release();
+    await hold.release();
     expect(await screen.findByText('Bạn Một', { selector: 'b' })).toBeTruthy();
     hold.restore();
   });
@@ -137,7 +146,7 @@ describe('Trang Bạn bè', () => {
     await screen.findByRole('status', { name: 'Đang tải danh sách' });
     await user.click(screen.getByRole('button', { name: /Gợi ý/ }));
     expect(await screen.findByText('Người Lạ')).toBeTruthy();
-    hold.release();
+    await hold.release();
     hold.restore();
   });
 });

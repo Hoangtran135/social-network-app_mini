@@ -10,6 +10,13 @@ import { api, ApiError, getToken, setToken } from '../../src/utils/api';
 import { pageParams } from '../../server/pagination';
 import { canViewContent } from '../../server/privacyRules';
 
+// Giả lập socket và người đăng nhập cho phần test ChatWindows bên dưới.
+// (vi.mock / vi.hoisted luôn chạy trước mọi thứ trong file nên phải đặt ở đầu file.)
+const handlers = vi.hoisted(() => new Set<(p: unknown) => void>());
+const auth = vi.hoisted(() => ({ me: { id: 'me' } }));
+vi.mock('../../src/utils/socket', () => ({ getSocket: () => ({ on: (_e: string, fn: (p: unknown) => void) => handlers.add(fn), off: (_e: string, fn: (p: unknown) => void) => handlers.delete(fn) }) }));
+vi.mock('../../src/context/AuthContext', () => ({ useAuth: () => ({ currentUser: auth.me }) }));
+
 // MA TRẬN PHÍA GIAO DIỆN: kiểm tra mọi giá trị trong từng khoảng của các hàm định dạng / hook / component nhỏ.
 
 describe('timeAgo — mọi mốc thời gian', () => {
@@ -178,10 +185,6 @@ describe('canViewContent — bảng chân trị đầy đủ (3 quyền × tác 
 });
 
 describe('ChatWindows — tin nhắn tới có mở hộp thoại không? (2×3×2×2×2 = 48 tổ hợp)', () => {
-  const handlers = vi.hoisted(() => new Set<(p: unknown) => void>());
-  const auth = vi.hoisted(() => ({ me: { id: 'me' } }));
-  vi.mock('../../src/utils/socket', () => ({ getSocket: () => ({ on: (_e: string, fn: (p: unknown) => void) => handlers.add(fn), off: (_e: string, fn: (p: unknown) => void) => handlers.delete(fn) }) }));
-  vi.mock('../../src/context/AuthContext', () => ({ useAuth: () => ({ currentUser: auth.me }) }));
 
   let Provider: typeof import('../../src/context/ChatWindowsContext').ChatWindowsProvider;
   let useWindows: typeof import('../../src/context/ChatWindowsContext').useChatWindows;

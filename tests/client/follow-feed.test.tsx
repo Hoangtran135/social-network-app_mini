@@ -168,15 +168,21 @@ describe('Sắp xếp bảng tin', () => {
 describe('Khung xương và lỗi khi tải bảng tin', () => {
   it('đang tải → khung xương, chưa hiện màn hình trống; xong thì hiện bài', async () => {
     const original = apiModule.api.get;
-    let release!: () => void;
+    let release: (() => void) | undefined;
     apiModule.api.get = (p: string) => (p.startsWith('/posts?limit') ? new Promise((r) => (release = () => r(original(p)))) : original(p));
-    renderApp('/');
-    expect(await screen.findByRole('status', { name: 'Đang tải bài viết' })).toBeTruthy();
-    expect(screen.queryByText('Chưa có bài viết nào')).toBeNull();
-    release();
-    expect(await feedLoaded()).toBeTruthy();
-    expect(screen.queryByRole('status', { name: 'Đang tải bài viết' })).toBeNull();
-    apiModule.api.get = original;
+    try {
+      renderApp('/');
+      expect(await screen.findByRole('status', { name: 'Đang tải bài viết' })).toBeTruthy();
+      expect(screen.queryByText('Chưa có bài viết nào')).toBeNull();
+      // Máy chậm thì khung xương có thể hiện trước khi bảng tin kịp gửi yêu cầu → đợi yêu cầu được gửi rồi mới trả kết quả.
+      await waitFor(() => expect(release).toBeDefined());
+      release!();
+      expect(await feedLoaded()).toBeTruthy();
+      expect(screen.queryByRole('status', { name: 'Đang tải bài viết' })).toBeNull();
+    } finally {
+      // Luôn trả lại hàm gốc, kể cả khi test hỏng, để không kéo các test sau hỏng theo.
+      apiModule.api.get = original;
+    }
   });
 
   it('tải lỗi → màn hình lỗi thân thiện; "Thử lại" tải lại được', async () => {
