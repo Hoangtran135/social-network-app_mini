@@ -10,6 +10,7 @@ import { friendRequestToJson, userToJson, Doc } from '../formatResponse';
 import { emitToUser } from '../socketServer';
 import { isBlockedBetween, getBlockedIds, getFriendIds } from '../privacyRules';
 import { rankFriendSuggestions } from '../recommend';
+import { getCloseness } from '../closeness';
 
 // API bạn bè (/api/friends): danh sách bạn, gợi ý kết bạn, gửi / chấp nhận (chấp nhận = tự động theo dõi nhau) / từ chối / huỷ lời mời, huỷ kết bạn.
 
@@ -19,7 +20,8 @@ friendsRouter.use(requireAuth);
 /** Lấy danh sách bạn bè của một người */
 async function getFriendList(userId: string) {
   const friendships = await FriendshipModel.find({ $or: [{ userA: userId }, { userB: userId }] }).populate(['userA', 'userB']);
-  return friendships.map((f: Doc) => userToJson(f.userA.id === userId ? f.userB : f.userA));
+  const friends = friendships.map((f: Doc) => userToJson(f.userA.id === userId ? f.userB : f.userA));
+  return friends.filter((friend) => friend !== null); // bỏ tài khoản không còn tồn tại
 }
 
 /** Tìm lời mời kết bạn liên quan tới người dùng */
@@ -28,9 +30,11 @@ async function findRequestOfUser(id: string, userId: string, role: 'sender' | 'r
   return request && request[role].toString() === userId ? request : null;
 }
 
-/** Lấy danh sách bạn bè của mình */
+/** Lấy danh sách bạn bè của mình: người thân thiết hơn (hay tương tác gần đây) đứng trước. */
 friendsRouter.get('/', async (req, res) => {
-  res.json({ friends: await getFriendList(req.userId) });
+  const [friends, closeness] = await Promise.all([getFriendList(req.userId), getCloseness(req.userId)]);
+  const pointsOf = (friend: { id: string }) => closeness.get(friend.id) || 0;
+  res.json({ friends: [...friends].sort((a, b) => pointsOf(b) - pointsOf(a)) });
 });
 
 /** Lấy danh sách bạn bè của người khác */

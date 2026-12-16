@@ -14,6 +14,7 @@ import { getFriendIds } from './privacyRules';
 import { topicLabel } from './topics';
 import { Doc, getId } from './formatResponse';
 import { escapeRegex } from './regex';
+import { closenessLevel, getCloseness } from './closeness';
 
 // THUẬT TOÁN GỢI Ý theo điểm chung và HÀNH VI (không cần AI bên ngoài, chạy ngay trong server):
 //   1) Hồ sơ sở thích của một người = điểm theo từng chủ đề. Nguồn điểm:
@@ -21,7 +22,8 @@ import { escapeRegex } from './regex';
 //        • bài đã thả cảm xúc +1, đã bình luận +2, tự đăng +1,5   (giảm dần theo tuổi của bài, tối thiểu 20%)
 //        • CỬ CHỈ: xem bài +0,3 · dừng lại đọc đến +1,2 · bấm mở +1 · lưu +2 · chia sẻ +3   (giảm một nửa sau mỗi 14 ngày)
 //        • TÍN HIỆU ÂM: ẩn bài −2 · "không quan tâm chủ đề này" −3                                   (cũng giảm dần)
-//   2) Bài gợi ý: điểm = hợp chủ đề + quan hệ với tác giả + độ mới + tương tác + "đang thịnh hành" − bài đã xem − chủ đề bị né.
+//   2) Bài gợi ý: điểm = hợp chủ đề + quan hệ với tác giả + ĐỘ THÂN THIẾT với tác giả (server/closeness.ts) + độ mới + tương tác
+//      + "đang thịnh hành" − bài đã xem − chủ đề bị né.
 //      Sau đó ĐA DẠNG HOÁ (không để cùng một người / chủ đề liền nhau) và CHÈN BÀI KHÁM PHÁ (cứ 7 bài có 1 bài ngoài sở thích, tránh "bong bóng lọc").
 //   3) Người mới chưa có sở thích → ưu tiên bài đang thịnh hành (cold start).
 //   4) Bạn bè gợi ý: bạn chung + chung sở thích + chung nhóm / trang + cùng nơi sống.
@@ -84,6 +86,9 @@ const affinity = (topics: string[], profile: InterestProfile, scale: number) => 
 /** Mức "né": các chủ đề của bài mà người xem đã ẩn / bấm không quan tâm (phần âm của hồ sơ). */
 const aversion = (topics: string[], profile: InterestProfile, scale: number) => (scale > 0 ? topics.reduce((sum, t) => sum + Math.max(0, -(profile.get(t) ?? 0)) / scale, 0) : 0);
 
+/** Mức hợp sở thích của một danh sách chủ đề (0 = không hợp; mỗi chủ đề góp tối đa 1). Dùng cho Reels. */
+export const interestMatch = (topics: string[], profile: InterestProfile) => affinity(topics, profile, scaleOf(profile));
+
 export interface ScoredPost {
   post: Doc;
   score: number;
@@ -143,6 +148,7 @@ function withExploration(list: ScoredPost[], profile: InterestProfile): ScoredPo
 interface Parts {
   affinity: number;
   social: number;
+  closeness: number; // 0..1: mức thân thiết với người đăng
   recency: number;
   heat: number; // 0..1: độ thịnh hành so với bài thịnh hành nhất
 }
@@ -151,7 +157,8 @@ interface Parts {
 function explain(matched: string[], parts: Parts): string[] {
   const reasons: string[] = [];
   if (matched.length && parts.affinity > 0) reasons.push(`Bạn quan tâm ${matched.slice(0, 2).map(topicLabel).join(', ')}`);
-  if (parts.social >= 1) reasons.push('Bài của bạn bè');
+  if (parts.closeness >= 0.5) reasons.push('Bạn hay tương tác với người đăng');
+  else if (parts.social >= 1) reasons.push('Bài của bạn bè');
   else if (parts.social > 0) reasons.push('Bạn đang theo dõi người đăng');
   if (parts.heat >= 0.5) reasons.push('Đang được nhiều người quan tâm');
   if (parts.recency >= 0.7) reasons.push('Bài mới đăng');
@@ -160,12 +167,13 @@ function explain(matched: string[], parts: Parts): string[] {
 
 /** Xếp hạng các bài ứng viên cho một người xem: điểm cao trước. */
 export async function rankPosts(viewerId: string, candidates: Doc[], declared: string[] = [], now = Date.now()): Promise<ScoredPost[]> {
-  const [profile, follows, friends, seenIds, reportRows] = await Promise.all([
+  const [profile, follows, friends, seenIds, reportRows, closeness] = await Promise.all([
     getInterestProfile(viewerId, declared, now),
     FollowModel.find({ follower: viewerId }).select('following').lean(),
     getFriendIds(viewerId),
     SignalModel.distinct('post', { user: viewerId, type: { $in: ['view', 'dwell'] }, createdAt: { $gte: new Date(now - 2 * DAY) } }),
     ReportModel.aggregate([{ $match: { targetType: 'post', status: 'pending', targetId: { $in: candidates.map(getId) } } }, { $group: { _id: '$targetId', n: { $sum: 1 } } }]),
+    getCloseness(viewerId, now),
   ]);
   const reports = new Map<string, number>(reportRows.map((row: { _id: string; n: number }) => [row._id, row.n]));
   const perAuthor = new Map<string, number>();
@@ -187,8 +195,8 @@ export async function rankPosts(viewerId: string, candidates: Doc[], declared: s
       const engagement = Math.log1p(post.reactions.length + 2 * post.commentsCount) / 5;
       const trending = (coldStart ? 3 : 0.8) * (heat(post) / maxHeat);
       const spam = Math.min(SPAM.maxReports, SPAM.perReport * (reports.get(getId(post)) ?? 0)) + Math.min(SPAM.maxBurst, SPAM.perExtra * Math.max(0, (perAuthor.get(authorId) ?? 0) - SPAM.freeBurst));
-      const parts: Parts = { affinity: affinity(topics, profile, scale), social, recency: Math.exp(-ageHours / 48), heat: heat(post) / maxHeat };
-      const score = 3 * parts.affinity + 1.5 * social + 2 * parts.recency + engagement + trending - (seen.has(getId(post)) ? 1.2 : 0) - 2 * aversion(topics, profile, scale) - spam;
+      const parts: Parts = { affinity: affinity(topics, profile, scale), social, closeness: closenessLevel(closeness, authorId), recency: Math.exp(-ageHours / 48), heat: heat(post) / maxHeat };
+      const score = 3 * parts.affinity + 1.5 * social + 1.5 * parts.closeness + 2 * parts.recency + engagement + trending - (seen.has(getId(post)) ? 1.2 : 0) - 2 * aversion(topics, profile, scale) - spam;
       const matchedTopics = topics.filter((t) => (profile.get(t) ?? 0) > 0);
       return { post, score, matchedTopics, exploration: false, why: explain(matchedTopics, parts) };
     })

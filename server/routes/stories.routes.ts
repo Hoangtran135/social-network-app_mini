@@ -6,22 +6,58 @@ import { validate, createStorySchema, reactStorySchema } from '../validation';
 import { createNotification } from '../createNotification';
 import { storyToJson, getId, Doc } from '../formatResponse';
 import { getFriendAndBlockedIds, canViewContent, emitToAllowedViewers } from '../privacyRules';
+import { Closeness, getCloseness } from '../closeness';
 
 // API story (/api/stories): xem các story còn hạn, đăng story (hết hạn sau 24 giờ), xoá, ghi nhận người đã xem, thả cảm xúc nhanh.
+// Thứ tự story KHÔNG theo thời gian thuần mà theo độ ưu tiên (xem sortStories).
 
 export const storiesRouter = Router();
 storiesRouter.use(requireAuth);
 
 const DAY = 24 * 60 * 60 * 1000;
 
-/** Lấy danh sách story */
+/**
+ * Xếp story theo NGƯỜI ĐĂNG (story của cùng một người luôn đứng liền nhau), thứ tự ưu tiên:
+ *   1. story của chính mình  2. người còn story mình CHƯA xem  3. người thân thiết hơn  4. người vừa đăng gần đây hơn.
+ * Trong cùng một người: story mới hơn đứng trước.
+ */
+export function sortStories(stories: Doc[], viewerId: string, closeness: Closeness): Doc[] {
+  // Tóm tắt cho từng người đăng
+  const owners = new Map<string, { isMine: boolean; hasUnseen: boolean; close: number; newest: number }>();
+  for (const story of stories) {
+    const ownerId = getId(story.user);
+    const time = new Date(story.createdAt).getTime();
+    const seen = story.viewers.some((v: Doc) => getId(v.user) === viewerId);
+    const owner = owners.get(ownerId) || { isMine: ownerId === viewerId, hasUnseen: false, close: closeness.get(ownerId) || 0, newest: 0 };
+    if (!seen) owner.hasUnseen = true;
+    owner.newest = Math.max(owner.newest, time);
+    owners.set(ownerId, owner);
+  }
+
+  return [...stories].sort((a, b) => {
+    const idA = getId(a.user);
+    const idB = getId(b.user);
+    const timeDiff = new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+    if (idA === idB) return timeDiff; // cùng người: mới trước
+
+    const x = owners.get(idA)!;
+    const y = owners.get(idB)!;
+    if (x.isMine !== y.isMine) return x.isMine ? -1 : 1;
+    if (x.hasUnseen !== y.hasUnseen) return x.hasUnseen ? -1 : 1;
+    if (x.close !== y.close) return y.close - x.close;
+    if (x.newest !== y.newest) return y.newest - x.newest;
+    return idA < idB ? -1 : 1; // hoà hết thì cố định theo id để thứ tự không nhảy lung tung
+  });
+}
+
+/** Lấy danh sách story còn hạn mà mình được xem, đã xếp theo độ ưu tiên. */
 storiesRouter.get('/', async (req, res) => {
   const stories = await StoryModel.find({ expiresAt: { $gt: new Date() } })
     .sort({ createdAt: -1 })
     .populate(['user', 'viewers.user', 'reactions.user']);
-  const { friendIds, blockedIds } = await getFriendAndBlockedIds(req.userId);
+  const [{ friendIds, blockedIds }, closeness] = await Promise.all([getFriendAndBlockedIds(req.userId), getCloseness(req.userId)]);
   const visible = stories.filter((s: Doc) => canViewContent(getId(s.user), req.userId, s.privacy, friendIds, blockedIds));
-  res.json({ stories: visible.map(storyToJson) });
+  res.json({ stories: sortStories(visible, req.userId, closeness).map(storyToJson) });
 });
 
 /** Đăng story */

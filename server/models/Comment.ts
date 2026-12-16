@@ -20,5 +20,6 @@ const commentSchema = new Schema(
 );
 
 commentSchema.index({ post: 1, createdAt: 1 });
+commentSchema.index({ author: 1, createdAt: -1 }); // bình luận gần đây của một người (sở thích, độ thân thiết)
 
 export const CommentModel = mongoose.models.Comment || mongoose.model('Comment', commentSchema);
