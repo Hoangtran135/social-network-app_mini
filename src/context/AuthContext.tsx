@@ -6,10 +6,17 @@ import { disconnectSocket } from '../utils/socket';
 // Quản lý ĐĂNG NHẬP cho toàn ứng dụng: người đang đăng nhập (currentUser), đăng nhập, đăng ký, đăng xuất,
 // sửa hồ sơ, chặn / bỏ chặn. Component nào cần thì gọi: const { currentUser, logout } = useAuth();
 
+/** Lỗi 401 = server từ chối token (hết hạn / không hợp lệ / tài khoản bị khoá). Lỗi khác chỉ là trục trặc tạm thời. */
+const isTokenRejected = (error: unknown) => error instanceof ApiError && error.status === 401;
+
 function useAuthState() {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   // Đang kiểm tra token lúc mở app (trong lúc này App.tsx hiện vòng xoay)
   const [isLoading, setIsLoading] = useState(true);
+  // Lúc mở app không hỏi được server (mất mạng, server bận) → App.tsx hiện màn hình "Thử lại" thay vì đăng xuất
+  const [connectionFailed, setConnectionFailed] = useState(false);
+  // Tăng lên mỗi lần bấm "Thử lại" → useEffect bên dưới chạy lại bước kiểm tra token
+  const [attempt, setAttempt] = useState(0);
 
   // Mở app: có token thì hỏi server token còn hợp lệ không và lấy thông tin người dùng
   useEffect(() => {
@@ -17,9 +24,12 @@ function useAuthState() {
     api
       .get<{ user: User }>('/auth/me')
       .then(({ user }) => setCurrentUser(user))
-      .catch(() => setToken(null))
+      .catch((error) => {
+        if (isTokenRejected(error)) setToken(null); // token hỏng → bỏ token, RequireLogin đưa về /login
+        else setConnectionFailed(true); // mất mạng / server bận (429, 500): GIỮ token để thử lại, không đăng xuất oan
+      })
       .finally(() => setIsLoading(false));
-  }, []);
+  }, [attempt]);
 
   // Phiên bị server chấm dứt (token hết hạn, tài khoản bị khoá...) → coi như đã đăng xuất; RequireLogin sẽ chuyển về /login
   useEffect(() => {
@@ -49,6 +59,13 @@ function useAuthState() {
   return {
     currentUser,
     isLoading,
+    connectionFailed,
+    /** Bấm "Thử lại" trên màn hình lỗi kết nối → kiểm tra token lại từ đầu. */
+    retryConnection: () => {
+      setConnectionFailed(false);
+      setIsLoading(true);
+      setAttempt((count) => count + 1);
+    },
     /** true = đã đăng nhập; chuỗi = tài khoản bị khoá (lời nhắn của server); false = sai email / mật khẩu hoặc lỗi khác. */
     login: async (email: string, password: string) => {
       const result = await signIn('/auth/login', { email, password });

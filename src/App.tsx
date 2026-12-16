@@ -43,10 +43,25 @@ import { titleForPath } from './utils/pageTitle';
 // Component gốc của giao diện: bọc các "Provider" (dữ liệu dùng chung) và khai báo đường dẫn → trang.
 // Thứ tự lồng Provider quan trọng: SocialProvider cần biết ai đang đăng nhập nên phải nằm TRONG AuthProvider.
 
-/** Trang cần đăng nhập: đang kiểm tra token thì hiện vòng xoay, chưa đăng nhập thì chuyển về /login. */
+/** Mở app mà không hỏi được server (mất mạng, server bận) → báo lỗi và cho thử lại, vẫn giữ đăng nhập. */
+const ConnectionError: React.FC = () => {
+  const { retryConnection } = useAuth();
+  return (
+    <div className="min-h-screen flex items-center justify-center p-4">
+      <div role="alert" className="card p-6 max-w-sm text-center space-y-3">
+        <p className="font-semibold">Không kết nối được tới máy chủ</p>
+        <p className="text-sm text-slate-500">Mạng đang chập chờn hoặc máy chủ đang bận. Vui lòng thử lại sau giây lát.</p>
+        <button className="btn-primary" onClick={retryConnection}>Thử lại</button>
+      </div>
+    </div>
+  );
+};
+
+/** Trang cần đăng nhập: đang kiểm tra token thì hiện vòng xoay, lỗi kết nối thì cho thử lại, chưa đăng nhập thì chuyển về /login. */
 const RequireLogin: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { currentUser, isLoading } = useAuth();
+  const { currentUser, isLoading, connectionFailed } = useAuth();
   if (isLoading) return <div className="min-h-screen"><PageLoading /></div>;
+  if (connectionFailed) return <ConnectionError />;
   return currentUser ? <>{children}</> : <Navigate to="/login" replace />;
 };
 

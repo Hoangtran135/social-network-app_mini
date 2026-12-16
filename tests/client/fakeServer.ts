@@ -25,7 +25,7 @@ export const makeUser = (id: string, name: string, extra: Partial<User> = {}): U
 interface Db {
   me: User; users: User[]; friends: string[]; posts: Post[]; comments: Comment[]; stories: Story[];
   requestsIn: FriendRequest[]; requestsOut: FriendRequest[]; conversations: Conversation[]; messages: Record<string, Message[]>;
-  notifications: NotificationItem[]; memories: Post[]; blocked: string[]; hidden: string[]; following: string[]; passwords: Record<string, string>; failNext: Set<string>;
+  notifications: NotificationItem[]; memories: Post[]; blocked: string[]; hidden: string[]; following: string[]; passwords: Record<string, string>; failNext: Set<string>; tokenExpired: boolean;
   pages: Page[]; pageFollows: string[]; pageAdmins: Record<string, string[]>;
   admin: AdminDb;
   suggestionReasons: Record<string, string[]>;
@@ -88,6 +88,7 @@ export function resetDb() {
     following: [],
     passwords: { 'u1@test.vn': 'secret123' },
     failNext: new Set<string>(),
+    tokenExpired: false, // true = token trong máy đã hết hạn → GET /auth/me trả 401
     admin: seedAdmin(),
     suggestionReasons: { s1: ['2 bạn chung', 'Cùng quan tâm: Làm đẹp'] } as Record<string, string[]>,
     trending: { topics: [{ id: 'lam-dep', label: 'Làm đẹp', count: 5 }, { id: 'du-lich', label: 'Du lịch', count: 3 }], hashtags: [{ tag: 'dulich', count: 4 }] } as Trending,
@@ -150,7 +151,7 @@ const route = (method: string, pattern: string, handler: Handler) => routes.push
 
 // ---------- Tài khoản ----------
 route('GET', '/auth/me', () => {
-  if (!token) fail(401, 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn.');
+  if (!token || db.tokenExpired) fail(401, 'Phiên đăng nhập không hợp lệ hoặc đã hết hạn.');
   return { user: db.me };
 });
 route('POST', '/auth/login', (_m, b) => {
