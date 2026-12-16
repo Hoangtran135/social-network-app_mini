@@ -1,7 +1,7 @@
 import "express-async-errors"; // Express 4 không tự bắt lỗi trong route async → import này để lỗi (vd id sai định dạng) trả JSON thay vì treo request
 import express from "express";
 import cors from "cors";
-import rateLimit from "express-rate-limit";
+import { rateLimit } from "express-rate-limit";
 import mongoSanitize from "express-mongo-sanitize";
 import { authRouter } from "./routes/auth.routes";
 import { usersRouter } from "./routes/users.routes";
