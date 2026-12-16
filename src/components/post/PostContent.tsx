@@ -1,19 +1,35 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { splitHashtags } from '../../utils/hashtag';
 
 // Nội dung bài viết: giữ nguyên xuống dòng và biến mỗi #hashtag thành liên kết tới trang /hashtag/<tag>.
+// collapsible = true: bài dài hơn LONG_POST_CHARS ký tự chỉ hiện phần đầu, kèm nút "Xem thêm" / "Thu gọn".
 
-export const PostContent: React.FC<{ text: string; className?: string }> = ({ text, className = '' }) => (
-  <p className={`whitespace-pre-line break-words ${className}`}>
-    {splitHashtags(text).map((part, i) =>
-      part.type === 'tag' ? (
-        <Link key={i} to={`/hashtag/${encodeURIComponent(part.tag)}`} className="text-blue-600 font-semibold hover:underline">
-          {part.label}
-        </Link>
-      ) : (
-        <React.Fragment key={i}>{part.text}</React.Fragment>
-      )
-    )}
-  </p>
-);
+export const LONG_POST_CHARS = 400;
+
+export const PostContent: React.FC<{ text: string; className?: string; collapsible?: boolean }> = ({ text, className = '', collapsible = false }) => {
+  const [expanded, setExpanded] = useState(false);
+  const isLong = collapsible && text.length > LONG_POST_CHARS;
+  const shownText = isLong && !expanded ? `${text.slice(0, LONG_POST_CHARS).trimEnd()}…` : text;
+
+  return (
+    <div className={className}>
+      <p className="whitespace-pre-line break-words">
+        {splitHashtags(shownText).map((part, i) =>
+          part.type === 'tag' ? (
+            <Link key={i} to={`/hashtag/${encodeURIComponent(part.tag)}`} className="text-blue-600 font-semibold hover:underline">
+              {part.label}
+            </Link>
+          ) : (
+            <React.Fragment key={i}>{part.text}</React.Fragment>
+          )
+        )}
+      </p>
+      {isLong && (
+        <button type="button" onClick={() => setExpanded(!expanded)} aria-expanded={expanded} className="mt-1 text-sm font-semibold text-slate-500 hover:underline">
+          {expanded ? 'Thu gọn' : 'Xem thêm'}
+        </button>
+      )}
+    </div>
+  );
+};

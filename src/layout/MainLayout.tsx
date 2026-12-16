@@ -9,10 +9,11 @@ import { ChatWindowsLayer } from '../components/chat/ChatWindowsLayer';
 import { Toast } from '../components/Toast';
 import { VerifyEmailBanner } from '../components/VerifyEmailBanner';
 import { ErrorBoundary } from '../components/ErrorBoundary';
+import { BackToTopButton } from '../components/BackToTopButton';
 
 // Bố cục chung của mọi trang sau khi đăng nhập: thanh điều hướng trên cùng, sidebar trái,
 // nội dung trang ở giữa (<Outlet />), sidebar phải (chỉ ở bảng tin), thanh điều hướng dưới (chỉ điện thoại),
-// cửa sổ chat nổi và toast.
+// cửa sổ chat nổi, toast và nút "Lên đầu trang".
 // Trang con muốn mở hộp thoại đăng bài thì gọi: const openCreatePost = useOutletContext<() => void>();
 
 export const MainLayout: React.FC = () => {
@@ -51,6 +52,7 @@ export const MainLayout: React.FC = () => {
       {isCreatePostOpen && <PostFormModal onClose={() => setIsCreatePostOpen(false)} />}
       <ChatWindowsLayer />
       <Toast />
+      <BackToTopButton />
     </div>
   );
 };

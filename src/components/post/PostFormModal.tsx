@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Smile, X, Image as ImageIcon, Trash2, Loader2, UserPlus, Video as VideoIcon, MapPin, Tag, BarChart3 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useSocial } from '../../context/SocialContext';
@@ -12,10 +12,12 @@ import { MentionSuggestions } from './MentionSuggestions';
 import { TopicPicker } from '../TopicPicker';
 import { PollEditor } from './PollParts';
 import { PollDraft, cleanPoll, emptyPoll } from '../../utils/poll';
+import { clearPostDraft, loadPostDraft, savePostDraft } from '../../utils/postDraft';
 
 // Hộp thoại đăng bài MỚI hoặc SỬA bài (có truyền post = đang sửa bài đó).
 // Gồm: nội dung (gõ @ để gắn thẻ, #hashtag tự thành liên kết), quyền riêng tư, ảnh HOẶC video, cảm xúc, check-in vị trí, gắn thẻ bạn bè.
 // wallOwner: có giá trị khi đăng lên tường người khác (mở từ trang cá nhân của họ).
+// Bài mới trên tường của mình có bản nháp tự lưu (xem utils/postDraft.ts).
 // Cách dùng: {open && <PostFormModal onClose={() => setOpen(false)} />}
 
 const FEELINGS = ['hạnh phúc 😊', 'hào hứng 🌟', 'thư giãn ☕', 'tuyệt vời 🌄', 'đang ăn 🍕', 'đang du lịch ✈️', 'đang code 💻', 'yêu đời ❤️'];
@@ -24,8 +26,14 @@ export const PostFormModal: React.FC<{ post?: Post; wallOwner?: User; groupId?: 
   const { createPost, createGroupPost, createPagePost, updatePost, friends } = useSocial();
   const { currentUser } = useAuth();
   const isEdit = !!post;
+  const userId = currentUser ? currentUser.id : 'guest';
 
-  const [content, setContent] = useState(post?.content || '');
+  // Bản nháp chỉ dùng khi đăng bài mới lên tường của chính mình
+  const usesDraft = !isEdit && !wallOwner && !groupId && !pageId;
+  const [savedDraft] = useState(() => (usesDraft ? loadPostDraft(userId) : '')); // bản nháp có sẵn lúc mở hộp thoại
+  const [showDraftNote, setShowDraftNote] = useState(savedDraft !== '');
+
+  const [content, setContent] = useState(post?.content || savedDraft);
   const [privacy, setPrivacy] = useState<Privacy>(post?.privacy || 'public');
   const [feeling, setFeeling] = useState(post?.feeling || '');
   const [location, setLocation] = useState(post?.location || '');
@@ -44,6 +52,17 @@ export const PostFormModal: React.FC<{ post?: Post; wallOwner?: User; groupId?: 
 
   useEscapeKey(onClose);
 
+  // Mỗi lần nội dung đổi thì lưu lại bản nháp
+  useEffect(() => {
+    if (usesDraft) savePostDraft(userId, content);
+  }, [usesDraft, userId, content]);
+
+  const discardDraft = () => {
+    clearPostDraft(userId);
+    setContent('');
+    setShowDraftNote(false);
+  };
+
   const isUploading = imageUpload.isUploading || videoUpload.isUploading;
   const isEmpty = !content.trim() && images.length === 0 && !video && !validPoll;
   const taggedUsers = friends.filter((f) => taggedIds.includes(f.id));
@@ -57,6 +76,7 @@ export const PostFormModal: React.FC<{ post?: Post; wallOwner?: User; groupId?: 
     else if (pageId) createPagePost(pageId, { content, images, video: video || undefined, poll: validPoll });
     else if (groupId) createGroupPost(groupId, { content, images, video: video || undefined, feeling: feeling || undefined, location: location.trim() || undefined, poll: validPoll, announcement: announcement || undefined });
     else createPost({ ...data, location: location.trim() || undefined, wallOwner, taggedUserIds: taggedIds });
+    if (usesDraft) clearPostDraft(userId); // đã đăng thì không cần bản nháp nữa
     onClose();
   };
 
@@ -100,6 +120,15 @@ export const PostFormModal: React.FC<{ post?: Post; wallOwner?: User; groupId?: 
             )}
           </div>
         </div>
+
+        {showDraftNote && (
+          <p className="flex items-center justify-between gap-2 text-xs text-slate-500 bg-slate-50 rounded-xl px-3 py-2">
+            Đã khôi phục bản nháp bạn viết dở.
+            <button type="button" onClick={discardDraft} className="font-semibold text-rose-600 hover:underline">
+              Bỏ bản nháp
+            </button>
+          </p>
+        )}
 
         <div className="relative">
           <textarea

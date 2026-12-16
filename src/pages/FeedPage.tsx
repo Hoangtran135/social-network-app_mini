@@ -5,13 +5,14 @@ import { useSocial } from '../context/SocialContext';
 import { useAuth } from '../context/AuthContext';
 import { Post } from '../types';
 import { postScore } from '../utils/feedScore';
+import { greetingFor, givenName } from '../utils/greeting';
 import { CreatePostBox } from '../components/post/CreatePostBox';
 import { PostCard } from '../components/post/PostCard';
 import { ForYouFeed } from '../components/post/ForYouFeed';
 import { StoryBar } from '../components/story/StoryBar';
 import { EmptyState, ErrorState, PostSkeleton, TabButton } from '../components/ui';
 
-// Trang bảng tin (/): thanh story, ô "Bạn đang nghĩ gì?", bộ lọc (tất cả / bạn bè / đang theo dõi),
+// Trang bảng tin (/): lời chào theo buổi, thanh story, ô "Bạn đang nghĩ gì?", bộ lọc (tất cả / bạn bè / đang theo dõi),
 // sắp xếp (mới nhất / nổi bật) và danh sách bài viết. Cuộn gần tới cuối danh sách thì tự tải thêm bài (cuộn vô hạn).
 // Đang tải lần đầu → khung xương; tải lỗi → màn hình lỗi có nút "Thử lại".
 
@@ -56,6 +57,11 @@ export const FeedPage: React.FC = () => {
 
   return (
     <div className="page-narrow">
+      {currentUser && (
+        <h1 className="mb-3 text-lg font-bold text-slate-800">
+          {greetingFor()}, {givenName(currentUser.name)} 👋
+        </h1>
+      )}
       <StoryBar />
       <CreatePostBox onClick={openCreatePost} />
 

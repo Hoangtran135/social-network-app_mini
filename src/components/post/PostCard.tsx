@@ -234,7 +234,7 @@ export const PostCard: React.FC<{ post: Post; groupRole?: GroupRole | null; page
       </div>
 
       {/* ----- Nội dung, video, lưới ảnh (bấm ảnh để phóng to) ----- */}
-      {post.content && <PostContent text={post.content} className="px-5 pb-3 text-slate-800" />}
+      {post.content && <PostContent text={post.content} collapsible className="px-5 pb-3 text-slate-800" />}
       {post.poll && <PollView postId={post.id} poll={post.poll} />}
       {!!post.topics?.length && (
         <div className="px-5 pb-3 flex flex-wrap gap-1.5" aria-label="Nhãn chủ đề">

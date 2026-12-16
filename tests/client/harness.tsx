@@ -37,6 +37,7 @@ export function installBrowserStubs() {
   Element.prototype.scrollIntoView = vi.fn();
   window.scrollTo = vi.fn() as unknown as typeof window.scrollTo;
   Object.defineProperty(navigator, 'clipboard', { value: { writeText: vi.fn().mockResolvedValue(undefined) }, configurable: true });
+  localStorage.clear(); // mỗi test bắt đầu với trình duyệt "sạch" (lịch sử tìm kiếm, bản nháp...)
 }
 
 export function renderApp(path = '/', { loggedIn = true, seed }: { loggedIn?: boolean; seed?: () => void } = {}) {
