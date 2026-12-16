@@ -7,6 +7,7 @@ import { PostModel } from '../server/models/Post';
 import { CommentModel } from '../server/models/Comment';
 import { FriendRequestModel } from '../server/models/FriendRequest';
 import { FriendshipModel } from '../server/models/Friendship';
+import { FollowModel } from '../server/models/Follow';
 import { ConversationModel } from '../server/models/Conversation';
 import { MessageModel } from '../server/models/Message';
 import { NotificationModel } from '../server/models/Notification';
@@ -53,6 +54,7 @@ async function main() {
     CommentModel.deleteMany({}),
     FriendRequestModel.deleteMany({}),
     FriendshipModel.deleteMany({}),
+    FollowModel.deleteMany({}),
     ConversationModel.deleteMany({}),
     MessageModel.deleteMany({}),
     NotificationModel.deleteMany({}),
@@ -109,6 +111,13 @@ async function main() {
   ];
   await FriendshipModel.insertMany(
     friendPairs.map(([a, b]) => ({ userA: a._id, userB: b._id, createdAt: ago(randInt(30, 900) * DAY) }))
+  );
+  // Quy tắc của app: kết bạn = tự động theo dõi nhau (giống route chấp nhận lời mời), nên dữ liệu mẫu cũng tạo theo dõi 2 chiều
+  await FollowModel.insertMany(
+    friendPairs.flatMap(([a, b]) => [
+      { follower: a._id, following: b._id },
+      { follower: b._id, following: a._id },
+    ])
   );
   const friendsOf = (u: SeedUser) =>
     friendPairs
