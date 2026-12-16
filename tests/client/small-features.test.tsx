@@ -162,3 +162,17 @@ describe('Bản nháp bài viết', () => {
     expect(loadPostDraft('u1')).toBe('Nháp trên tường');
   });
 });
+
+describe('Trang xem một bài (/post/:id)', () => {
+  it('khung bình luận mở sẵn', async () => {
+    renderApp('/post/p2');
+    expect(await within(await waitForPost('p2')).findByText('Bình luận đầu tiên')).toBeTruthy();
+    expect(within(post('p2')).getByRole('button', { name: 'Bình luận' }).getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('trên bảng tin thì khung bình luận vẫn đóng như cũ', async () => {
+    renderApp('/');
+    await feedLoaded();
+    expect(within(post('p2')).getByRole('button', { name: 'Bình luận' }).getAttribute('aria-expanded')).toBe('false');
+  });
+});

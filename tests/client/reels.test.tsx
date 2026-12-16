@@ -275,3 +275,22 @@ describe('Mở thẳng một reel & tải thêm', () => {
     expect(calls.filter((c) => c.path.startsWith('/reels?'))).toHaveLength(2); // không còn gì để tải
   });
 });
+
+describe('Sao chép liên kết reel', () => {
+  it('bấm nút → ghi liên kết /reels?reel=<id> vào clipboard + toast', async () => {
+    const { user } = renderApp('/reels');
+    const writeText = vi.spyOn(navigator.clipboard, 'writeText');
+    const reel = await reelOf('Reel của bạn một');
+    await user.click(within(reel).getByRole('button', { name: 'Sao chép liên kết reel' }));
+    expect(writeText).toHaveBeenCalledWith(expect.stringContaining('/reels?reel=rl1'));
+    expect(await screen.findByText('Đã sao chép liên kết reel!')).toBeTruthy();
+  });
+
+  it('trình duyệt không cho ghi clipboard → báo lỗi', async () => {
+    const { user } = renderApp('/reels');
+    vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValueOnce(new Error('denied'));
+    const reel = await reelOf('Reel của bạn một');
+    await user.click(within(reel).getByRole('button', { name: 'Sao chép liên kết reel' }));
+    expect(await screen.findByText('Không sao chép được liên kết.')).toBeTruthy();
+  });
+});

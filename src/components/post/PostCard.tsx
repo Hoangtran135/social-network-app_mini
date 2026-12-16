@@ -20,6 +20,7 @@ import { usePostSignals } from '../../hooks/usePostSignals';
 import { PollView } from './PollParts';
 import { queueSignal } from '../../utils/postSignals';
 import { topicById, topicLabel } from '../../utils/topics';
+import { postHref } from '../../utils/searchFormat';
 
 // Thẻ hiển thị MỘT bài viết (dùng ở bảng tin, trang cá nhân, đã lưu, kỷ niệm):
 // phần đầu (tác giả, thời gian, quyền riêng tư, menu "..."), nội dung + ảnh/video, số cảm xúc / bình luận / chia sẻ,
@@ -60,15 +61,24 @@ const MenuItem: React.FC<{ icon: LucideIcon; label: string; onClick: () => void;
 
 /** groupRole: vai trò của người xem trong nhóm của bài (chỉ truyền ở trang nhóm) — quản trị viên được xoá bài người khác, thành viên được báo cáo. */
 /** pageAdmin: người xem là quản trị viên của Trang đã đăng bài này (chỉ truyền ở trang của Trang) — được xoá bài của trang. */
-/** focusCommentId: mở sẵn khung bình luận và cuộn tới bình luận này (từ thông báo). */
-export const PostCard: React.FC<{ post: Post; groupRole?: GroupRole | null; pageAdmin?: boolean; focusCommentId?: string }> = ({ post, groupRole = null, pageAdmin = false, focusCommentId }) => {
+/**
+ * focusCommentId: mở sẵn khung bình luận và cuộn tới bình luận này (từ thông báo).
+ * startWithComments: mở sẵn khung bình luận (trang xem một bài).
+ */
+export const PostCard: React.FC<{ post: Post; groupRole?: GroupRole | null; pageAdmin?: boolean; focusCommentId?: string; startWithComments?: boolean }> = ({
+  post,
+  groupRole = null,
+  pageAdmin = false,
+  focusCommentId,
+  startWithComments = false,
+}) => {
   const { currentUser } = useAuth();
   const { toggleReaction, toggleSavePost, togglePinPost, sharePost, sharePostToChat, getOrCreateConversation, deletePost, hidePost, toggleComments, showToast, friends, deleteGroupPost, reportGroupPost, deletePagePost, togglePinCommunityPost } = useSocial();
   const { openChat } = useChatWindows();
   const confirm = useConfirm();
 
   const [menu, setMenu] = useState<'options' | 'reactions' | 'share' | null>(null);
-  const [showComments, setShowComments] = useState(!!focusCommentId);
+  const [showComments, setShowComments] = useState(startWithComments || !!focusCommentId);
   const [isEditing, setIsEditing] = useState(false);
   const [showSendToFriend, setShowSendToFriend] = useState(false);
   const [shareDialog, setShareDialog] = useState(false); // hộp thoại chia sẻ kèm lời bình
@@ -189,7 +199,7 @@ export const PostCard: React.FC<{ post: Post; groupRole?: GroupRole | null; page
                 icon={Copy}
                 label="Sao chép liên kết"
                 onClick={run(() => {
-                  navigator.clipboard.writeText(`${window.location.origin}/#post-${post.id}`);
+                  navigator.clipboard.writeText(window.location.origin + postHref(post)); // liên kết mở được bài ở mọi nơi
                   showToast('Đã sao chép liên kết bài viết!');
                 })}
               />

@@ -4,7 +4,8 @@ import { useSocial } from '../context/SocialContext';
 import { PostCard } from '../components/post/PostCard';
 import { ErrorState, PageLoading } from '../components/ui';
 
-// Trang xem MỘT bài viết (/post/:id): đích của kết quả tìm kiếm và của thông báo bình luận (?comment=). Bài không tồn tại hoặc không có quyền xem → màn hình lỗi.
+// Trang xem MỘT bài viết (/post/:id): đích của kết quả tìm kiếm, liên kết được chia sẻ và thông báo bình luận (?comment=).
+// Khung bình luận mở sẵn. Bài không tồn tại hoặc không có quyền xem → màn hình lỗi.
 
 export const PostPage: React.FC = () => {
   const { id = '' } = useParams();
@@ -23,7 +24,7 @@ export const PostPage: React.FC = () => {
   if (status === 'missing' || !post) return <ErrorState title="Không tìm thấy bài viết" description="Bài viết có thể đã bị xoá hoặc bạn không có quyền xem." />;
   return (
     <div className="page-narrow">
-      <PostCard post={post} focusCommentId={focusCommentId} />
+      <PostCard post={post} focusCommentId={focusCommentId} startWithComments />
     </div>
   );
 };

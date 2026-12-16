@@ -433,7 +433,7 @@ describe('Thẻ bài viết — menu "..." và chia sẻ', () => {
     const writeText = vi.spyOn(navigator.clipboard, 'writeText');
     await openMenu(user, 'p1');
     await user.click(within(post('p1')).getByText('Sao chép liên kết'));
-    expect(writeText).toHaveBeenCalledWith(expect.stringContaining('#post-p1'));
+    expect(writeText).toHaveBeenCalledWith(expect.stringContaining('/post/p1'));
     expect(await screen.findByText('Đã sao chép liên kết bài viết!')).toBeTruthy();
   });
 
