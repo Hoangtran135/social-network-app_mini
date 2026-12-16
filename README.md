@@ -1,10 +1,12 @@
 # Social Network App
 
-Website mạng xã hội full-stack: đăng bài, kết bạn, nhắn tin realtime, gọi video/thoại, story, nhóm, thông báo và trang quản trị.
+Website mạng xã hội full-stack: đăng bài, kết bạn, nhắn tin realtime, story, nhóm, trang (fanpage), reels, thông báo, gợi ý nội dung theo sở thích và trang quản trị.
 
 Repo: https://github.com/Hoangtran135/social-network-app_mini.git
 
 > Danh sách đầy đủ chức năng hiện có: [FEATURES.md](FEATURES.md) · Ý tưởng phát triển tiếp: [FEATURE_IDEAS.md](FEATURE_IDEAS.md)
+>
+> Đọc code: [docs/CAU-TRUC-FRONTEND.md](docs/CAU-TRUC-FRONTEND.md) (cấu trúc giao diện, luồng dữ liệu) · [docs/THUAT-TOAN.md](docs/THUAT-TOAN.md) (các thuật toán xếp hạng, công thức)
 
 ## Công nghệ sử dụng
 
@@ -15,7 +17,7 @@ Repo: https://github.com/Hoangtran135/social-network-app_mini.git
 
 ## Yêu cầu môi trường
 
-- Node.js 20+
+- Node.js 22+ (bản LTS)
 - MongoDB (local hoặc remote)
 
 ## Chạy dự án ở local
@@ -31,15 +33,18 @@ Repo: https://github.com/Hoangtran135/social-network-app_mini.git
    npm install
    ```
 
-3. Tạo file `.env` ở thư mục gốc:
+3. Tạo file `.env` ở thư mục gốc bằng cách sao chép `.env.example`:
+   ```bash
+   cp .env.example .env
    ```
-   PORT=3000
-   NODE_ENV=development
-   MONGODB_URI=mongodb://127.0.0.1:27017/social-network-app
-   JWT_ACCESS_SECRET=doi-thanh-chuoi-ngau-nhien-cua-ban
-   JWT_REFRESH_SECRET=doi-thanh-chuoi-ngau-nhien-khac
-   CORS_ORIGIN=http://localhost:3000
-   ```
+   Các biến chính:
+   | Biến | Ý nghĩa |
+   |---|---|
+   | `PORT` | Cổng chạy server (mặc định `3000`) |
+   | `MONGODB_URI` | Địa chỉ MongoDB |
+   | `JWT_SECRET` | Chuỗi bí mật để ký token đăng nhập — **bắt buộc khi chạy production** (thiếu thì server không khởi động) |
+   | `CORS_ORIGIN` | Các địa chỉ giao diện được phép gọi API khi chạy production (cách nhau bằng dấu phẩy) |
+   | `SMTP_*` | (Tuỳ chọn) gửi email quên mật khẩu / xác minh email. Chưa cấu hình thì khi chạy dev, liên kết được in ra terminal |
 
 4. Đảm bảo MongoDB đang chạy ở local (hoặc trỏ `MONGODB_URI` tới cụm MongoDB khác).
 
@@ -47,7 +52,7 @@ Repo: https://github.com/Hoangtran135/social-network-app_mini.git
    ```bash
    npm run dev
    ```
-   Mặc định chạy tại `http://localhost:3000`.
+   Mặc định chạy tại `http://localhost:3000` (hoặc cổng đặt trong `PORT`).
 
 ## Các lệnh chính
 
@@ -57,6 +62,8 @@ Repo: https://github.com/Hoangtran135/social-network-app_mini.git
 | `npm run build` | Build frontend (Vite) + bundle backend (esbuild) ra `dist/` |
 | `npm run start` | Chạy bản production đã build (`dist/server.cjs`) |
 | `npm run lint` | Kiểm tra code bằng ESLint |
+| `npm run typecheck` | Kiểm tra kiểu TypeScript (cả server và giao diện) |
+| `npm test` / `npm run test:coverage` | Chạy toàn bộ test / chạy kèm đo độ phủ |
 
 ## Quản lý dữ liệu demo (thư mục `db/`)
 
@@ -68,6 +75,9 @@ Repo: https://github.com/Hoangtran135/social-network-app_mini.git
 | `npm run make-admin -- email@vd.vn` | Cấp quyền quản trị hệ thống cho tài khoản (thêm `--revoke` để thu hồi) |
 | `npx tsx db/export-json.ts` | Export toàn bộ dữ liệu MongoDB hiện tại ra JSON (thư mục `db/export/`) |
 | `npx tsx db/import-json.ts` | Import dữ liệu từ `db/export/` vào MongoDB (mặc định xoá dữ liệu cũ trước; đặt `DROP_EXISTING=false` để chỉ chèn thêm) |
+| `npx tsx db/backfill-topics.ts` | Gán nhãn chủ đề cho bài / nhóm / trang cũ (chỉ thêm, chạy lại an toàn) |
+| `npx tsx db/backfill-follows.ts` | Bổ sung "theo dõi 2 chiều" cho các cặp bạn bè cũ (chỉ thêm, chạy lại an toàn) |
+| `npx tsx db/backfill-notifications.ts` | Bổ sung liên kết tới bình luận cho thông báo cũ |
 
 Tài khoản demo có sẵn trong `db/export/` (mật khẩu chung: `123456`):
 - Admin: `minhanh@demo.vn` (bộ `db/export/`); trên DB dev hiện tại `xuanhoang@demo.vn` cũng là admin. Cấp quyền cho tài khoản khác: `npm run make-admin -- email@vd.vn` (`--revoke` để thu hồi)
@@ -75,7 +85,7 @@ Tài khoản demo có sẵn trong `db/export/` (mật khẩu chung: `123456`):
 
 ## Kiểm thử (thư mục `tests/`)
 
-Bộ test dùng **Vitest** (hơn 3900 test; độ phủ: câu lệnh / dòng ~99,9%, nhánh ≥ 98%, hàm ≥ 95% của `server/` và `src/`), gồm:
+Bộ test dùng **Vitest** (hơn 4300 test; độ phủ: câu lệnh / dòng ~99,9%, nhánh ≥ 98%, hàm ≥ 95% của `server/` và `src/`), gồm:
 
 - `tests/server/` — test API + realtime của server (supertest, socket.io-client): tài khoản, người dùng, bạn bè, bài viết, bình luận, tin nhắn, story, thông báo, bảo mật, upload, tình huống đồng thời và quyền riêng tư của sự kiện realtime.
 - `tests/client/` — test giao diện bằng Testing Library + jsdom. Ngoài test từng mảnh nhỏ, còn có test **tích hợp toàn ứng dụng**: render trang thật với Context thật trước một backend giả trong bộ nhớ (`fakeServer.ts`) — đăng nhập, bảng tin, bài viết, bình luận, chat, story, hồ sơ, bạn bè, thông báo, cài đặt, realtime…
@@ -131,11 +141,15 @@ Hoặc tự động mỗi khi merge vào `main`: xem [deploy/setup-github-runner
 
 ## Tính năng chính
 
-- Đăng bài viết (ảnh/video), thích, bình luận, lưu bài viết
-- Kết bạn, gợi ý bạn bè
-- Nhắn tin realtime, gọi video/thoại (Socket.IO)
-- Story 24 giờ
-- Nhóm cộng đồng
-- Thông báo realtime, tìm kiếm
+- Đăng bài (ảnh / video / thăm dò ý kiến, gắn thẻ, quyền riêng tư), 6 loại cảm xúc, bình luận 2 cấp (ghim, sắp xếp), chia sẻ, lưu, bản nháp tự lưu
+- Kết bạn, theo dõi, chặn; gợi ý bạn bè theo điểm chung
+- Bảng tin "Dành cho bạn" xếp theo sở thích và độ thân thiết (xem [docs/THUAT-TOAN.md](docs/THUAT-TOAN.md))
+- Nhắn tin realtime 1-1 và nhóm (Socket.IO): ảnh, tệp, cảm xúc, thu hồi, đã xem, đang gõ
+- Story 24 giờ, Reels (video ngắn)
+- Nhóm cộng đồng, Trang (fanpage) có đánh giá, sự kiện nhóm
+- Thông báo realtime, tìm kiếm tổng hợp, hashtag, kỷ niệm, sinh nhật
 - Báo cáo vi phạm & kiểm duyệt nội dung
-- Trang quản trị (quản lý người dùng, bài viết, nhóm, báo cáo, thông báo hệ thống)
+- Trang quản trị (người dùng, nội dung, báo cáo, thông báo hệ thống, nhật ký)
+- Chế độ sáng / tối, giao diện điện thoại
+
+Danh sách chi tiết: [FEATURES.md](FEATURES.md).

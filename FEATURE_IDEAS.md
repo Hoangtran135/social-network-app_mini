@@ -17,8 +17,8 @@
 - [x] 🟢 Tắt bình luận cho từng bài
 - [x] 🟢 Ẩn bài / "Không quan tâm bài này"
 - [ ] 🟡 Đăng bài hẹn giờ
-- [ ] 🟡 Lưu bản nháp
-- [ ] 🟡 Bình chọn (poll) trong bài viết
+- [x] 🟡 Lưu bản nháp
+- [x] 🟡 Bình chọn (poll) trong bài viết
 - [ ] 🟡 Album ảnh, xem ảnh dạng lightbox/carousel
 - [ ] 🟡 Xem trước liên kết (link preview)
 - [ ] 🟡 Bài viết có định dạng (markdown/rich text)
@@ -32,7 +32,7 @@
 - [x] 🟢 Sắp xếp bình luận (mới nhất / nổi bật)
 - [ ] 🟡 Bình luận lồng nhiều cấp, thu gọn/mở rộng
 - [ ] 🟡 Bình luận bằng ảnh, GIF, sticker
-- [ ] 🟡 Ghim bình luận của chủ bài
+- [x] 🟡 Ghim bình luận của chủ bài
 - [ ] 🟡 Tích hợp GIF (Giphy/Tenor)
 
 ## 3. Story
@@ -40,16 +40,16 @@
 - [x] 🟢 Danh sách người đã xem story
 - [ ] 🟡 Sticker, văn bản, nhạc trên story
 - [ ] 🟡 Story nổi bật (highlights) lưu vào trang cá nhân
-- [ ] 🟡 Trả lời story qua tin nhắn
+- [x] 🟡 Trả lời story qua tin nhắn
 - [ ] 🟡 Story dành cho "bạn thân" (close friends)
 
 ## 4. Bạn bè & Quan hệ
 - [x] 🟢 Theo dõi (follow) không cần kết bạn
-- [ ] 🟡 Gợi ý kết bạn dựa trên bạn chung
+- [x] 🟡 Gợi ý kết bạn dựa trên bạn chung
 - [ ] 🟡 Danh sách bạn bè tùy chỉnh (bạn thân, gia đình, đồng nghiệp)
 - [ ] 🟡 Hạn chế (restrict) / tắt tiếng (mute) người dùng
-- [ ] 🟡 Sinh nhật bạn bè và nhắc nhở
-- [ ] 🟡 Mối quan hệ (độc thân, hẹn hò...) trên hồ sơ
+- [x] 🟡 Sinh nhật bạn bè và nhắc nhở
+- [x] 🟡 Mối quan hệ (độc thân, hẹn hò...) trên hồ sơ
 - [ ] 🔴 Đồng bộ danh bạ để tìm bạn
 
 ## 5. Nhắn tin & Gọi
@@ -58,15 +58,15 @@
 - [x] 🟢 Trạng thái đã gửi / đã nhận / đã xem
 - [x] 🟢 Thu hồi và xoá tin nhắn
 - [ ] 🟡 Trả lời (reply) một tin nhắn cụ thể
-- [ ] 🟡 Reaction tin nhắn
+- [x] 🟡 Reaction tin nhắn
 - [ ] 🟡 Chuyển tiếp tin nhắn
 - [ ] 🟡 Gửi file, ảnh, GIF, sticker
 - [ ] 🟡 Tin nhắn thoại (voice message)
 - [ ] 🟡 Tìm kiếm trong cuộc trò chuyện
 - [ ] 🟡 Ghim tin nhắn / ghim cuộc trò chuyện
 - [ ] 🟡 Tắt thông báo từng cuộc trò chuyện
-- [ ] 🟡 Biệt danh, màu chủ đề trong chat
-- [ ] 🟡 Chat nhóm: quản trị viên, thêm/xóa thành viên, đổi tên/ảnh nhóm
+- [x] 🟡 Biệt danh, màu chủ đề trong chat
+- [ ] 🟡 Chat nhóm: quản trị viên, thêm/xoá thành viên, đổi tên/ảnh nhóm
 - [ ] 🟡 Hộp thư tin nhắn chờ (message requests)
 - [ ] 🔴 Gọi nhóm, chia sẻ màn hình
 - [ ] 🔴 Mã hóa đầu cuối (E2EE)
@@ -76,14 +76,14 @@
 - [x] 🟡 Vai trò trong nhóm (admin, moderator, member) _(đã có chủ nhóm / quản trị viên / thành viên; chưa có moderator)_
 - [x] 🟡 Duyệt bài trước khi đăng trong nhóm
 - [x] 🟡 Nội quy nhóm, câu hỏi khi xin vào nhóm
-- [ ] 🟡 Sự kiện (Events): tạo, mời, "Tham gia / Quan tâm", nhắc nhở
+- [x] 🟡 Sự kiện (Events): tạo, mời, "Tham gia / Quan tâm", nhắc nhở
 - [x] 🟡 Trang (Pages) cho doanh nghiệp/người nổi tiếng
 - [ ] 🔴 Thống kê nhóm (insights)
 
 ## 7. Tìm kiếm & Khám phá
 - [x] 🟡 Tìm kiếm tổng hợp (người, bài viết, nhóm, hashtag) _(kèm trang + Reels; kết quả xếp theo quan hệ bạn bè / theo dõi / nhóm)_
-- [ ] 🟡 Lịch sử tìm kiếm, gợi ý khi gõ (autocomplete)
-- [ ] 🟡 Mục "Xu hướng" (trending hashtag/bài viết)
+- [x] 🟡 Lịch sử tìm kiếm, gợi ý khi gõ (autocomplete)
+- [x] 🟡 Mục "Xu hướng" (trending hashtag/bài viết)
 - [ ] 🟡 Trang Khám phá (Explore)
 - [ ] 🟡 Bộ lọc tìm kiếm (thời gian, loại, người đăng)
 - [ ] 🔴 Tìm kiếm full-text nâng cao (Elasticsearch/Meilisearch)
@@ -91,9 +91,9 @@
 ## 8. Bảng tin (Feed)
 - [x] 🟢 Cuộn vô hạn / phân trang
 - [x] 🟢 Chuyển đổi "Mới nhất" / "Nổi bật"
-- [ ] 🟡 Thuật toán xếp hạng theo tương tác và độ thân thiết
-- [ ] 🟡 Bảng tin chỉ gồm người đang theo dõi / bạn thân
-- [ ] 🟡 Gợi ý bài viết, gợi ý nhóm
+- [x] 🟡 Thuật toán xếp hạng theo tương tác và độ thân thiết
+- [x] 🟡 Bảng tin chỉ gồm người đang theo dõi / bạn thân
+- [x] 🟡 Gợi ý bài viết, gợi ý nhóm
 - [ ] 🔴 Hệ thống gợi ý bằng machine learning
 
 ## 9. Thông báo
@@ -119,7 +119,7 @@
 ## 11. Hồ sơ cá nhân
 - [x] 🟢 Ảnh bìa, ảnh đại diện có khung
 - [x] 🟢 Liên kết mạng xã hội, website
-- [ ] 🟡 Thông tin học vấn, công việc, nơi sống
+- [x] 🟡 Thông tin học vấn, công việc, nơi sống
 - [ ] 🟡 Mục "Nổi bật" / sở thích
 - [ ] 🟡 Chế độ xem hồ sơ dưới góc nhìn người khác
 - [ ] 🟡 Mã QR của hồ sơ
@@ -152,7 +152,7 @@
 - [ ] 🟡 Nén và tạo thumbnail ảnh khi upload (sharp)
 - [ ] 🟡 Lưu trữ file trên cloud (S3 / Cloudinary) thay vì ổ đĩa
 - [ ] 🟡 Cache bằng Redis (feed, session, online presence)
-- [ ] 🟡 Unit test / integration test / E2E (Vitest, Playwright)
+- [x] 🟡 Unit test / integration test / E2E (Vitest, Playwright)
 - [ ] 🟡 Swagger / OpenAPI cho API
 - [ ] 🟡 CI chạy lint, test, build trước khi deploy
 - [ ] 🟡 Logging và giám sát (Sentry, Pino)
@@ -192,7 +192,7 @@
 - [ ] 🔴 Lọc cộng tác: "người giống bạn cũng thích …" (matrix factorization / item-item)
 - [ ] 🟡 Hạn chế "bong bóng lọc": hiển thị tỉ lệ khám phá cho người dùng chỉnh được
 - [ ] 🟡 Trang "Vì sao tôi thấy bài này": giải thích điểm số từng thành phần
-- [ ] 🟡 Chống spam / nội dung kém chất lượng: giảm điểm bài bị báo cáo nhiều, tài khoản mới đăng dồn
+- [x] 🟡 Chống spam / nội dung kém chất lượng: giảm điểm bài bị báo cáo nhiều, tài khoản mới đăng dồn
 - [ ] 🟡 Gợi ý người theo dõi lại người đã tương tác nhiều với mình (thích, bình luận)
 - [ ] 🟡 Sự kiện nhóm (RSVP, nhắc lịch), nhóm con theo chủ đề, bầu quản trị viên, câu hỏi hằng tuần
 - [ ] 🟡 Fanpage: báo cáo số liệu (tiếp cận, tăng trưởng người theo dõi), hẹn giờ đăng bài, trả lời đánh giá

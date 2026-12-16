@@ -733,6 +733,40 @@
           }
         },
         {
+          "name": "Pin comment",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/posts/{{postId}}/pin-comment",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "posts",
+                "{{postId}}",
+                "pin-comment"
+              ]
+            },
+            "description": "Người quản lý bài (tác giả, chủ tường, quản trị viên nhóm / trang) ghim một bình luận gốc. Gửi lại đúng bình luận đang ghim = bỏ ghim.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"commentId\": \"{{commentId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
           "name": "Delete post",
           "request": {
             "method": "DELETE",
@@ -823,12 +857,17 @@
           ]
         },
         {
-          "name": "Like comment",
+          "name": "React comment",
           "request": {
             "method": "POST",
-            "header": [],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "url": {
-              "raw": "{{baseUrl}}/api/comments/{{commentId}}/like",
+              "raw": "{{baseUrl}}/api/comments/{{commentId}}/react",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -836,8 +875,18 @@
                 "api",
                 "comments",
                 "{{commentId}}",
-                "like"
+                "react"
               ]
+            },
+            "description": "type: like | love | haha | wow | sad | angry. Gửi lại đúng loại đang có = bỏ cảm xúc.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"like\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           }
         },

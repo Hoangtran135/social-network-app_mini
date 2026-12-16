@@ -1,8 +1,8 @@
 import nodemailer from 'nodemailer';
 
-// Gửi email (hiện chỉ dùng cho chức năng "Quên mật khẩu").
+// Gửi email: link đặt lại mật khẩu ("Quên mật khẩu") và link xác minh email sau khi đăng ký.
 // Cấu hình máy chủ gửi mail bằng các biến SMTP_* trong file .env.
-// Nếu chưa cấu hình SMTP thì khi chạy thử, link đặt lại mật khẩu sẽ được in ra terminal thay vì gửi mail.
+// Nếu chưa cấu hình SMTP thì khi chạy thử, các link này được in ra terminal thay vì gửi mail.
 
 const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM } = process.env;
 
