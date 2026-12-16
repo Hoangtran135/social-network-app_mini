@@ -204,3 +204,13 @@ describe('Đường dẫn ảnh / video / tệp chỉ nhận đường dẫn tro
     expect((await attach('/uploads/tep.pdf')).status).toBe(200);
   });
 });
+
+describe('Header bảo mật cơ bản', () => {
+  it('không lộ "X-Powered-By: Express"; có nosniff, chống nhúng iframe và Referrer-Policy', async () => {
+    const res = await request(app).get('/api/health');
+    expect(res.headers['x-powered-by']).toBeUndefined();
+    expect(res.headers['x-content-type-options']).toBe('nosniff');
+    expect(res.headers['x-frame-options']).toBe('DENY');
+    expect(res.headers['referrer-policy']).toBe('strict-origin-when-cross-origin');
+  });
+});

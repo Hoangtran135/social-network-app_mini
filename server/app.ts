@@ -31,6 +31,16 @@ export function createApp({ rateLimits = true }: { rateLimits?: boolean } = {}) 
 
   // Server chạy sau 1 lớp proxy (Nginx) → tin header X-Forwarded-For để lấy đúng IP người dùng
   app.set("trust proxy", 1);
+
+  // Header bảo mật cơ bản: không lộ "Express" cho kẻ dò lỗ hổng, cấm trình duyệt đoán sai loại file (nosniff),
+  // không cho trang khác nhúng app vào iframe (chống lừa bấm - clickjacking), không gửi đường dẫn đầy đủ sang trang khác
+  app.disable("x-powered-by");
+  app.use((_req, res, next) => {
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("X-Frame-Options", "DENY");
+    res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+    next();
+  });
   const allowedOrigins = (process.env.CORS_ORIGIN || "").split(",").map((o) => o.trim()).filter(Boolean);
   app.use(cors({ origin: allowedOrigins.length > 0 ? allowedOrigins : true, credentials: true }));
   app.use(express.json());
