@@ -184,3 +184,23 @@ describe('Tình huống đồng thời (race condition)', () => {
     expect(reactions.length).toBeLessThanOrEqual(1);
   });
 });
+
+describe('Đường dẫn ảnh / video / tệp chỉ nhận đường dẫn trong site hoặc http(s)', () => {
+  const DANGEROUS = ['javascript:alert(1)', ' \tjavascript:alert(1)', 'JavaScript:alert(1)', 'data:text/html,<script>alert(1)</script>', 'vbscript:msgbox'];
+
+  it('ảnh đại diện / ảnh bìa nguy hiểm → 400; /uploads/... và https://... → 200', async () => {
+    const u = await signUp(app);
+    for (const avatar of DANGEROUS) expect((await as(app, u).patch('/api/users/me').send({ avatar })).status).toBe(400);
+    expect((await as(app, u).patch('/api/users/me').send({ coverImage: 'data:image/png;base64,AAAA' })).status).toBe(400);
+    expect((await as(app, u).patch('/api/users/me').send({ avatar: '/uploads/a.png', coverImage: 'https://example.com/c.jpg' })).status).toBe(200);
+  });
+
+  it('ảnh bài viết và tệp đính kèm tin nhắn nguy hiểm → 400', async () => {
+    const [a, b] = [await signUp(app), await signUp(app)];
+    expect((await as(app, a).post('/api/posts').send({ content: 'x', images: ['javascript:alert(1)'] })).status).toBe(400);
+    const chat = (await as(app, a).post('/api/messages/conversations').send({ participantId: b.id })).body.conversation;
+    const attach = (url: string) => as(app, a).post(`/api/messages/conversations/${chat.id}/messages`).send({ content: '', attachments: [{ type: 'file', url, name: 'tệp' }] });
+    expect((await attach('javascript:alert(1)')).status).toBe(400);
+    expect((await attach('/uploads/tep.pdf')).status).toBe(200);
+  });
+});
