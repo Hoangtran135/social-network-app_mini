@@ -3,26 +3,36 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Search, X, Loader2, SearchX } from 'lucide-react';
 import { api } from '../utils/api';
 import { SearchResults } from '../types';
+import { useAuth } from '../context/AuthContext';
 import { useClickOutside } from '../hooks/useClickOutside';
 import { useEscapeKey } from '../hooks/useEscapeKey';
 import { parseTagQuery } from '../utils/hashtag';
 import { GroupResult, PageResult, PersonResult, PostResult } from '../components/search/SearchResultItems';
+import { RecentSearches } from '../components/search/RecentSearches';
+import { addRecentSearch, clearRecentSearches, loadRecentSearches, removeRecentSearch } from '../utils/recentSearches';
 
 // Ô tìm kiếm trên Navbar: gõ để thấy gợi ý NGƯỜI, NHÓM, TRANG và BÀI VIẾT cùng lúc (gọi GET /api/search), kết quả đã lọc theo quyền xem
 // và ưu tiên những gì liên quan tới bạn bè / thứ mình đã theo dõi. Bấm Enter hoặc "Xem tất cả" để sang trang /search.
+// Bấm vào ô tìm kiếm khi chưa gõ gì → hiện "Tìm kiếm gần đây" (lưu trên trình duyệt, xem utils/recentSearches.ts).
 // Màn hình lớn: ô nhập luôn hiện. Điện thoại: chỉ hiện nút kính lúp, bấm vào thì thanh tìm kiếm phủ lên Navbar.
 
 const PREVIEW_COUNT = { people: 4, groups: 2, pages: 2, posts: 3 };
+
+const PANEL_CLASS =
+  'animate-pop max-sm:fixed max-sm:inset-x-2 max-sm:top-[4.25rem] sm:absolute sm:top-full sm:left-0 sm:mt-2 sm:w-[24rem] bg-white rounded-2xl shadow-2xl border border-slate-200 py-2 z-50 max-h-[calc(100dvh-5.5rem)] overflow-y-auto';
 
 const SectionTitle: React.FC<{ children: React.ReactNode }> = ({ children }) => <p className="px-4 pt-2 pb-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">{children}</p>;
 
 export const SearchBox: React.FC = () => {
   const navigate = useNavigate();
+  const { currentUser } = useAuth();
+  const userId = currentUser ? currentUser.id : 'guest';
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<SearchResults | null>(null); // null = chưa tìm
   const [loading, setLoading] = useState(false);
   const [open, setOpen] = useState(false); // bảng kết quả đang mở
   const [mobileOpen, setMobileOpen] = useState(false); // điện thoại: thanh tìm kiếm đang mở
+  const [recent, setRecent] = useState(() => loadRecentSearches(userId)); // lịch sử tìm kiếm gần đây
   const inputRef = useRef<HTMLInputElement>(null);
   const boxRef = useClickOutside(() => setOpen(false));
 
@@ -36,6 +46,16 @@ export const SearchBox: React.FC = () => {
   const pick = () => {
     close();
     setQuery('');
+  };
+
+  /** Ghi từ khoá vào lịch sử tìm kiếm gần đây. */
+  const remember = (text: string) => setRecent(addRecentSearch(userId, text));
+
+  /** Ghi lịch sử rồi sang trang kết quả đầy đủ /search. */
+  const searchFor = (text: string) => {
+    remember(text);
+    navigate(`/search?q=${encodeURIComponent(text)}`);
+    pick();
   };
 
   // Gõ xong 250ms mới gọi server; bỏ kết quả của những lần gọi cũ hơn
@@ -63,6 +83,7 @@ export const SearchBox: React.FC = () => {
 
   const trimmed = query.trim();
   const showPanel = open && trimmed.length > 0;
+  const showRecent = open && trimmed.length === 0 && recent.length > 0;
   const tagQuery = parseTagQuery(query); // gõ "#vui" → gợi ý xem bài theo hashtag
   const isEmpty = !!results && !loading && !results.people.length && !results.groups.length && !results.pages.length && !results.posts.length;
 
@@ -86,9 +107,7 @@ export const SearchBox: React.FC = () => {
           role="search"
           onSubmit={(e) => {
             e.preventDefault();
-            if (!trimmed) return;
-            navigate(`/search?q=${encodeURIComponent(trimmed)}`);
-            pick();
+            if (trimmed) searchFor(trimmed);
           }}
           className="relative flex-1"
         >
@@ -126,8 +145,22 @@ export const SearchBox: React.FC = () => {
           Huỷ
         </button>
 
+        {showRecent && (
+          <div className={PANEL_CLASS}>
+            <RecentSearches
+              items={recent}
+              onSearch={searchFor}
+              onRemove={(text) => setRecent(removeRecentSearch(userId, text))}
+              onClearAll={() => {
+                clearRecentSearches(userId);
+                setRecent([]);
+              }}
+            />
+          </div>
+        )}
+
         {showPanel && (
-          <div className="animate-pop max-sm:fixed max-sm:inset-x-2 max-sm:top-[4.25rem] sm:absolute sm:top-full sm:left-0 sm:mt-2 sm:w-[24rem] bg-white rounded-2xl shadow-2xl border border-slate-200 py-2 z-50 max-h-[calc(100dvh-5.5rem)] overflow-y-auto">
+          <div className={PANEL_CLASS}>
             {tagQuery && (
               <Link to={`/hashtag/${encodeURIComponent(tagQuery)}`} onClick={pick} className="flex items-center gap-3 px-4 py-2.5 hover:bg-slate-50 text-sm font-semibold text-blue-600">
                 <span className="w-10 h-10 rounded-full bg-blue-50 flex items-center justify-center text-lg">#</span>
@@ -163,7 +196,14 @@ export const SearchBox: React.FC = () => {
             ))}
 
             {!!results && !isEmpty && (
-              <Link to={`/search?q=${encodeURIComponent(trimmed)}`} onClick={pick} className="block mt-1 px-4 py-2.5 border-t border-slate-100 text-center text-sm font-semibold text-blue-600 hover:bg-slate-50">
+              <Link
+                to={`/search?q=${encodeURIComponent(trimmed)}`}
+                onClick={() => {
+                  remember(trimmed);
+                  pick();
+                }}
+                className="block mt-1 px-4 py-2.5 border-t border-slate-100 text-center text-sm font-semibold text-blue-600 hover:bg-slate-50"
+              >
                 Xem tất cả kết quả cho "{trimmed}"
               </Link>
             )}
