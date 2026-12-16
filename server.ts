@@ -2,7 +2,6 @@ import "dotenv/config";
 import express from "express";
 import http from "http";
 import path from "path";
-import { createServer as createViteServer } from "vite";
 import { connectDatabase } from "./server/database";
 import { setupSocketServer } from "./server/socketServer";
 import { createApp, errorHandler } from "./server/app";
@@ -21,10 +20,14 @@ async function startServer() {
   // Giao diện React: khi phát triển thì chạy Vite (tự tải lại khi sửa code);
   // khi chạy thật thì phục vụ các file đã build trong dist/, mọi đường dẫn khác trả index.html để React Router xử lý
   if (!isProduction) {
+    // Chỉ nạp Vite khi phát triển (Vite là thư viện dev, nặng) → bản production khởi động nhanh, không cần Vite
+    const { createServer: createViteServer } = await import("vite");
     const vite = await createViteServer({ server: { middlewareMode: true }, appType: "spa" });
     app.use(vite.middlewares);
   } else {
     const distPath = path.join(process.cwd(), "dist");
+    // File trong dist/assets có mã băm trong tên (vd index-dC0DWObw.js): đổi nội dung là đổi tên → cho trình duyệt cache 1 năm
+    app.use("/assets", express.static(path.join(distPath, "assets"), { immutable: true, maxAge: "1y" }));
     app.use(express.static(distPath));
     app.get("*", (_req, res) => res.sendFile(path.join(distPath, "index.html")));
   }
