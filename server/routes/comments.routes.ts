@@ -148,8 +148,5 @@ async function reactToComment(req: Request, res: Response, type: string) {
   receivers.forEach((id) => emitToUser(id, 'comment:update', { postId: getId(comment.post), comment: json }));
 }
 
-/** Thích / bỏ thích bình luận */
-commentsRouter.post('/:id/like', (req, res) => reactToComment(req, res, 'like'));
-
 /** Thả / đổi / bỏ cảm xúc bình luận */
 commentsRouter.post('/:id/react', validate(reactPostSchema), (req, res) => reactToComment(req, res, req.body.type));

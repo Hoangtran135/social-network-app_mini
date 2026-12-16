@@ -20,7 +20,7 @@ describe('Mọi API riêng tư đều yêu cầu đăng nhập', () => {
     ['get', '/api/posts'], ['get', '/api/posts/memories'], ['get', `/api/posts/${bogusId}`], ['post', '/api/posts'],
     ['patch', `/api/posts/${bogusId}`], ['delete', `/api/posts/${bogusId}`], ['post', `/api/posts/${bogusId}/react`], ['post', `/api/posts/${bogusId}/pin`],
     ['post', `/api/posts/${bogusId}/save`], ['post', `/api/posts/${bogusId}/share`],
-    ['get', '/api/comments'], ['post', '/api/comments'], ['delete', `/api/comments/${bogusId}`], ['post', `/api/comments/${bogusId}/like`],
+    ['get', '/api/comments'], ['post', '/api/comments'], ['delete', `/api/comments/${bogusId}`], ['post', `/api/comments/${bogusId}/react`],
     ['get', '/api/friends'], ['get', `/api/friends/of/${bogusId}`], ['get', '/api/friends/suggestions'], ['get', '/api/friends/requests'],
     ['get', '/api/friends/requests/sent'], ['post', '/api/friends/requests'], ['delete', `/api/friends/${bogusId}`],
     ['get', '/api/notifications'], ['patch', '/api/notifications/read-all'], ['patch', `/api/notifications/${bogusId}/read`],

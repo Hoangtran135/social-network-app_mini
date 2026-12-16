@@ -270,7 +270,7 @@ describe('Tắt / bật bình luận', () => {
     const c = (await comment(b, post.id)).body.comment;
     await toggle(a, post.id);
     expect((await as(app, b).get(`/api/comments?postId=${post.id}`)).body.comments).toHaveLength(1);
-    expect((await as(app, b).post(`/api/comments/${c.id}/like`)).status).toBe(200);
+    expect((await as(app, b).post(`/api/comments/${c.id}/react`).send({ type: 'like' })).status).toBe(200);
     expect((await as(app, a).get(`/api/posts/${post.id}`)).body.post.commentsCount).toBe(1);
   });
 

@@ -124,7 +124,7 @@ describe('Quyền xem bình luận', () => {
     const c = (await comment(a, post.id)).body.comment;
     expect((await as(app, stranger).get(`/api/comments?postId=${post.id}`)).status).toBe(403);
     expect((await comment(stranger, post.id)).status).toBe(404);
-    expect((await as(app, stranger).post(`/api/comments/${c.id}/like`)).status).toBe(403);
+    expect((await as(app, stranger).post(`/api/comments/${c.id}/react`).send({ type: 'like' })).status).toBe(403);
   });
 
   it('bài "bạn bè": bạn xem được, người lạ không', async () => {
@@ -213,9 +213,9 @@ describe('Thích bình luận', () => {
     const b = await signUp(app);
     const post = await createPost(app, a);
     const c = (await comment(a, post.id)).body.comment;
-    const like = await as(app, b).post(`/api/comments/${c.id}/like`);
+    const like = await as(app, b).post(`/api/comments/${c.id}/react`).send({ type: 'like' });
     expect(like.body.comment.likes).toEqual([b.id]);
-    const unlike = await as(app, b).post(`/api/comments/${c.id}/like`);
+    const unlike = await as(app, b).post(`/api/comments/${c.id}/react`).send({ type: 'like' });
     expect(unlike.body.comment.likes).toEqual([]);
   });
 
@@ -224,13 +224,13 @@ describe('Thích bình luận', () => {
     const others = [await signUp(app), await signUp(app)];
     const post = await createPost(app, a);
     const c = (await comment(a, post.id)).body.comment;
-    await Promise.all(others.map((u) => as(app, u).post(`/api/comments/${c.id}/like`)));
+    await Promise.all(others.map((u) => as(app, u).post(`/api/comments/${c.id}/react`).send({ type: 'like' })));
     const list = (await as(app, a).get(`/api/comments?postId=${post.id}`)).body.comments;
     expect(list[0].likes.sort()).toEqual(others.map((u) => u.id).sort());
   });
 
   it('bình luận không tồn tại → 404', async () => {
     const a = await signUp(app);
-    expect((await as(app, a).post(`/api/comments/${bogusId}/like`)).status).toBe(404);
+    expect((await as(app, a).post(`/api/comments/${bogusId}/react`).send({ type: 'like' })).status).toBe(404);
   });
 });

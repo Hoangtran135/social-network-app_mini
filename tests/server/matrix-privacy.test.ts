@@ -57,7 +57,7 @@ const OPS: Op[] = [
   { name: 'chia sẻ', run: async (v, p) => (await as(app, v).post(`/api/posts/${p.id}/share`).send({})).status, yes: 200, no: 404 },
   { name: 'viết bình luận', run: async (v, p) => (await as(app, v).post('/api/comments').send({ postId: p.id, content: 'xin chào' })).status, yes: 200, no: 404 },
   { name: 'xem danh sách bình luận', run: async (v, p) => (await as(app, v).get(`/api/comments?postId=${p.id}`)).status, yes: 200, no: 403 },
-  { name: 'thích bình luận', run: async (v, p) => (await as(app, v).post(`/api/comments/${p.commentId}/like`)).status, yes: 200, no: 403 },
+  { name: 'thích bình luận', run: async (v, p) => (await as(app, v).post(`/api/comments/${p.commentId}/react`).send({ type: 'like' })).status, yes: 200, no: 403 },
 ];
 
 describe('Ma trận quyền riêng tư của BÀI VIẾT (3 quyền × 5 quan hệ × 8 thao tác = 120)', () => {

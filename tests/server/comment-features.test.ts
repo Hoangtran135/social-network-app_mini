@@ -158,9 +158,9 @@ describe('Cảm xúc bình luận', () => {
     const post = await createPost(app, a);
     const c = await comment(a, post.id);
     await react(a, c.id, 'haha');
-    const like = await as(app, a).post(`/api/comments/${c.id}/like`);
+    const like = await as(app, a).post(`/api/comments/${c.id}/react`).send({ type: 'like' });
     expect(reactionsOf(like.body)).toEqual([{ type: 'like', userId: a.id }]);
-    const unlike = await as(app, a).post(`/api/comments/${c.id}/like`);
+    const unlike = await as(app, a).post(`/api/comments/${c.id}/react`).send({ type: 'like' });
     expect(reactionsOf(unlike.body)).toEqual([]);
   });
 

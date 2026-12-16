@@ -23,7 +23,7 @@ describe('Id sai định dạng ở mọi route có :id (21 route × 12 giá tr�
     ['get', '/api/users/{id}'], ['post', '/api/users/{id}/block'], ['delete', '/api/users/{id}/block'],
     ['get', '/api/posts/{id}'], ['patch', '/api/posts/{id}'], ['delete', '/api/posts/{id}'], ['post', '/api/posts/{id}/react'],
     ['post', '/api/posts/{id}/pin'], ['post', '/api/posts/{id}/save'], ['post', '/api/posts/{id}/share'],
-    ['delete', '/api/comments/{id}'], ['post', '/api/comments/{id}/like'],
+    ['delete', '/api/comments/{id}'], ['post', '/api/comments/{id}/react'],
     ['get', '/api/friends/of/{id}'], ['post', '/api/friends/requests/{id}/accept'], ['post', '/api/friends/requests/{id}/reject'],
     ['delete', '/api/friends/requests/{id}'], ['delete', '/api/friends/{id}'],
     ['get', '/api/messages/conversations/{id}/messages'], ['delete', '/api/stories/{id}'], ['post', '/api/stories/{id}/view'],
@@ -198,7 +198,7 @@ describe('Route không tồn tại / phương thức sai', () => {
       expect(res.status).toBe(404);
     });
   }
-  for (const [method, url] of [['delete', '/api/posts'], ['patch', '/api/posts'], ['post', '/api/health'], ['delete', '/api/auth/me'], ['patch', '/api/auth/login'], ['get', '/api/auth/login'], ['get', '/api/comments/x/like']] as [Method, string][]) {
+  for (const [method, url] of [['delete', '/api/posts'], ['patch', '/api/posts'], ['post', '/api/health'], ['delete', '/api/auth/me'], ['patch', '/api/auth/login'], ['get', '/api/auth/login'], ['get', '/api/comments/x/react']] as [Method, string][]) {
     it(`${method.toUpperCase()} ${url} (sai phương thức) → 404`, async () => {
       expect((await as(app, me)[method](url)).status).toBe(404);
     });

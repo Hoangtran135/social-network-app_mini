@@ -535,11 +535,11 @@ describe('Realtime bổ sung', () => {
     const post = (await api(owner).post('/api/posts').send({ content: 'Bài viết' })).body.post;
     const comment = (await api(owner).post('/api/comments').send({ postId: post.id, content: 'Tự bình luận' })).body.comment;
     const inbox = await listen(owner, ['comment:update']);
-    await api(owner).post(`/api/comments/${comment.id}/like`);
+    await api(owner).post(`/api/comments/${comment.id}/react`).send({ type: 'like' });
     await settle();
     expect(inbox['comment:update']).toHaveLength(0);
     await PostModel.deleteOne({ _id: post.id });
-    expect((await api(owner).post(`/api/comments/${comment.id}/like`)).status).toBe(200);
+    expect((await api(owner).post(`/api/comments/${comment.id}/react`).send({ type: 'like' })).status).toBe(200);
   });
 });
 

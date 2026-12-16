@@ -356,11 +356,6 @@ route('POST', '/comments/([^/]+)/react', (m, b) => {
   }
   return { comment };
 });
-route('POST', '/comments/([^/]+)/like', (m) => {
-  const comment = db.comments.find((c) => c.id === m[1])!;
-  comment.likes = comment.likes.includes(db.me.id) ? comment.likes.filter((x) => x !== db.me.id) : [...comment.likes, db.me.id];
-  return { comment };
-});
 
 // ---------- Story ----------
 route('GET', '/stories', () => ({ stories: db.stories }));
