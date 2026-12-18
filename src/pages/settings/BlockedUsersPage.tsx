@@ -18,14 +18,19 @@ export const BlockedUsersPage: React.FC = () => {
   const [users, setUsers] = useState<User[] | null>(null); // null = đang tải
   const [failed, setFailed] = useState(false);
 
-  const load = () => {
+  const load = async () => {
     setFailed(false);
-    api
-      .get<{ users: User[] }>('/users/me/blocked')
-      .then((d) => setUsers(d.users))
-      .catch(() => setFailed(true));
+    try {
+      const data = await api.get<{ users: User[] }>('/users/me/blocked');
+      setUsers(data.users);
+    } catch {
+      setFailed(true);
+    }
   };
-  useEffect(load, []);
+  useEffect(() => {
+    load();
+     
+  }, []);
 
   const unblock = async (user: User) => {
     if (!(await confirm(`Bỏ chặn ${user.name}?`))) return;

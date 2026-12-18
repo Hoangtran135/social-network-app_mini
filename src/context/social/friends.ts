@@ -6,20 +6,21 @@ import { SocialStore } from './store';
 // Kết bạn = tự động theo dõi nhau.
 
 /** Tải bạn bè + lời mời nhận được + lời mời đã gửi (cũng dùng cho nút "Thử lại"). */
-export function loadFriendsData({ setFriendsStatus, setFriends, setFriendRequests, setSentFriendRequests }: SocialStore) {
+export async function loadFriendsData({ setFriendsStatus, setFriends, setFriendRequests, setSentFriendRequests }: SocialStore) {
   setFriendsStatus('loading');
-  return Promise.all([
-    api.get<{ friends: User[] }>('/friends'),
-    api.get<{ requests: FriendRequest[] }>('/friends/requests'),
-    api.get<{ requests: FriendRequest[] }>('/friends/requests/sent'),
-  ])
-    .then(([f, received, sent]) => {
-      setFriends(f.friends);
-      setFriendRequests(received.requests);
-      setSentFriendRequests(sent.requests);
-      setFriendsStatus('ready');
-    })
-    .catch(() => setFriendsStatus('error'));
+  try {
+    const [friendList, received, sent] = await Promise.all([
+      api.get<{ friends: User[] }>('/friends'),
+      api.get<{ requests: FriendRequest[] }>('/friends/requests'),
+      api.get<{ requests: FriendRequest[] }>('/friends/requests/sent'),
+    ]);
+    setFriends(friendList.friends);
+    setFriendRequests(received.requests);
+    setSentFriendRequests(sent.requests);
+    setFriendsStatus('ready');
+  } catch {
+    setFriendsStatus('error');
+  }
 }
 
 export function friendsPart(store: SocialStore) {
@@ -57,11 +58,14 @@ export function friendsPart(store: SocialStore) {
     friendRequests,
     sentFriendRequests,
 
-    getUserFriends: (userId: string) =>
-      api
-        .get<{ friends: User[] }>(`/friends/of/${userId}`)
-        .then((d) => d.friends)
-        .catch(() => [] as User[]),
+    getUserFriends: async (userId: string): Promise<User[]> => {
+      try {
+        const data = await api.get<{ friends: User[] }>(`/friends/of/${userId}`);
+        return data.friends;
+      } catch {
+        return [];
+      }
+    },
 
     sendFriendRequest: (user: User) =>
       attempt(async () => {

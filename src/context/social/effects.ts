@@ -24,7 +24,14 @@ export function useInitialLoad(store: SocialStore, myId?: string) {
       return;
     }
     // Mỗi API tải riêng; một cái lỗi thì các cái khác vẫn hiển thị được
-    const load = <T>(path: string, onData: (data: T) => void) => api.get<T>(path).then(onData).catch(() => {});
+    const load = async <T>(path: string, onData: (data: T) => void) => {
+      try {
+        const data = await api.get<T>(path);
+        onData(data);
+      } catch {
+        // lỗi thì phần này để trống, các phần khác vẫn hiển thị
+      }
+    };
     loadFirstPosts(store);
     load<{ users: User[] }>('/users/me/following', (d) => store.setFollowing(d.users));
     load<{ stories: Story[] }>('/stories', (d) => store.setStories(d.stories));

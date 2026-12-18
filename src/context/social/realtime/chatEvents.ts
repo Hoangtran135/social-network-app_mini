@@ -32,13 +32,15 @@ export function chatEvents(store: SocialStore, myId: string, socket: Socket): Ev
   };
 
   /** Người chưa từng nhắn (vd người lạ chưa kết bạn) gửi tin đầu tiên → hội thoại chưa có trong danh sách → tải lại danh sách. */
-  const reloadConversationsIfNew = (conversationId: string) => {
+  const reloadConversationsIfNew = async (conversationId: string) => {
     const isKnown = conversationsRef.current.some((conversation) => conversation.id === conversationId);
     if (isKnown) return;
-    api
-      .get<{ conversations: Conversation[] }>('/messages/conversations')
-      .then((data) => setConversations(data.conversations))
-      .catch(() => {}); // lỗi thì thôi, lần tải sau sẽ có
+    try {
+      const data = await api.get<{ conversations: Conversation[] }>('/messages/conversations');
+      setConversations(data.conversations);
+    } catch {
+      // lỗi thì thôi, lần tải sau sẽ có
+    }
   };
 
   /** Cập nhật tin cuối, thời gian và số tin chưa đọc của hội thoại trong danh sách. */

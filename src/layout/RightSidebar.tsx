@@ -24,7 +24,15 @@ export const RightSidebar: React.FC = () => {
   const { openChat } = useChatWindows();
   const [trending, setTrending] = useState<Trending | null>(null);
   useEffect(() => {
-    api.get<Trending>('/trending').then(setTrending).catch(() => setTrending(null));
+    const loadTrending = async () => {
+      try {
+        const data = await api.get<Trending>('/trending');
+        setTrending(data);
+      } catch {
+        setTrending(null);
+      }
+    };
+    loadTrending();
   }, []);
   const hasTrending = !!trending && (trending.topics.length > 0 || trending.hashtags.length > 0);
   const sortedFriends = [...friends].sort((a, b) => Number(!!b.isOnline) - Number(!!a.isOnline));

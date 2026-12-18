@@ -58,10 +58,19 @@ export function getUserIdFromRequest(req: Request) {
 export const BANNED_MESSAGE = 'Tài khoản của bạn đã bị khoá. Liên hệ quản trị viên nếu bạn cho rằng đây là nhầm lẫn.';
 
 /** Kiểm tra token đầy đủ (có hỏi database). Trả về null nếu không dùng được: token sai, tài khoản không còn, hoặc đã đổi mật khẩu sau khi cấp token. */
+/** Tìm người dùng của token (chỉ lấy các trường cần kiểm tra). Id sai định dạng → coi như không tồn tại. */
+async function findTokenUser(userId: string) {
+  try {
+    return await UserModel.findById(userId).select('banned role tokenVersion').lean();
+  } catch {
+    return null;
+  }
+}
+
 export async function checkToken(token: string | undefined): Promise<{ userId: string; banned: boolean; role: 'user' | 'admin' } | null> {
   const session = readToken(token);
   if (!session) return null;
-  const user = await UserModel.findById(session.userId).select('banned role tokenVersion').lean().catch(() => null); // id sai định dạng → coi như không tồn tại
+  const user = await findTokenUser(session.userId);
   if (!user) return null;
   if (session.version !== (user.tokenVersion ?? 0)) return null;
   const role = user.role === 'admin' ? 'admin' : 'user'; // giá trị lạ trong database coi như người dùng thường

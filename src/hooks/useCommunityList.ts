@@ -29,10 +29,15 @@ export function useCommunityList<T extends { id: string }>(kind: Kind, scope: st
       setSuggested([]);
       return;
     }
-    api
-      .get<Record<string, T[]>>(`/${kind}/suggested?limit=6`)
-      .then((data) => setSuggested(data[kind]))
-      .catch(() => setSuggested([]));
+    const loadSuggested = async () => {
+      try {
+        const data = await api.get<Record<string, T[]>>(`/${kind}/suggested?limit=6`);
+        setSuggested(data[kind]);
+      } catch {
+        setSuggested([]);
+      }
+    };
+    loadSuggested();
   }, [kind, scope, query, topic, reloadKey]);
 
   useEffect(() => {
@@ -41,16 +46,15 @@ export function useCommunityList<T extends { id: string }>(kind: Kind, scope: st
     // stale = true khi người dùng đã đổi tab / gõ tiếp → kết quả của lần gọi cũ này phải bỏ đi
     let stale = false;
     const delay = query ? TYPING_DELAY : 0;
-    const timer = setTimeout(() => {
-      api
-        .get<Record<string, T[]>>(listUrl(kind, scope, query, topic))
-        .then((data) => {
-          if (!stale) setItems(data[kind]);
-        })
-        .catch(() => {
-          if (!stale) setFailed(true);
-        });
-    }, delay);
+    const loadList = async () => {
+      try {
+        const data = await api.get<Record<string, T[]>>(listUrl(kind, scope, query, topic));
+        if (!stale) setItems(data[kind]);
+      } catch {
+        if (!stale) setFailed(true);
+      }
+    };
+    const timer = setTimeout(loadList, delay);
     return () => {
       stale = true;
       clearTimeout(timer);

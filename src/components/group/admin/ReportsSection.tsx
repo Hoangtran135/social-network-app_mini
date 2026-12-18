@@ -19,16 +19,17 @@ export const Reports: React.FC<ReportsProps> = ({ group, reload }) => {
   const confirm = useConfirm();
   const [reports, setReports] = useState<GroupReport[] | null>(null);
   const [failed, setFailed] = useState(false);
-  const load = () =>
-    api
-      .get<{ reports: GroupReport[] }>(`/groups/${group.id}/reports`)
-      .then((d) => {
-        setReports(d.reports);
-        setFailed(false);
-      })
-      .catch(() => setFailed(true));
+  const load = async () => {
+    try {
+      const data = await api.get<{ reports: GroupReport[] }>(`/groups/${group.id}/reports`);
+      setReports(data.reports);
+      setFailed(false);
+    } catch {
+      setFailed(true);
+    }
+  };
   useEffect(() => {
-    void load();
+    load();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- tải lại khi đổi nhóm hoặc số báo cáo mở thay đổi; hàm load được tạo mới mỗi lần render
   }, [group.id, group.openReportsCount]);
   const { act, busy } = useManageAction(() => {

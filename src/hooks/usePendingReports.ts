@@ -8,11 +8,13 @@ import { getSocket } from '../utils/socket';
 export function usePendingReports() {
   const [pending, setPending] = useState(0);
 
-  const refresh = useCallback(() => {
-    api
-      .get<{ pending: number }>('/admin/reports?limit=1')
-      .then((data) => setPending(data.pending))
-      .catch(() => {});
+  const refresh = useCallback(async () => {
+    try {
+      const data = await api.get<{ pending: number }>('/admin/reports?limit=1');
+      setPending(data.pending);
+    } catch {
+      // lỗi thì giữ số cũ
+    }
   }, []);
 
   useEffect(() => {

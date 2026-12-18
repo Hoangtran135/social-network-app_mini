@@ -31,10 +31,15 @@ export function accountEvents(store: SocialStore, account: AccountActions): Even
       }
       // Thông báo không kèm lời mời → tải lại danh sách để có id lời mời (dùng cho nút Chấp nhận / Từ chối)
       if (notification.type === 'friend_request') {
-        api
-          .get<{ requests: FriendRequest[] }>('/friends/requests')
-          .then((data) => setFriendRequests(data.requests))
-          .catch(() => {});
+        const reloadRequests = async () => {
+          try {
+            const data = await api.get<{ requests: FriendRequest[] }>('/friends/requests');
+            setFriendRequests(data.requests);
+          } catch {
+            // lỗi thì thôi, lần tải sau sẽ có
+          }
+        };
+        reloadRequests();
       }
     },
     // Đã đọc thông báo ở tab / thiết bị khác của mình → tắt chấm chưa đọc ở đây. Không có id = đã đọc tất cả.

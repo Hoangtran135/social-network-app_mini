@@ -54,8 +54,12 @@ export function communityPart({ attempt, showToast, mergePosts, replacePost, upd
 
     /** Tải các bài đang chờ duyệt của nhóm (quản trị viên: tất cả; thành viên: chỉ bài của mình). Bài đã duyệt thì tải bằng usePostPages. */
     loadPendingGroupPosts: async (groupId: string) => {
-      const d = await api.get<{ posts: Post[] }>(`/groups/${groupId}/posts?status=pending&limit=50`).catch(() => null);
-      if (d) mergePosts(d.posts);
+      try {
+        const data = await api.get<{ posts: Post[] }>(`/groups/${groupId}/posts?status=pending&limit=50`);
+        mergePosts(data.posts);
+      } catch {
+        // lỗi thì không hiện bài chờ duyệt
+      }
     },
 
     /** Đăng bài vào nhóm. Nhóm bật duyệt bài thì bài ở trạng thái chờ duyệt. */

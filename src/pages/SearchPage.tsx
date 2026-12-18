@@ -43,10 +43,15 @@ export const SearchPage: React.FC = () => {
     setFailed(false);
     if (!query) return;
     let stale = false;
-    api
-      .get<SearchResults>(`/search?q=${encodeURIComponent(query)}&type=${tab}`)
-      .then((d) => !stale && setResults(d))
-      .catch(() => !stale && setFailed(true));
+    const search = async () => {
+      try {
+        const data = await api.get<SearchResults>(`/search?q=${encodeURIComponent(query)}&type=${tab}`);
+        if (!stale) setResults(data);
+      } catch {
+        if (!stale) setFailed(true);
+      }
+    };
+    search();
     return () => {
       stale = true;
     };

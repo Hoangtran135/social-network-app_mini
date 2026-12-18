@@ -32,6 +32,15 @@ function requestBody(body: unknown, isFile: boolean) {
   return JSON.stringify(body);
 }
 
+/** Đọc nội dung JSON của phản hồi; không phải JSON (vd trang lỗi HTML) thì coi như rỗng. */
+async function readJson(res: Response) {
+  try {
+    return await res.json();
+  } catch {
+    return {};
+  }
+}
+
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   const isFile = body instanceof FormData;
   const res = await fetch(`/api${path}`, {
@@ -42,7 +51,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     },
     body: requestBody(body, isFile),
   });
-  const data = await res.json().catch(() => ({}));
+  const data = await readJson(res);
   if (!res.ok) {
     // 401 = token hết hạn / không hợp lệ / tài khoản bị khoá → xoá token và báo cho AuthContext đưa người dùng về trang đăng nhập
     if (res.status === 401) {

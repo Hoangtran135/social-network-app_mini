@@ -33,17 +33,20 @@ export function useProfileData(id: string | undefined) {
     let cancelled = false;
     setUser(undefined);
     setUserFriends([]);
-    api
-      .get<{ user: User }>(`/users/${id}`)
-      .then((data) => {
+    const loadUser = async () => {
+      try {
+        const data = await api.get<{ user: User }>(`/users/${id}`);
         if (!cancelled) setUser(data.user);
-      })
-      .catch(() => {
+      } catch {
         if (!cancelled) setUser(null);
-      });
-    getUserFriends(id).then((list) => {
+      }
+    };
+    const loadFriends = async () => {
+      const list = await getUserFriends(id); // lỗi thì getUserFriends tự trả về []
       if (!cancelled) setUserFriends(list);
-    });
+    };
+    loadUser();
+    loadFriends();
     return () => {
       cancelled = true;
     };
@@ -55,12 +58,15 @@ export function useProfileData(id: string | undefined) {
     if (!id) return;
     let cancelled = false;
     setStats(null);
-    api
-      .get<FollowStats>(`/users/${id}/follow-stats`)
-      .then((data) => {
+    const loadStats = async () => {
+      try {
+        const data = await api.get<FollowStats>(`/users/${id}/follow-stats`);
         if (!cancelled) setStats(data);
-      })
-      .catch(() => {}); // không tải được thì chỉ không hiện dòng số liệu này
+      } catch {
+        // không tải được thì chỉ không hiện dòng số liệu này
+      }
+    };
+    loadStats();
     return () => {
       cancelled = true;
     };

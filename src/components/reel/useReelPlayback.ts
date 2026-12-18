@@ -37,10 +37,15 @@ export function useReelPlayback(reelId: string) {
       setPlaying(false);
       return;
     }
-    video
-      .play()
-      .then(() => setPlaying(true))
-      .catch(() => setPlaying(false));
+    const startPlaying = async () => {
+      try {
+        await video.play();
+        setPlaying(true);
+      } catch {
+        setPlaying(false); // không phát được (vd trình duyệt chặn tự phát)
+      }
+    };
+    startPlaying();
     if (viewed.current) return;
     const timer = setTimeout(() => {
       viewed.current = true;
@@ -50,13 +55,15 @@ export function useReelPlayback(reelId: string) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ chạy khi reel vào / rời khung nhìn; hàm lấy từ useSocial() được tạo mới mỗi lần render, đưa vào sẽ tải lại liên tục
   }, [active, reelId]);
 
-  const togglePlay = () => {
+  const togglePlay = async () => {
     const video = videoRef.current!;
     if (video.paused) {
-      video
-        .play()
-        .then(() => setPlaying(true))
-        .catch(() => {});
+      try {
+        await video.play();
+        setPlaying(true);
+      } catch {
+        // không phát được thì giữ nguyên trạng thái tạm dừng
+      }
       return;
     }
     video.pause();

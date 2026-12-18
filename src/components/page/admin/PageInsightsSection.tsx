@@ -21,11 +21,19 @@ interface PageInsightsSectionProps {
 export const PageInsightsSection: React.FC<PageInsightsSectionProps> = ({ page }) => {
   const [data, setData] = useState<PageInsights | null>(null);
   const [failed, setFailed] = useState(false);
-  const load = () => {
+  const load = async () => {
     setFailed(false);
-    api.get<PageInsights>(`/pages/${page.id}/insights`).then(setData).catch(() => setFailed(true));
+    try {
+      const insights = await api.get<PageInsights>(`/pages/${page.id}/insights`);
+      setData(insights);
+    } catch {
+      setFailed(true);
+    }
   };
-  useEffect(load, [page.id]);
+  useEffect(() => {
+    load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ tải lại khi đổi trang; hàm load được tạo mới mỗi lần render
+  }, [page.id]);
 
   if (failed) return <ErrorState title="Không tải được thống kê" onRetry={load} />;
   if (!data) return null;

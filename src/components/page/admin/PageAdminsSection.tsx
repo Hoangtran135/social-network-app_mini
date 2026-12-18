@@ -27,14 +27,20 @@ export const PageAdmins: React.FC<PageAdminsProps> = ({ page, reload }) => {
   // Tìm người để thêm làm quản trị viên (gõ xong 250ms mới gọi server)
   useEffect(() => {
     const q = query.trim();
-    if (!q) return setResults(null);
+    if (!q) {
+      setResults(null);
+      return;
+    }
     let stale = false;
-    const timer = setTimeout(() => {
-      api
-        .get<{ users: User[] }>(`/users?q=${encodeURIComponent(q)}&limit=8`)
-        .then((d) => !stale && setResults(d.users))
-        .catch(() => !stale && setResults([]));
-    }, 250);
+    const search = async () => {
+      try {
+        const data = await api.get<{ users: User[] }>(`/users?q=${encodeURIComponent(q)}&limit=8`);
+        if (!stale) setResults(data.users);
+      } catch {
+        if (!stale) setResults([]);
+      }
+    };
+    const timer = setTimeout(search, 250);
     return () => {
       stale = true;
       clearTimeout(timer);

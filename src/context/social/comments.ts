@@ -22,8 +22,12 @@ export function commentsPart({ comments, setComments, attempt, changeCommentsCou
     /** Tải bình luận của một bài (chỉ tải 1 lần; bình luận mới sau đó đến qua realtime). */
     fetchComments: async (postId: string) => {
       if (comments[postId]) return;
-      const d = await api.get<{ comments: Comment[] }>(`/comments?postId=${postId}`).catch(() => null);
-      if (d) setComments((prev) => ({ ...prev, [postId]: d.comments }));
+      try {
+        const data = await api.get<{ comments: Comment[] }>(`/comments?postId=${postId}`);
+        setComments((prev) => ({ ...prev, [postId]: data.comments }));
+      } catch {
+        // lỗi thì chưa có bình luận, lần mở sau sẽ tải lại
+      }
     },
 
     /** Gửi bình luận / câu trả lời. Trả về true nếu thành công (nơi gọi dựa vào đó để giữ lại nội dung khi lỗi). */

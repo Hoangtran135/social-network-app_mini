@@ -35,10 +35,13 @@ export function chatPart(store: SocialStore) {
 
     /** Tải tin nhắn của hội thoại (server đồng thời đánh dấu đã đọc → số chưa đọc về 0). */
     loadMessages: async (conversationId: string) => {
-      const d = await api.get<{ messages: Message[] }>(`${BASE}/${conversationId}/messages`).catch(() => null);
-      if (!d) return;
-      setMessages((prev) => ({ ...prev, [conversationId]: d.messages }));
-      setConversations((list) => list.map((c) => (c.id === conversationId ? { ...c, unreadCount: 0 } : c)));
+      try {
+        const data = await api.get<{ messages: Message[] }>(`${BASE}/${conversationId}/messages`);
+        setMessages((prev) => ({ ...prev, [conversationId]: data.messages }));
+        setConversations((list) => list.map((c) => (c.id === conversationId ? { ...c, unreadCount: 0 } : c)));
+      } catch {
+        // lỗi thì giữ nguyên, lần mở cửa sổ sau sẽ tải lại
+      }
     },
 
     /** Cửa sổ chat đang mở mà có tin mới tới → đánh dấu đã đọc (người gửi thấy "Đã xem"). */

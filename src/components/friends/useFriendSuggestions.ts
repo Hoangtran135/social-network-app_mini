@@ -12,12 +12,14 @@ export function useFriendSuggestions() {
   const [users, setUsers] = useState<User[]>([]);
   const [failed, setFailed] = useState(false);
 
-  const load = () => {
+  const load = async () => {
     setFailed(false);
-    api
-      .get<{ users: User[] }>('/friends/suggestions?limit=24')
-      .then((data) => setUsers(data.users))
-      .catch(() => setFailed(true));
+    try {
+      const data = await api.get<{ users: User[] }>('/friends/suggestions?limit=24');
+      setUsers(data.users);
+    } catch {
+      setFailed(true);
+    }
   };
 
   useEffect(() => {

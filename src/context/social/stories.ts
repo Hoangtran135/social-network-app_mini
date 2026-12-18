@@ -28,11 +28,14 @@ export function storiesPart({ stories, setStories, attempt, showToast }: SocialS
         return true;
       }, 'Không thể đăng Story.'),
 
-    viewStory: (storyId: string) =>
-      api
-        .post<{ story: Story }>(`/stories/${storyId}/view`)
-        .then((d) => replaceStory(d.story))
-        .catch(() => {}),
+    viewStory: async (storyId: string) => {
+      try {
+        const data = await api.post<{ story: Story }>(`/stories/${storyId}/view`);
+        replaceStory(data.story);
+      } catch {
+        // lỗi thì bỏ qua: chỉ là ghi nhận lượt xem
+      }
+    },
 
     /** Thả cảm xúc nhanh lên story của người khác (cùng emoji thì bỏ, khác emoji thì đổi). Trả về true = vừa thả, false = vừa bỏ. */
     reactToStory: (storyId: string, emoji: string) =>

@@ -22,18 +22,20 @@ export const VerifyEmailPage: React.FC = () => {
   useEffect(() => {
     if (!token || !email) return;
     let cancelled = false;
-    api
-      .post('/auth/verify-email', { email, token })
-      .then(() => {
-        if (cancelled) return;
-        setState('success');
-        refreshUser().catch(() => {}); // chưa đăng nhập thì /auth/me trả 401 — bỏ qua, chỉ là cập nhật phụ
-      })
-      .catch((err) => {
+    const verify = async () => {
+      try {
+        await api.post('/auth/verify-email', { email, token });
+      } catch (err) {
         if (cancelled) return;
         setMessage(errorText(err, 'Đã có lỗi xảy ra, vui lòng thử lại.'));
         setState('error');
-      });
+        return;
+      }
+      if (cancelled) return;
+      setState('success');
+      refreshUser().catch(() => {}); // chưa đăng nhập thì /auth/me trả 401 — bỏ qua, chỉ là cập nhật phụ
+    };
+    verify();
     return () => {
       cancelled = true;
     };

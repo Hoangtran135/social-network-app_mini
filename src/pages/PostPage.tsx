@@ -19,12 +19,15 @@ function useGroupRole(groupId?: string) {
     setRole(null);
     if (!groupId) return;
     let stale = false; // đã chuyển sang bài khác → bỏ kết quả cũ
-    api
-      .get<{ group: Group }>(`/groups/${groupId}`)
-      .then((data) => {
+    const loadRole = async () => {
+      try {
+        const data = await api.get<{ group: Group }>(`/groups/${groupId}`);
         if (!stale) setRole(data.group.myRole);
-      })
-      .catch(() => {}); // không xem được nhóm → coi như người xem thường (role giữ null)
+      } catch {
+        // không xem được nhóm → coi như người xem thường (role giữ null)
+      }
+    };
+    loadRole();
     return () => {
       stale = true;
     };
@@ -39,12 +42,15 @@ function usePageAdmin(pageId?: string) {
     setIsAdmin(false);
     if (!pageId) return;
     let stale = false;
-    api
-      .get<{ page: Page }>(`/pages/${pageId}`)
-      .then((data) => {
+    const loadAdmin = async () => {
+      try {
+        const data = await api.get<{ page: Page }>(`/pages/${pageId}`);
         if (!stale) setIsAdmin(!!data.page.myRole);
-      })
-      .catch(() => {}); // không lấy được Trang → coi như người xem thường
+      } catch {
+        // không lấy được Trang → coi như người xem thường
+      }
+    };
+    loadAdmin();
     return () => {
       stale = true;
     };
@@ -67,7 +73,11 @@ export const PostPage: React.FC = () => {
 
   useEffect(() => {
     setStatus('loading');
-    fetchPostById(id).then((post) => setStatus(post ? 'ready' : 'missing'));
+    const loadPost = async () => {
+      const post = await fetchPostById(id); // lỗi thì fetchPostById tự trả về null
+      setStatus(post ? 'ready' : 'missing');
+    };
+    loadPost();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ tải lại khi đổi bài; hàm lấy từ useSocial() được tạo mới mỗi lần render, đưa vào sẽ tải lại liên tục
   }, [id]);
 

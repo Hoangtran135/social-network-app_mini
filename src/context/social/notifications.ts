@@ -7,16 +7,16 @@ import { SocialStore } from './store';
 const NOTIFS_PAGE = 30;
 
 /** Tải trang thông báo đầu tiên (cũng dùng cho nút "Thử lại"). */
-export function loadFirstNotifications({ setNotificationsStatus, setNotifications, setHasMoreNotifications }: SocialStore) {
+export async function loadFirstNotifications({ setNotificationsStatus, setNotifications, setHasMoreNotifications }: SocialStore) {
   setNotificationsStatus('loading');
-  return api
-    .get<{ notifications: NotificationItem[] }>(`/notifications?limit=${NOTIFS_PAGE}`)
-    .then((d) => {
-      setNotifications(d.notifications);
-      setHasMoreNotifications(d.notifications.length === NOTIFS_PAGE);
-      setNotificationsStatus('ready');
-    })
-    .catch(() => setNotificationsStatus('error'));
+  try {
+    const data = await api.get<{ notifications: NotificationItem[] }>(`/notifications?limit=${NOTIFS_PAGE}`);
+    setNotifications(data.notifications);
+    setHasMoreNotifications(data.notifications.length === NOTIFS_PAGE);
+    setNotificationsStatus('ready');
+  } catch {
+    setNotificationsStatus('error');
+  }
 }
 
 export function notificationsPart(store: SocialStore) {
@@ -29,10 +29,13 @@ export function notificationsPart(store: SocialStore) {
     hasMoreNotifications: store.hasMoreNotifications,
 
     loadMoreNotifications: async () => {
-      const d = await api.get<{ notifications: NotificationItem[] }>(`/notifications?limit=${NOTIFS_PAGE}&skip=${notifications.length}`).catch(() => null);
-      if (!d) return;
-      setNotifications((list) => [...list, ...d.notifications.filter((n) => !list.some((x) => x.id === n.id))]); // bấm đúp "Xem thêm" cũng không bị trùng
-      setHasMoreNotifications(d.notifications.length === NOTIFS_PAGE);
+      try {
+        const data = await api.get<{ notifications: NotificationItem[] }>(`/notifications?limit=${NOTIFS_PAGE}&skip=${notifications.length}`);
+        setNotifications((list) => [...list, ...data.notifications.filter((n) => !list.some((x) => x.id === n.id))]); // bấm đúp "Xem thêm" cũng không bị trùng
+        setHasMoreNotifications(data.notifications.length === NOTIFS_PAGE);
+      } catch {
+        // lỗi thì thôi, bấm "Xem thêm" lần nữa để thử lại
+      }
     },
 
     /** Cập nhật giao diện ngay (không chờ server) cho mượt, rồi mới gọi API. */

@@ -15,17 +15,24 @@ export function reelsPart({ mergePosts, attempt, showToast, updatePosts }: Socia
   return {
     /** Tải một trang reel, gộp vào danh sách bài; trả về danh sách reel của trang đó (hoặc null nếu lỗi). */
     loadReels: async (skip = 0, limit = 8) => {
-      const d = await api.get<{ reels: Post[] }>(`/reels?limit=${limit}&skip=${skip}`).catch(() => null);
-      if (!d) return null;
-      mergePosts(d.reels);
-      return d.reels;
+      try {
+        const data = await api.get<{ reels: Post[] }>(`/reels?limit=${limit}&skip=${skip}`);
+        mergePosts(data.reels);
+        return data.reels;
+      } catch {
+        return null;
+      }
     },
 
     /** Lấy một reel theo id (mở thẳng từ kết quả tìm kiếm). */
     fetchReel: async (reelId: string) => {
-      const d = await api.get<{ reel: Post }>(`/reels/${reelId}`).catch(() => null);
-      if (d) mergePosts([d.reel]);
-      return d?.reel ?? null;
+      try {
+        const data = await api.get<{ reel: Post }>(`/reels/${reelId}`);
+        mergePosts([data.reel]);
+        return data.reel;
+      } catch {
+        return null;
+      }
     },
 
     /** Đăng reel mới (bắt buộc có video). */
@@ -38,10 +45,13 @@ export function reelsPart({ mergePosts, attempt, showToast, updatePosts }: Socia
       }, 'Không thể đăng Reel.'),
 
     /** Ghi nhận một lượt xem reel (lỗi thì bỏ qua, không làm phiền người xem). */
-    viewReel: (reelId: string) =>
-      api
-        .post<{ viewsCount: number }>(`/reels/${reelId}/view`)
-        .then((d) => updatePosts((list) => list.map((p) => (p.id === reelId ? { ...p, viewsCount: d.viewsCount } : p))))
-        .catch(() => {}),
+    viewReel: async (reelId: string) => {
+      try {
+        const data = await api.post<{ viewsCount: number }>(`/reels/${reelId}/view`);
+        updatePosts((list) => list.map((p) => (p.id === reelId ? { ...p, viewsCount: data.viewsCount } : p)));
+      } catch {
+        // lỗi thì bỏ qua, không làm phiền người xem
+      }
+    },
   };
 }

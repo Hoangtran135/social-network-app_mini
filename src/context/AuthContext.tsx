@@ -23,15 +23,22 @@ function useAuthState() {
 
   // Mở app: có token thì hỏi server token còn hợp lệ không và lấy thông tin người dùng
   useEffect(() => {
-    if (!getToken()) return setIsLoading(false);
-    api
-      .get<{ user: User }>('/auth/me')
-      .then(({ user }) => setCurrentUser(user))
-      .catch((error) => {
+    if (!getToken()) {
+      setIsLoading(false);
+      return;
+    }
+    const checkSession = async () => {
+      try {
+        const { user } = await api.get<{ user: User }>('/auth/me');
+        setCurrentUser(user);
+      } catch (error) {
         if (isTokenRejected(error)) setToken(null); // token hỏng → bỏ token, RequireLogin đưa về /login
         else setConnectionFailed(true); // mất mạng / server bận (429, 500): GIỮ token để thử lại, không đăng xuất oan
-      })
-      .finally(() => setIsLoading(false));
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    checkSession();
   }, [attempt]);
 
   // Phiên bị server chấm dứt (token hết hạn, tài khoản bị khoá...) → coi như đã đăng xuất; RequireLogin sẽ chuyển về /login

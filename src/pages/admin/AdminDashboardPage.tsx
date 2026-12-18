@@ -29,21 +29,25 @@ export const AdminDashboardPage: React.FC = () => {
   const [logs, setLogs] = useState<AuditLog[]>([]);
   const [failed, setFailed] = useState(false);
 
-  const load = () => {
+  const load = async () => {
     setFailed(false);
-    Promise.all([
-      api.get<{ stats: AdminStats }>('/admin/stats'),
-      api.get<{ reports: AdminReport[] }>('/admin/reports?status=pending&limit=5'),
-      api.get<{ logs: AuditLog[] }>('/admin/audit-logs?limit=6'),
-    ])
-      .then(([s, r, l]) => {
-        setStats(s.stats);
-        setReports(r.reports);
-        setLogs(l.logs);
-      })
-      .catch(() => setFailed(true));
+    try {
+      const [statsData, reportsData, logsData] = await Promise.all([
+        api.get<{ stats: AdminStats }>('/admin/stats'),
+        api.get<{ reports: AdminReport[] }>('/admin/reports?status=pending&limit=5'),
+        api.get<{ logs: AuditLog[] }>('/admin/audit-logs?limit=6'),
+      ]);
+      setStats(statsData.stats);
+      setReports(reportsData.reports);
+      setLogs(logsData.logs);
+    } catch {
+      setFailed(true);
+    }
   };
-  useEffect(load, []);
+  useEffect(() => {
+    load();
+     
+  }, []);
 
   return (
     <div>
