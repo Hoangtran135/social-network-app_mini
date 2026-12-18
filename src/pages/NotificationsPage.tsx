@@ -64,7 +64,11 @@ export const NotificationsPage: React.FC = () => {
       {notificationsStatus === 'ready' && shown.length > 0 && (
         <div className="card rounded-2xl overflow-hidden divide-y divide-slate-100">
           {shown.map((n) => (
-            <button key={n.id} onClick={() => openNotification(n)} className={`w-full text-left p-3.5 sm:p-4 flex items-start gap-3.5 hover:bg-slate-50 ${n.isRead ? '' : 'bg-blue-50/40'}`}>
+            <button
+              key={n.id}
+              onClick={() => openNotification(n)}
+              className={`w-full text-left p-3.5 sm:p-4 flex items-start gap-3.5 hover:bg-slate-50 ${n.isRead ? '' : 'bg-blue-50/40'}`}
+            >
               <div className="relative shrink-0">
                 <NotificationAvatar n={n} className="w-12 h-12 rounded-2xl" />
                 <span className="absolute -bottom-1 -right-1 text-sm">{TYPE_ICONS[n.type]}</span>

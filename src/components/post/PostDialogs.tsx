@@ -51,7 +51,15 @@ export const ShareDialog: React.FC<ShareDialogProps> = ({ post, onShare, onClose
   const { isSending, send } = useSending();
   return (
     <DialogShell label="Chia sẻ bài viết" title="Chia sẻ lên trang cá nhân" onClose={onClose}>
-      <textarea autoFocus rows={3} maxLength={2000} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Hãy nói gì đó về nội dung này... (không bắt buộc)" className="input resize-none" />
+      <textarea
+        autoFocus
+        rows={3}
+        maxLength={2000}
+        value={message}
+        onChange={(e) => setMessage(e.target.value)}
+        placeholder="Hãy nói gì đó về nội dung này... (không bắt buộc)"
+        className="input resize-none"
+      />
       <div className="mt-3 p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600">
         <b className="text-slate-800">{post.pageId ? post.pageName : post.author.name}</b>
         <p className="line-clamp-3 break-words whitespace-pre-line">{post.content}</p>
@@ -75,7 +83,16 @@ export const ReportDialog: React.FC<ReportDialogProps> = ({ onSubmit, onClose })
   return (
     <DialogShell label="Báo cáo bài viết" title="Báo cáo bài viết" onClose={onClose}>
       <p className="text-xs text-slate-500 mb-2">Báo cáo sẽ được gửi riêng cho quản trị viên nhóm.</p>
-      <textarea autoFocus rows={3} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Lý do báo cáo (không bắt buộc)" aria-label="Lý do báo cáo" className="input resize-none" />
+      <textarea
+        autoFocus
+        rows={3}
+        maxLength={300}
+        value={reason}
+        onChange={(e) => setReason(e.target.value)}
+        placeholder="Lý do báo cáo (không bắt buộc)"
+        aria-label="Lý do báo cáo"
+        className="input resize-none"
+      />
       <button onClick={() => send(() => onSubmit(reason.trim()))} disabled={isSending} className="btn-primary w-full mt-3">
         Gửi báo cáo
       </button>
@@ -96,7 +113,11 @@ export const EditHistoryDialog: React.FC<EditHistoryDialogProps> = ({ post, onCl
         <p className="text-[11px] font-semibold text-blue-600 mb-1">Phiên bản hiện tại · {timeAgo(post.updatedAt)}</p>
         <p className="whitespace-pre-line break-words text-slate-800">{post.content || '(không có nội dung chữ)'}</p>
       </div>
-      {!post.editHistory?.length && <p className="text-xs text-slate-500 text-center py-2">Bài viết này không có phiên bản nội dung cũ (chỉ đổi ảnh, quyền riêng tư hoặc cảm xúc).</p>}
+      {!post.editHistory?.length && (
+        <p className="text-xs text-slate-500 text-center py-2">
+          Bài viết này không có phiên bản nội dung cũ (chỉ đổi ảnh, quyền riêng tư hoặc cảm xúc).
+        </p>
+      )}
       {[...(post.editHistory || [])].reverse().map((version, i) => (
         <div key={i} className="p-3 rounded-xl bg-slate-50 border border-slate-200">
           <p className="text-[11px] font-semibold text-slate-500 mb-1">Phiên bản cũ · bị thay thế {timeAgo(version.editedAt)}</p>

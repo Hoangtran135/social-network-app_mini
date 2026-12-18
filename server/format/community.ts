@@ -4,8 +4,15 @@ import { postToJson } from './posts';
 
 // Nhóm và Trang → JSON.
 
+/** Số liệu chỉ quản trị viên nhóm mới thấy. */
+interface GroupAdminCounts {
+  pendingMembersCount?: number;
+  pendingPostsCount?: number;
+  openReportsCount?: number;
+}
+
 /** Nhóm giao lưu + vai trò / trạng thái của người xem (membership). extra: số liệu chỉ dành cho quản trị viên. */
-export function groupToJson(g: Doc, membership?: Doc | null, extra: { pendingMembersCount?: number; pendingPostsCount?: number; openReportsCount?: number } = {}) {
+export function groupToJson(g: Doc, membership?: Doc | null, extra: GroupAdminCounts = {}) {
   const active = membership?.status === 'active';
   return {
     id: getId(g),

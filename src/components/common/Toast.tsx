@@ -45,12 +45,18 @@ export const Toast: React.FC = () => {
   const { color, Icon } = STYLES[toast.type];
 
   return (
-    <div role={toast.type === 'error' ? 'alert' : 'status'} className="fixed bottom-20 sm:bottom-6 right-4 left-4 sm:right-auto sm:left-6 z-[70] pointer-events-none">
+    <div
+      role={toast.type === 'error' ? 'alert' : 'status'}
+      className="fixed bottom-20 sm:bottom-6 right-4 left-4 sm:right-auto sm:left-6 z-[70] pointer-events-none"
+    >
       <div className={`animate-pop flex items-center gap-3 px-5 py-3.5 rounded-xl shadow-xl text-white text-sm font-medium sm:max-w-sm ${color}`}>
         <Icon className="w-5 h-5 shrink-0" />
         {toast.notification || toast.conversationId ? <OpenableText toast={toast} /> : <span className="min-w-0 break-words">{toast.message}</span>}
         {toast.action && (
-          <button onClick={toast.action.onClick} className="pointer-events-auto ml-1 px-2.5 py-1 rounded-lg bg-white/20 hover:bg-white/30 text-xs font-semibold shrink-0">
+          <button
+            onClick={toast.action.onClick}
+            className="pointer-events-auto ml-1 px-2.5 py-1 rounded-lg bg-white/20 hover:bg-white/30 text-xs font-semibold shrink-0"
+          >
             {toast.action.label}
           </button>
         )}

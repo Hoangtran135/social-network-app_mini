@@ -55,7 +55,12 @@ export const PageInsightsSection: React.FC<PageInsightsSectionProps> = ({ page }
       <h4 className="text-sm font-semibold text-slate-700 mb-2">Người theo dõi mới 14 ngày qua: {data.newFollowers}</h4>
       <div className="flex items-end gap-1 h-24" role="img" aria-label={`Người theo dõi mới 14 ngày qua: ${data.newFollowers}`}>
         {data.followers.map((d) => (
-          <div key={d.date} title={`${d.date}: ${d.count}`} className="flex-1 bg-blue-500/80 rounded-t" style={{ height: `${Math.max(4, (d.count / peak) * 100)}%`, opacity: d.count ? 1 : 0.25 }} />
+          <div
+            key={d.date}
+            title={`${d.date}: ${d.count}`}
+            className="flex-1 bg-blue-500/80 rounded-t"
+            style={{ height: `${Math.max(4, (d.count / peak) * 100)}%`, opacity: d.count ? 1 : 0.25 }}
+          />
         ))}
       </div>
 

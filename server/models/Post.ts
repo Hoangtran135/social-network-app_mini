@@ -3,6 +3,25 @@ import mongoose, { Schema } from 'mongoose';
 // Model Bài viết: nội dung, ảnh/video, quyền riêng tư, người được gắn thẻ, cảm xúc, người đã lưu,
 // hashtag, lịch sử chỉnh sửa, trạng thái tắt bình luận và danh sách người đã ẩn bài.
 
+/** Một lựa chọn của thăm dò ý kiến: chữ hiển thị + danh sách người đã chọn. */
+const pollOptionSchema = new Schema(
+  {
+    text: { type: String, required: true },
+    votes: [{ type: Schema.Types.ObjectId, ref: 'User' }],
+  },
+  { _id: false },
+);
+
+/** Thăm dò ý kiến gắn vào bài: các lựa chọn, có cho chọn nhiều không, hạn bình chọn. */
+const pollSchema = new Schema(
+  {
+    options: [pollOptionSchema],
+    multiple: { type: Boolean, default: false },
+    endsAt: Date,
+  },
+  { _id: false },
+);
+
 const postSchema = new Schema(
   {
     author: { type: Schema.Types.ObjectId, ref: 'User', required: true },
@@ -53,7 +72,7 @@ const postSchema = new Schema(
     viewsCount: { type: Number, default: 0 },
     // Thăm dò ý kiến: mỗi lựa chọn lưu danh sách người đã chọn (chỉ trả số lượng ra ngoài, không lộ ai chọn gì); endsAt = hạn bình chọn
     poll: {
-      type: new Schema({ options: [new Schema({ text: { type: String, required: true }, votes: [{ type: Schema.Types.ObjectId, ref: 'User' }] }, { _id: false })], multiple: { type: Boolean, default: false }, endsAt: Date }, { _id: false }),
+      type: pollSchema,
       default: undefined,
     },
     // Bài thông báo của quản trị viên nhóm (nổi bật, luôn đứng đầu danh sách bài của nhóm)

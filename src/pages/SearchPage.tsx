@@ -62,7 +62,11 @@ export const SearchPage: React.FC = () => {
 
   return (
     <div className="page-narrow">
-      <PageHeader icon={Search} title={query ? `Kết quả cho "${query}"` : 'Tìm kiếm'} subtitle="Ưu tiên người, nhóm và trang có liên quan tới bạn bè và những gì bạn quan tâm." />
+      <PageHeader
+        icon={Search}
+        title={query ? `Kết quả cho "${query}"` : 'Tìm kiếm'}
+        subtitle="Ưu tiên người, nhóm và trang có liên quan tới bạn bè và những gì bạn quan tâm."
+      />
 
       <div className="card p-2 mb-5">
         <div className="flex gap-1 overflow-x-auto no-scrollbar scroll-fade-x" role="group" aria-label="Loại kết quả">
@@ -74,10 +78,22 @@ export const SearchPage: React.FC = () => {
         </div>
       </div>
 
-      {!query && <EmptyState icon={Search} title="Nhập từ khoá để tìm kiếm" description="Gõ tên người, nhóm, trang hoặc nội dung bài viết vào ô tìm kiếm phía trên." />}
+      {!query && (
+        <EmptyState
+          icon={Search}
+          title="Nhập từ khoá để tìm kiếm"
+          description="Gõ tên người, nhóm, trang hoặc nội dung bài viết vào ô tìm kiếm phía trên."
+        />
+      )}
       {query && failed && <ErrorState title="Không tải được kết quả" onRetry={() => setReloadKey((k) => k + 1)} />}
       {query && !failed && !results && <ListSkeleton count={4} />}
-      {results && total === 0 && <EmptyState icon={Search} title={`Không tìm thấy kết quả cho "${query}"`} description="Thử từ khoá khác hoặc kiểm tra chính tả." />}
+      {results && total === 0 && (
+        <EmptyState
+          icon={Search}
+          title={`Không tìm thấy kết quả cho "${query}"`}
+          description="Thử từ khoá khác hoặc kiểm tra chính tả."
+        />
+      )}
 
       {results && total > 0 && (
         <>

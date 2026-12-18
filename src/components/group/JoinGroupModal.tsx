@@ -17,7 +17,10 @@ export const JoinGroupModal: React.FC<JoinGroupModalProps> = ({ group, onSubmit,
   const complete = answers.every((a) => a.trim());
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-end sm:items-center justify-center sm:p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div
+      className="fixed inset-0 z-50 bg-slate-900/60 flex items-end sm:items-center justify-center sm:p-4"
+      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+    >
       <form
         role="dialog"
         aria-modal="true"
@@ -40,7 +43,14 @@ export const JoinGroupModal: React.FC<JoinGroupModalProps> = ({ group, onSubmit,
             <label htmlFor={`join-q-${i}`} className="block text-sm font-semibold text-slate-700 mb-1.5">
               {q}
             </label>
-            <textarea id={`join-q-${i}`} rows={2} maxLength={300} value={answers[i]} onChange={(e) => setAnswers(answers.map((a, j) => (j === i ? e.target.value : a)))} className="input resize-none" />
+            <textarea
+              id={`join-q-${i}`}
+              rows={2}
+              maxLength={300}
+              value={answers[i]}
+              onChange={(e) => setAnswers(answers.map((a, j) => (j === i ? e.target.value : a)))}
+              className="input resize-none"
+            />
           </div>
         ))}
         <button type="submit" disabled={!complete} className="btn-primary w-full">

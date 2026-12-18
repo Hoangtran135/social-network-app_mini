@@ -121,7 +121,9 @@ export const FeedPage: React.FC = () => {
           Xem thêm bài viết
         </button>
       )}
-      {postsStatus === 'ready' && !hasMorePosts && visiblePosts.length > 0 && <p className="text-center text-xs text-slate-400 py-6">Bạn đã xem hết bài viết.</p>}
+      {postsStatus === 'ready' && !hasMorePosts && visiblePosts.length > 0 && (
+        <p className="text-center text-xs text-slate-400 py-6">Bạn đã xem hết bài viết.</p>
+      )}
       </>
       )}
     </div>

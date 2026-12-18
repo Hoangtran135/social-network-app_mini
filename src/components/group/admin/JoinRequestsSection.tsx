@@ -43,10 +43,18 @@ export const JoinRequests: React.FC<JoinRequestsProps> = ({ group, reload }) => 
                 </Link>
                 <span className="text-xs text-slate-400">{timeAgo(r.joinedAt)}</span>
               </div>
-              <button disabled={busy} onClick={() => act(() => api.post(`/groups/${group.id}/members/${r.user.id}/approve`), `Đã chấp nhận ${r.user.name} vào nhóm.`)} className="btn-primary btn-sm">
+              <button
+                disabled={busy}
+                onClick={() => act(() => api.post(`/groups/${group.id}/members/${r.user.id}/approve`), `Đã chấp nhận ${r.user.name} vào nhóm.`)}
+                className="btn-primary btn-sm"
+              >
                 Chấp nhận
               </button>
-              <button disabled={busy} onClick={() => act(() => api.post(`/groups/${group.id}/members/${r.user.id}/reject`), `Đã từ chối ${r.user.name}.`)} className="btn-secondary btn-sm">
+              <button
+                disabled={busy}
+                onClick={() => act(() => api.post(`/groups/${group.id}/members/${r.user.id}/reject`), `Đã từ chối ${r.user.name}.`)}
+                className="btn-secondary btn-sm"
+              >
                 Từ chối
               </button>
             </div>

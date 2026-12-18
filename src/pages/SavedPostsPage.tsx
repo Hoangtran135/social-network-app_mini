@@ -14,7 +14,13 @@ export const SavedPostsPage: React.FC = () => {
       <PostPageList
         pages={pages}
         errorTitle="Không tải được bài viết đã lưu"
-        empty={<EmptyState icon={Bookmark} title="Chưa có bài viết nào được lưu" description='Bấm "Lưu bài viết" trong menu "..." của mỗi bài để xem lại sau.' />}
+        empty={
+          <EmptyState
+            icon={Bookmark}
+            title="Chưa có bài viết nào được lưu"
+            description='Bấm "Lưu bài viết" trong menu "..." của mỗi bài để xem lại sau.'
+          />
+        }
       />
     </div>
   );

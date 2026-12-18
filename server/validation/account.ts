@@ -31,6 +31,11 @@ const socialUrl = z
   .trim()
   .max(300)
   .refine((v) => v === '' || /^https?:\/\/[^\s<>"']+$/i.test(v), 'Liên kết phải bắt đầu bằng http:// hoặc https://');
+
+/** Mỗi mạng xã hội trong SOCIAL_PLATFORMS là một liên kết, được phép bỏ trống. */
+type SocialLinksShape = Record<(typeof SOCIAL_PLATFORMS)[number], z.ZodOptional<typeof socialUrl>>;
+const socialLinksShape = Object.fromEntries(SOCIAL_PLATFORMS.map((p) => [p, socialUrl.optional()])) as SocialLinksShape;
+
 /**
  * Ngày sinh hợp lệ: dạng "YYYY-MM-DD", là ngày có thật (không có 30/02), không ở tương lai, từ năm 1900 trở đi.
  * Chuỗi rỗng cũng hợp lệ (= xoá ngày sinh khỏi hồ sơ).
@@ -58,7 +63,7 @@ export const updateProfileSchema = z.object({
   purposes: onboarding.purposes,
   birthDate: z.string().refine(isValidBirthDate, 'Ngày sinh không hợp lệ.').optional(),
   relationship: z.enum(RELATIONSHIP_STATUSES).or(z.literal('')).optional(), // '' = không hiển thị
-  socialLinks: z.object(Object.fromEntries(SOCIAL_PLATFORMS.map((p) => [p, socialUrl.optional()])) as Record<(typeof SOCIAL_PLATFORMS)[number], z.ZodOptional<typeof socialUrl>>).optional(),
+  socialLinks: z.object(socialLinksShape).optional(),
 });
 
 export const sendFriendRequestSchema = z.object({ targetUserId: id });

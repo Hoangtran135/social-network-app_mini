@@ -34,26 +34,52 @@ export const PollEditor: React.FC<PollEditorProps> = ({ value, onChange, onRemov
       </div>
       {value.options.map((option, i) => (
         <div key={i} className="flex items-center gap-2">
-          <input value={option} maxLength={100} onChange={(e) => setOption(i, e.target.value)} placeholder={`Lựa chọn ${i + 1}`} aria-label={`Lựa chọn ${i + 1}`} className="input flex-1 min-w-0" />
+          <input
+            value={option}
+            maxLength={100}
+            onChange={(e) => setOption(i, e.target.value)}
+            placeholder={`Lựa chọn ${i + 1}`}
+            aria-label={`Lựa chọn ${i + 1}`}
+            className="input flex-1 min-w-0"
+          />
           {value.options.length > 2 && (
-            <button type="button" onClick={() => onChange({ ...value, options: value.options.filter((_, j) => j !== i) })} aria-label={`Xoá lựa chọn ${i + 1}`} className="p-1.5 rounded-full hover:bg-slate-200 text-slate-400">
+            <button
+              type="button"
+              onClick={() => onChange({ ...value, options: value.options.filter((_, j) => j !== i) })}
+              aria-label={`Xoá lựa chọn ${i + 1}`}
+              className="p-1.5 rounded-full hover:bg-slate-200 text-slate-400"
+            >
               <X className="w-4 h-4" />
             </button>
           )}
         </div>
       ))}
       {value.options.length < 6 && (
-        <button type="button" onClick={() => onChange({ ...value, options: [...value.options, ''] })} className="text-xs font-semibold text-blue-600 hover:underline inline-flex items-center gap-1">
+        <button
+          type="button"
+          onClick={() => onChange({ ...value, options: [...value.options, ''] })}
+          className="text-xs font-semibold text-blue-600 hover:underline inline-flex items-center gap-1"
+        >
           <Plus className="w-3.5 h-3.5" /> Thêm lựa chọn
         </button>
       )}
       <div className="flex flex-wrap items-center gap-3 pt-1 text-xs text-slate-600">
         <label className="inline-flex items-center gap-1.5 cursor-pointer">
-          <input type="checkbox" checked={value.multiple} onChange={(e) => onChange({ ...value, multiple: e.target.checked })} className="accent-blue-600" /> Cho chọn nhiều đáp án
+          <input
+            type="checkbox"
+            checked={value.multiple}
+            onChange={(e) => onChange({ ...value, multiple: e.target.checked })}
+            className="accent-blue-600"
+          /> Cho chọn nhiều đáp án
         </label>
         <label className="inline-flex items-center gap-1.5">
           Thời hạn
-          <select value={value.durationHours ?? 0} onChange={(e) => onChange({ ...value, durationHours: Number(e.target.value) || undefined })} aria-label="Thời hạn bình chọn" className="bg-white border border-slate-200 rounded-lg px-2 py-1">
+          <select
+            value={value.durationHours ?? 0}
+            onChange={(e) => onChange({ ...value, durationHours: Number(e.target.value) || undefined })}
+            aria-label="Thời hạn bình chọn"
+            className="bg-white border border-slate-200 rounded-lg px-2 py-1"
+          >
             {DURATIONS.map((d) => (
               <option key={d.hours} value={d.hours}>
                 {d.label}

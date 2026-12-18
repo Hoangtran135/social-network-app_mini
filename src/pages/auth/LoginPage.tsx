@@ -29,7 +29,17 @@ export const LoginPage: React.FC = () => {
       <h2 className="page-title mb-5">Đăng nhập tài khoản</h2>
       <ErrorBox message={error} />
       <form onSubmit={handleSubmit} className="space-y-4">
-        <FormField label="Email" icon={Mail} type="email" required autoFocus autoComplete="email" placeholder="name@example.com" value={email} onChange={(e) => { setEmail(e.target.value); setError(''); }} />
+        <FormField
+          label="Email"
+          icon={Mail}
+          type="email"
+          required
+          autoFocus
+          autoComplete="email"
+          placeholder="name@example.com"
+          value={email}
+          onChange={(e) => { setEmail(e.target.value); setError(''); }}
+        />
         <FormField
           label="Mật khẩu"
           icon={Lock}

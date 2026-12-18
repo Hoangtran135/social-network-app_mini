@@ -35,7 +35,13 @@ export const StoryBar: React.FC<StoryBarProps> = ({ onCreate }) => {
       {stories.map((story, index) => {
         const viewed = story.viewers.some((v) => v.userId === currentUser?.id);
         return (
-          <button key={story.id} type="button" aria-label={`Xem tin của ${story.user.name}`} onClick={() => setViewingIndex(index)} className="relative w-28 h-44 rounded-xl overflow-hidden shrink-0 text-left hover:brightness-95 transition">
+          <button
+            key={story.id}
+            type="button"
+            aria-label={`Xem tin của ${story.user.name}`}
+            onClick={() => setViewingIndex(index)}
+            className="relative w-28 h-44 rounded-xl overflow-hidden shrink-0 text-left hover:brightness-95 transition"
+          >
             {story.type === 'text' ? (
               <div className={`w-full h-full bg-gradient-to-br ${story.backgroundGradient} flex items-center justify-center p-3 text-center text-white text-xs font-semibold`}>
                 {story.textContent}
@@ -44,7 +50,11 @@ export const StoryBar: React.FC<StoryBarProps> = ({ onCreate }) => {
               <img src={story.mediaUrl} alt="" loading="lazy" className="w-full h-full object-cover" />
             )}
             <div className="absolute inset-0 bg-gradient-to-b from-black/30 via-transparent to-black/60" />
-            <img src={story.user.avatar} alt="" className={`absolute top-2.5 left-2.5 w-9 h-9 rounded-full object-cover border-2 ${viewed ? 'border-slate-400' : 'border-blue-500'}`} />
+            <img
+              src={story.user.avatar}
+              alt=""
+              className={`absolute top-2.5 left-2.5 w-9 h-9 rounded-full object-cover border-2 ${viewed ? 'border-slate-400' : 'border-blue-500'}`}
+            />
             <span className="absolute bottom-2.5 inset-x-2 text-xs font-semibold text-white truncate">{story.user.name}</span>
           </button>
         );

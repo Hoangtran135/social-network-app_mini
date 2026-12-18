@@ -5,7 +5,11 @@ import { text, url, postPrivacy, id, topicId } from './fields';
 // Luật cho bài viết, thăm dò ý kiến, bình luận, story, reel và tín hiệu hành vi.
 
 /** Thăm dò ý kiến gắn vào bài: 2–6 lựa chọn, chọn một hoặc nhiều, có thể giới hạn thời gian (giờ). */
-export const pollInput = z.object({ options: z.array(text(100).min(1)).min(2).max(6), multiple: z.boolean().default(false), durationHours: z.number().int().min(1).max(24 * 30).optional() });
+export const pollInput = z.object({
+  options: z.array(text(100).min(1)).min(2).max(6),
+  multiple: z.boolean().default(false),
+  durationHours: z.number().int().min(1).max(24 * 30).optional(),
+});
 export const voteSchema = z.object({ options: z.array(z.number().int().min(0).max(5)).max(6) });
 
 export const createPostSchema = z.object({

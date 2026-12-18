@@ -68,11 +68,35 @@ export const SettingsPage: React.FC = () => {
         <h2 className="section-title flex items-center gap-2 mb-1">
           <KeyRound className="w-5 h-5 text-blue-600" /> Đổi mật khẩu
         </h2>
-        <p className="text-xs text-slate-500 mb-4">Dùng mật khẩu mạnh, ít nhất 6 ký tự, và không dùng lại ở nơi khác. Đổi xong, các thiết bị khác sẽ phải đăng nhập lại.</p>
+        <p className="text-xs text-slate-500 mb-4">
+          Dùng mật khẩu mạnh, ít nhất 6 ký tự, và không dùng lại ở nơi khác. Đổi xong, các thiết bị khác sẽ phải đăng nhập lại.
+        </p>
         <form onSubmit={submit} className="space-y-4 max-w-md">
-          <FormField label="Mật khẩu hiện tại" type="password" required autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} />
-          <FormField label="Mật khẩu mới" type="password" required minLength={6} autoComplete="new-password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
-          <FormField label="Xác nhận mật khẩu mới" type="password" required autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+          <FormField
+            label="Mật khẩu hiện tại"
+            type="password"
+            required
+            autoComplete="current-password"
+            value={current}
+            onChange={(e) => setCurrent(e.target.value)}
+          />
+          <FormField
+            label="Mật khẩu mới"
+            type="password"
+            required
+            minLength={6}
+            autoComplete="new-password"
+            value={newPassword}
+            onChange={(e) => setNewPassword(e.target.value)}
+          />
+          <FormField
+            label="Xác nhận mật khẩu mới"
+            type="password"
+            required
+            autoComplete="new-password"
+            value={confirm}
+            onChange={(e) => setConfirm(e.target.value)}
+          />
           <button type="submit" disabled={saving} className="btn-primary flex items-center gap-2">
             {saving && <Loader2 className="w-4 h-4 animate-spin" />}
             Cập nhật mật khẩu

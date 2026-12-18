@@ -56,7 +56,12 @@ export const ChatListDropdown: React.FC<ChatListDropdownProps> = ({ onClose }) =
     <div className={`${DROPDOWN} sm:w-96`}>
       <div className="px-4 py-2 flex items-center justify-between">
         <h3 className="section-title">Đoạn chat</h3>
-        <button onClick={() => setCreating(!creating)} title={creating ? 'Quay lại' : 'Tin nhắn mới'} aria-label={creating ? 'Quay lại danh sách' : 'Tin nhắn mới'} className="p-1.5 rounded-full bg-blue-600 text-white">
+        <button
+          onClick={() => setCreating(!creating)}
+          title={creating ? 'Quay lại' : 'Tin nhắn mới'}
+          aria-label={creating ? 'Quay lại danh sách' : 'Tin nhắn mới'}
+          className="p-1.5 rounded-full bg-blue-600 text-white"
+        >
           <Plus className={`w-4 h-4 transition-transform ${creating ? 'rotate-45' : ''}`} />
         </button>
       </div>
@@ -65,8 +70,20 @@ export const ChatListDropdown: React.FC<ChatListDropdownProps> = ({ onClose }) =
         <div className="px-4 pb-2 space-y-3">
           <p className="text-xs text-slate-500">Chọn 1 người để nhắn riêng, hoặc từ 2 người để tạo nhóm:</p>
           <FriendPicker friends={friends} selectedIds={selectedIds} onToggle={(id) => setSelectedIds(toggleId(selectedIds, id))} />
-          {selectedIds.length >= 2 && <input autoFocus value={groupName} onChange={(e) => setGroupName(e.target.value)} placeholder="Đặt tên nhóm chat..." className="input" />}
-          <button onClick={createChat} disabled={selectedIds.length === 0 || (selectedIds.length >= 2 && !groupName.trim())} className="btn-primary w-full disabled:opacity-50">
+          {selectedIds.length >= 2 && (
+            <input
+              autoFocus
+              value={groupName}
+              onChange={(e) => setGroupName(e.target.value)}
+              placeholder="Đặt tên nhóm chat..."
+              className="input"
+            />
+          )}
+          <button
+            onClick={createChat}
+            disabled={selectedIds.length === 0 || (selectedIds.length >= 2 && !groupName.trim())}
+            className="btn-primary w-full disabled:opacity-50"
+          >
             {selectedIds.length >= 2 ? `Tạo nhóm (${selectedIds.length} người)` : 'Bắt đầu trò chuyện'}
           </button>
         </div>
@@ -86,7 +103,11 @@ export const ChatListDropdown: React.FC<ChatListDropdownProps> = ({ onClose }) =
           <div className="max-h-[28rem] overflow-y-auto">
             {rows.length === 0 && <p className="p-6 text-center text-slate-400 text-sm">Không tìm thấy cuộc trò chuyện nào</p>}
             {rows.map(({ c, other, title, avatar }) => (
-              <button key={c.id} onClick={() => open(c.id)} className={`w-full text-left px-4 py-3 flex items-center gap-3 hover:bg-slate-50 ${c.unreadCount > 0 ? 'bg-blue-50/50' : ''}`}>
+              <button
+                key={c.id}
+                onClick={() => open(c.id)}
+                className={`w-full text-left px-4 py-3 flex items-center gap-3 hover:bg-slate-50 ${c.unreadCount > 0 ? 'bg-blue-50/50' : ''}`}
+              >
                 <Avatar src={avatar} size="w-11 h-11" online={!c.isGroup && other?.isOnline} />
                 <div className="flex-1 min-w-0 text-xs">
                   <div className="flex justify-between gap-2">

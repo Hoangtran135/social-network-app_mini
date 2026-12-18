@@ -17,7 +17,10 @@ export const CreatePostBox: React.FC<CreatePostBoxProps> = ({ onClick, placehold
     <div className="card p-4 mb-4">
       <div className="flex items-center gap-3">
         <img src={currentUser?.avatar} alt="" className="w-10 h-10 rounded-full object-cover shrink-0" />
-        <button onClick={onClick} className="flex-1 min-w-0 text-left px-4 min-h-10 bg-slate-100 hover:bg-slate-200 rounded-full text-slate-500 text-sm truncate transition-colors">
+        <button
+          onClick={onClick}
+          className="flex-1 min-w-0 text-left px-4 min-h-10 bg-slate-100 hover:bg-slate-200 rounded-full text-slate-500 text-sm truncate transition-colors"
+        >
           {placeholder || `${currentUser?.name} ơi, bạn đang nghĩ gì thế?`}
         </button>
       </div>

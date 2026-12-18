@@ -42,7 +42,12 @@ interface GroupEmitOptions {
 }
 
 /** Gửi realtime tới các thành viên đang hoạt động của nhóm, theo tuỳ chọn ở GroupEmitOptions. */
-export async function emitToGroupMembers(groupId: string, event: string, payload: unknown, { exclude, adminsOnly = false, hideFromBlockedBy }: GroupEmitOptions = {}) {
+export async function emitToGroupMembers(
+  groupId: string,
+  event: string,
+  payload: unknown,
+  { exclude, adminsOnly = false, hideFromBlockedBy }: GroupEmitOptions = {},
+) {
   let ids = (await getMemberIds(groupId, adminsOnly)).filter((id) => id !== exclude);
   if (hideFromBlockedBy) {
     const blocked = await getBlockedIds(hideFromBlockedBy);

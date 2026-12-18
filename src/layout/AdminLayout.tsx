@@ -1,6 +1,20 @@
 import React from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
-import { LayoutDashboard, Users, FileText, MessageSquare, UsersRound, Flag, Megaphone, ScrollText, ArrowLeft, Moon, Sun, ShieldCheck, LucideIcon } from 'lucide-react';
+import {
+  LayoutDashboard,
+  Users,
+  FileText,
+  MessageSquare,
+  UsersRound,
+  Flag,
+  Megaphone,
+  ScrollText,
+  ArrowLeft,
+  Moon,
+  Sun,
+  ShieldCheck,
+  LucideIcon,
+} from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { usePendingReports } from '../hooks/usePendingReports';

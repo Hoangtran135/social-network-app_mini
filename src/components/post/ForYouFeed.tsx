@@ -17,11 +17,20 @@ const WhyButton: React.FC<WhyButtonProps> = ({ reasons }) => {
   const [open, setOpen] = useState(false);
   return (
     <span className="relative inline-block ml-auto">
-      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-400 hover:text-slate-600">
+      <button
+        type="button"
+        onClick={() => setOpen(!open)}
+        aria-expanded={open}
+        className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-400 hover:text-slate-600"
+      >
         <HelpCircle className="w-3.5 h-3.5" /> Vì sao tôi thấy bài này?
       </button>
       {open && (
-        <ul role="list" aria-label="Lý do gợi ý" className="animate-pop absolute right-0 top-full mt-1 z-20 w-64 bg-white rounded-xl shadow-xl border border-slate-200 p-3 space-y-1 text-xs text-slate-700">
+        <ul
+          role="list"
+          aria-label="Lý do gợi ý"
+          className="animate-pop absolute right-0 top-full mt-1 z-20 w-64 bg-white rounded-xl shadow-xl border border-slate-200 p-3 space-y-1 text-xs text-slate-700"
+        >
           {reasons.map((r) => (
             <li key={r}>• {r}</li>
           ))}

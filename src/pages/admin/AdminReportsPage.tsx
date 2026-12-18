@@ -24,9 +24,21 @@ const FILTERS = [
 type Decision = { report: AdminReport; status: 'resolved' | 'dismissed'; removeContent: boolean };
 
 const DECISION_TEXT = {
-  remove: { title: 'Gỡ nội dung vi phạm', submit: 'Gỡ nội dung', description: 'Nội dung bị xoá vĩnh viễn, mọi báo cáo đang chờ về nội dung này cũng được đóng và chủ nội dung sẽ nhận thông báo.' },
-  resolve: { title: 'Xác nhận báo cáo', submit: 'Xác nhận', description: 'Ghi nhận báo cáo là đúng nhưng giữ lại nội dung. Người báo cáo sẽ nhận thông báo.' },
-  dismiss: { title: 'Bỏ qua báo cáo', submit: 'Bỏ qua', description: 'Không phát hiện vi phạm. Người báo cáo sẽ nhận thông báo.' },
+  remove: {
+    title: 'Gỡ nội dung vi phạm',
+    submit: 'Gỡ nội dung',
+    description: 'Nội dung bị xoá vĩnh viễn, mọi báo cáo đang chờ về nội dung này cũng được đóng và chủ nội dung sẽ nhận thông báo.',
+  },
+  resolve: {
+    title: 'Xác nhận báo cáo',
+    submit: 'Xác nhận',
+    description: 'Ghi nhận báo cáo là đúng nhưng giữ lại nội dung. Người báo cáo sẽ nhận thông báo.',
+  },
+  dismiss: {
+    title: 'Bỏ qua báo cáo',
+    submit: 'Bỏ qua',
+    description: 'Không phát hiện vi phạm. Người báo cáo sẽ nhận thông báo.',
+  },
 };
 
 /** Câu báo sau khi xử lý xong, theo từng loại quyết định. */
@@ -59,7 +71,14 @@ export const AdminReportsPage: React.FC = () => {
   return (
     <div>
       <PageHeader icon={Flag} title="Báo cáo vi phạm" subtitle={list.status === 'ready' ? `${list.total} báo cáo` : undefined} />
-      <AdminToolbar search={search} onSearch={setSearch} placeholder="Tìm theo nội dung bị báo cáo, mô tả, người báo cáo..." filters={FILTERS} filter={filter} onFilter={setFilter} />
+      <AdminToolbar
+        search={search}
+        onSearch={setSearch}
+        placeholder="Tìm theo nội dung bị báo cáo, mô tả, người báo cáo..."
+        filters={FILTERS}
+        filter={filter}
+        onFilter={setFilter}
+      />
 
       {list.status === 'loading' && <ListSkeleton />}
       {list.status === 'error' && <ErrorState onRetry={() => list.reload()} />}

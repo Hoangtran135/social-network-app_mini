@@ -20,7 +20,14 @@ export const AdminToolbar: React.FC<AdminToolbarProps> = ({ search, onSearch, pl
   <div className="card p-3 mb-4 flex flex-col lg:flex-row lg:items-center gap-3">
     <div className="relative flex-1 min-w-0">
       <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-      <input type="search" value={search} onChange={(e) => onSearch(e.target.value)} placeholder={placeholder} aria-label={placeholder} className="input pl-10" />
+      <input
+        type="search"
+        value={search}
+        onChange={(e) => onSearch(e.target.value)}
+        placeholder={placeholder}
+        aria-label={placeholder}
+        className="input pl-10"
+      />
     </div>
     {filters && (
       <div className="flex gap-1 overflow-x-auto no-scrollbar scroll-fade-x">

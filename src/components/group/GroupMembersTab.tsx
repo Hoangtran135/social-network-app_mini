@@ -22,7 +22,10 @@ interface MenuButtonProps {
 }
 
 const MenuButton: React.FC<MenuButtonProps> = ({ icon: Icon, label, onClick, danger }) => (
-  <button onClick={onClick} className={`w-full px-3.5 py-2.5 text-left flex items-center gap-2.5 hover:bg-slate-50 whitespace-nowrap ${danger ? 'text-rose-600' : 'text-slate-700'}`}>
+  <button
+    onClick={onClick}
+    className={`w-full px-3.5 py-2.5 text-left flex items-center gap-2.5 hover:bg-slate-50 whitespace-nowrap ${danger ? 'text-rose-600' : 'text-slate-700'}`}
+  >
     <Icon className="w-4 h-4" /> {label}
   </button>
 );
@@ -68,16 +71,30 @@ const MemberRow: React.FC<MemberRowProps> = ({ group, member, reload }) => {
       </div>
       {canManage && (
         <div className="relative" ref={open ? ref : undefined}>
-          <button onClick={() => setOpen(!open)} disabled={busy} aria-label={`Quản lý ${user.name}`} aria-expanded={open} className="p-2 rounded-full hover:bg-slate-100 text-slate-500">
+          <button
+            onClick={() => setOpen(!open)}
+            disabled={busy}
+            aria-label={`Quản lý ${user.name}`}
+            aria-expanded={open}
+            className="p-2 rounded-full hover:bg-slate-100 text-slate-500"
+          >
             <MoreHorizontal className="w-5 h-5" />
           </button>
           {open && (
             <div className="animate-pop absolute right-0 mt-1 w-60 bg-white rounded-2xl shadow-xl border border-slate-200 py-1.5 z-30 text-xs font-semibold">
               {iAmOwner && role === 'member' && (
-                <MenuButton icon={ShieldCheck} label="Bổ nhiệm làm quản trị viên" onClick={run(() => act(() => api.patch(base, { role: 'admin' }), `Đã bổ nhiệm ${user.name} làm quản trị viên.`))} />
+                <MenuButton
+                  icon={ShieldCheck}
+                  label="Bổ nhiệm làm quản trị viên"
+                  onClick={run(() => act(() => api.patch(base, { role: 'admin' }), `Đã bổ nhiệm ${user.name} làm quản trị viên.`))}
+                />
               )}
               {iAmOwner && role === 'admin' && (
-                <MenuButton icon={ShieldOff} label="Gỡ quyền quản trị viên" onClick={run(() => act(() => api.patch(base, { role: 'member' }), `Đã gỡ quyền quản trị viên của ${user.name}.`))} />
+                <MenuButton
+                  icon={ShieldOff}
+                  label="Gỡ quyền quản trị viên"
+                  onClick={run(() => act(() => api.patch(base, { role: 'member' }), `Đã gỡ quyền quản trị viên của ${user.name}.`))}
+                />
               )}
               {iAmOwner && (
                 <MenuButton
@@ -115,7 +132,13 @@ export const GroupMembersTab: React.FC<GroupMembersTabProps> = ({ group, reload 
   // Tự tải lại khi số thành viên đổi (có người vào / rời / bị xoá) hoặc vai trò của mình đổi
   const list = usePagedList<GroupMember>(locked ? null : `/groups/${group.id}/members`, 'members', `${group.membersCount} ${group.myRole}`);
 
-  if (locked) return <EmptyState icon={ShieldCheck} title="Danh sách thành viên chỉ dành cho thành viên" description="Hãy tham gia nhóm để xem những ai đang ở đây." />;
+  if (locked) return (
+    <EmptyState
+      icon={ShieldCheck}
+      title="Danh sách thành viên chỉ dành cho thành viên"
+      description="Hãy tham gia nhóm để xem những ai đang ở đây."
+    />
+  );
   if (list.failed) return <ErrorState title="Không tải được danh sách thành viên" onRetry={list.reload} />;
   if (!list.items) return <ListSkeleton count={4} />;
 

@@ -68,7 +68,10 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({ onClose }) =
   );
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-end sm:items-center justify-center sm:p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div
+      className="fixed inset-0 z-50 bg-slate-900/60 flex items-end sm:items-center justify-center sm:p-4"
+      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+    >
       <form
         onSubmit={submit}
         role="dialog"
@@ -83,14 +86,30 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({ onClose }) =
           </button>
         </div>
 
-        <FormField label="Tên nhóm" required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} placeholder="VD: Hội yêu du lịch" autoFocus />
+        <FormField
+          label="Tên nhóm"
+          required
+          maxLength={80}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="VD: Hội yêu du lịch"
+          autoFocus
+        />
         <TopicField label="Chủ đề của nhóm" hint="tối đa 3; bỏ trống thì tự gán theo tên và mô tả" value={topics} onChange={setTopics} />
 
         <div>
           <label htmlFor="group-desc" className="field-label block mb-1.5">
             Mô tả
           </label>
-          <textarea id="group-desc" rows={3} maxLength={1000} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Nhóm này dành cho ai, nói về chủ đề gì?" className="input resize-none" />
+          <textarea
+            id="group-desc"
+            rows={3}
+            maxLength={1000}
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            placeholder="Nhóm này dành cho ai, nói về chủ đề gì?"
+            className="input resize-none"
+          />
         </div>
 
         <div role="radiogroup" aria-label="Quyền riêng tư của nhóm" className="flex flex-col sm:flex-row gap-2">
@@ -102,7 +121,14 @@ export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({ onClose }) =
           <label htmlFor="group-rules" className="field-label block mb-1.5">
             Nội quy (mỗi dòng một điều)
           </label>
-          <textarea id="group-rules" rows={3} value={rules} onChange={(e) => setRules(e.target.value)} placeholder={'Tôn trọng mọi người\nKhông quảng cáo'} className="input resize-none" />
+          <textarea
+            id="group-rules"
+            rows={3}
+            value={rules}
+            onChange={(e) => setRules(e.target.value)}
+            placeholder={'Tôn trọng mọi người\nKhông quảng cáo'}
+            className="input resize-none"
+          />
         </div>
 
         <fieldset className="space-y-2">

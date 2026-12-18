@@ -35,17 +35,29 @@ export const AdminUsersPage: React.FC = () => {
     if (await act(() => api.patch(`/admin/users/${user.id}/ban`, { banned: true, reason }), `Đã khoá tài khoản ${user.name}`)) setBanning(null);
   };
   const unban = async (user: AdminUser) => {
-    if (await confirm(`Mở khoá tài khoản của ${user.name}?`)) await act(() => api.patch(`/admin/users/${user.id}/ban`, { banned: false }), `Đã mở khoá ${user.name}`);
+    if (!(await confirm(`Mở khoá tài khoản của ${user.name}?`))) return;
+    await act(() => api.patch(`/admin/users/${user.id}/ban`, { banned: false }), `Đã mở khoá ${user.name}`);
   };
   const setRole = async (user: AdminUser, role: 'user' | 'admin') => {
-    const question = role === 'admin' ? `Cấp quyền quản trị cho ${user.name}? Họ sẽ có toàn quyền quản lý hệ thống.` : `Thu hồi quyền quản trị của ${user.name}?`;
-    if (await confirm(question)) await act(() => api.patch(`/admin/users/${user.id}/role`, { role }), role === 'admin' ? `${user.name} đã là quản trị viên` : `Đã thu hồi quyền của ${user.name}`);
+    const question = role === 'admin'
+      ? `Cấp quyền quản trị cho ${user.name}? Họ sẽ có toàn quyền quản lý hệ thống.`
+      : `Thu hồi quyền quản trị của ${user.name}?`;
+    if (!(await confirm(question))) return;
+    const done = role === 'admin' ? `${user.name} đã là quản trị viên` : `Đã thu hồi quyền của ${user.name}`;
+    await act(() => api.patch(`/admin/users/${user.id}/role`, { role }), done);
   };
 
   return (
     <div>
       <PageHeader icon={Users} title="Người dùng" subtitle={list.status === 'ready' ? `${list.total} tài khoản` : undefined} />
-      <AdminToolbar search={search} onSearch={setSearch} placeholder="Tìm theo tên, username, email..." filters={FILTERS} filter={filter} onFilter={setFilter} />
+      <AdminToolbar
+        search={search}
+        onSearch={setSearch}
+        placeholder="Tìm theo tên, username, email..."
+        filters={FILTERS}
+        filter={filter}
+        onFilter={setFilter}
+      />
       <AdminTable
         list={list}
         emptyTitle="Không tìm thấy người dùng"

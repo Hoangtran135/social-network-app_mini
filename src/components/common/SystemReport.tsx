@@ -22,7 +22,9 @@ export const SystemReportDialog: React.FC<SystemReportDialogProps> = ({ targetTy
   const label = REPORT_TARGET_LABELS[targetType].toLowerCase();
 
   const submit = async () => {
-    if (await act(() => api.post('/reports', { targetType, targetId, reason, description: description.trim() }), 'Đã gửi báo cáo. Cảm ơn bạn đã giúp cộng đồng an toàn hơn!')) onClose();
+    const body = { targetType, targetId, reason, description: description.trim() };
+    const ok = await act(() => api.post('/reports', body), 'Đã gửi báo cáo. Cảm ơn bạn đã giúp cộng đồng an toàn hơn!');
+    if (ok) onClose();
   };
 
   return (
@@ -37,7 +39,15 @@ export const SystemReportDialog: React.FC<SystemReportDialogProps> = ({ targetTy
           </label>
         ))}
       </fieldset>
-      <textarea rows={3} maxLength={1000} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Mô tả thêm (không bắt buộc)" aria-label="Mô tả thêm" className="input resize-none" />
+      <textarea
+        rows={3}
+        maxLength={1000}
+        value={description}
+        onChange={(e) => setDescription(e.target.value)}
+        placeholder="Mô tả thêm (không bắt buộc)"
+        aria-label="Mô tả thêm"
+        className="input resize-none"
+      />
       <button onClick={submit} disabled={busy} className="btn-primary w-full mt-3">
         Gửi báo cáo
       </button>

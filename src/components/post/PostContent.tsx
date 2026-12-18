@@ -43,7 +43,12 @@ export const PostContent: React.FC<PostContentProps> = ({ text, className = '', 
         )}
       </p>
       {isLong && (
-        <button type="button" onClick={() => setExpanded(!expanded)} aria-expanded={expanded} className="mt-1 text-sm font-semibold text-slate-500 hover:underline">
+        <button
+          type="button"
+          onClick={() => setExpanded(!expanded)}
+          aria-expanded={expanded}
+          className="mt-1 text-sm font-semibold text-slate-500 hover:underline"
+        >
           {expanded ? 'Thu gọn' : 'Xem thêm'}
         </button>
       )}

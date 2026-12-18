@@ -83,7 +83,10 @@ export const RightSidebar: React.FC = () => {
           <ul className="space-y-1">
             {trending.topics.slice(0, 4).map((t) => (
               <li key={t.id}>
-                <Link to={`/search?q=${encodeURIComponent(t.label)}`} className="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg hover:bg-slate-200/70 text-sm">
+                <Link
+                  to={`/search?q=${encodeURIComponent(t.label)}`}
+                  className="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg hover:bg-slate-200/70 text-sm"
+                >
                   <span className="font-semibold text-slate-800">
                     {topicById(t.id)?.emoji} {t.label}
                   </span>
@@ -93,7 +96,10 @@ export const RightSidebar: React.FC = () => {
             ))}
             {trending.hashtags.slice(0, 4).map((h) => (
               <li key={h.tag}>
-                <Link to={`/hashtag/${encodeURIComponent(h.tag)}`} className="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg hover:bg-slate-200/70 text-sm">
+                <Link
+                  to={`/hashtag/${encodeURIComponent(h.tag)}`}
+                  className="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg hover:bg-slate-200/70 text-sm"
+                >
                   <span className="font-semibold text-blue-600">#{h.tag}</span>
                   <span className="text-[11px] text-slate-500">{h.count} bài</span>
                 </Link>

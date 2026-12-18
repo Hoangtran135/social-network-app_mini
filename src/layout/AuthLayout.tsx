@@ -15,7 +15,11 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({ subtitle, children }) =>
   const { resolved, toggle } = useTheme();
   return (
   <div className="bg-auth min-h-screen flex items-center justify-center px-4 py-8 relative">
-    <button onClick={toggle} aria-label={resolved === 'dark' ? 'Chuyển sang chế độ sáng' : 'Chuyển sang chế độ tối'} className="absolute top-4 right-4 p-2.5 rounded-full bg-white/80 hover:bg-white text-slate-600 shadow">
+    <button
+      onClick={toggle}
+      aria-label={resolved === 'dark' ? 'Chuyển sang chế độ sáng' : 'Chuyển sang chế độ tối'}
+      className="absolute top-4 right-4 p-2.5 rounded-full bg-white/80 hover:bg-white text-slate-600 shadow"
+    >
       {resolved === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
     </button>
     <div className="max-w-md w-full">

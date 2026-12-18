@@ -46,7 +46,12 @@ export const ConfirmDialogProvider: React.FC<ConfirmDialogProviderProps> = ({ ch
       {children}
       {message && (
         <div className="fixed inset-0 z-[60] bg-slate-900/60 flex items-center justify-center p-4" onClick={() => close(false)}>
-          <div role="alertdialog" aria-modal="true" className="animate-pop bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+          <div
+            role="alertdialog"
+            aria-modal="true"
+            className="animate-pop bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="flex items-center gap-2.5 text-rose-600">
               <AlertTriangle className="w-5 h-5" />
               <h3 className="section-title">Xác nhận</h3>

@@ -43,7 +43,10 @@ export const MobileNav: React.FC<MobileNavProps> = ({ onOpenCreatePost }) => {
   const myProfile = `/profile/${currentUser?.id}`;
 
   return (
-    <nav aria-label="Điều hướng chính" className="sm:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 flex items-center px-1 pb-[env(safe-area-inset-bottom)]">
+    <nav
+      aria-label="Điều hướng chính"
+      className="sm:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 flex items-center px-1 pb-[env(safe-area-inset-bottom)]"
+    >
       <Item to="/" label="Trang chủ" icon={Home} active={pathname === '/'} />
       <Item to="/friends" label="Bạn bè" icon={Users} active={pathname.startsWith('/friends')} badge={friendRequests.length} />
       <button

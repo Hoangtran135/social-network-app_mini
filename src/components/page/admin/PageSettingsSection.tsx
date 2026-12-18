@@ -86,10 +86,24 @@ export const PageSettings: React.FC<PageSettingsProps> = ({ page, reload }) => {
           <label htmlFor="ps-desc" className="field-label block mb-1.5">
             Giới thiệu
           </label>
-          <textarea id="ps-desc" rows={3} maxLength={1000} value={form.description} onChange={(e) => set('description', e.target.value)} className="input resize-none" />
+          <textarea
+            id="ps-desc"
+            rows={3}
+            maxLength={1000}
+            value={form.description}
+            onChange={(e) => set('description', e.target.value)}
+            className="input resize-none"
+          />
         </div>
         <div className="grid sm:grid-cols-2 gap-4">
-          <FormField label="Website" type="url" inputMode="url" value={form.website} onChange={(e) => set('website', e.target.value)} placeholder="https://..." />
+          <FormField
+            label="Website"
+            type="url"
+            inputMode="url"
+            value={form.website}
+            onChange={(e) => set('website', e.target.value)}
+            placeholder="https://..."
+          />
           <FormField label="Địa chỉ" maxLength={200} value={form.address} onChange={(e) => set('address', e.target.value)} />
         </div>
         <TopicField label="Chủ đề của trang" value={form.topics} onChange={(ids) => set('topics', ids)} />
@@ -99,7 +113,13 @@ export const PageSettings: React.FC<PageSettingsProps> = ({ page, reload }) => {
             <FormField label="Số điện thoại" type="tel" maxLength={30} value={form.phone} onChange={(e) => set('phone', e.target.value)} />
             <FormField label="Email liên hệ" type="email" maxLength={200} value={form.email} onChange={(e) => set('email', e.target.value)} />
           </div>
-          <FormField label="Giờ mở cửa" maxLength={200} value={form.hours} onChange={(e) => set('hours', e.target.value)} placeholder="VD: 8:00 – 21:00 hằng ngày" />
+          <FormField
+            label="Giờ mở cửa"
+            maxLength={200}
+            value={form.hours}
+            onChange={(e) => set('hours', e.target.value)}
+            placeholder="VD: 8:00 – 21:00 hằng ngày"
+          />
           <div className="grid sm:grid-cols-[12rem_1fr] gap-4">
             <div>
               <label htmlFor="ps-cta" className="field-label block mb-1.5">
@@ -114,7 +134,16 @@ export const PageSettings: React.FC<PageSettingsProps> = ({ page, reload }) => {
                 ))}
               </select>
             </div>
-            <FormField label="Liên kết của nút" type="url" inputMode="url" value={form.ctaUrl} onChange={(e) => set('ctaUrl', e.target.value)} placeholder="https://..." disabled={!form.ctaLabel} required={!!form.ctaLabel} />
+            <FormField
+              label="Liên kết của nút"
+              type="url"
+              inputMode="url"
+              value={form.ctaUrl}
+              onChange={(e) => set('ctaUrl', e.target.value)}
+              placeholder="https://..."
+              disabled={!form.ctaLabel}
+              required={!!form.ctaLabel}
+            />
           </div>
         </fieldset>
         <button type="submit" disabled={busy || form.name.trim().length < 2} className="btn-primary">

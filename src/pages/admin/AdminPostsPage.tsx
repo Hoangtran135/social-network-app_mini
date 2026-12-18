@@ -29,13 +29,22 @@ export const AdminPostsPage: React.FC = () => {
   const { act, busy } = useManageAction(list.reload);
 
   const remove = async (post: AdminPost) => {
-    if (await confirm(`Gỡ ${POST_KIND_LABELS[post.kind].toLowerCase()} này do vi phạm? Bình luận của bài cũng bị xoá và tác giả sẽ được báo.`)) await act(() => api.delete(`/admin/posts/${post.id}`), 'Đã gỡ nội dung');
+    const kind = POST_KIND_LABELS[post.kind].toLowerCase();
+    if (!(await confirm(`Gỡ ${kind} này do vi phạm? Bình luận của bài cũng bị xoá và tác giả sẽ được báo.`))) return;
+    await act(() => api.delete(`/admin/posts/${post.id}`), 'Đã gỡ nội dung');
   };
 
   return (
     <div>
       <PageHeader icon={FileText} title="Bài viết & Reels" subtitle={list.status === 'ready' ? `${list.total} nội dung` : undefined} />
-      <AdminToolbar search={search} onSearch={setSearch} placeholder="Tìm theo nội dung hoặc tác giả..." filters={FILTERS} filter={filter} onFilter={setFilter} />
+      <AdminToolbar
+        search={search}
+        onSearch={setSearch}
+        placeholder="Tìm theo nội dung hoặc tác giả..."
+        filters={FILTERS}
+        filter={filter}
+        onFilter={setFilter}
+      />
       <AdminTable
         list={list}
         emptyTitle="Không có bài viết nào"

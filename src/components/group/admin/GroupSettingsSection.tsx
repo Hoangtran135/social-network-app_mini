@@ -77,13 +77,26 @@ export const GroupSettings: React.FC<GroupSettingsProps> = ({ group, reload }) =
           <label htmlFor="gs-desc" className="field-label block mb-1.5">
             Mô tả
           </label>
-          <textarea id="gs-desc" rows={3} maxLength={1000} value={form.description} onChange={(e) => set('description', e.target.value)} className="input resize-none" />
+          <textarea
+            id="gs-desc"
+            rows={3}
+            maxLength={1000}
+            value={form.description}
+            onChange={(e) => set('description', e.target.value)}
+            className="input resize-none"
+          />
         </div>
         <div>
           <label htmlFor="gs-privacy" className="field-label block mb-1.5">
             Quyền riêng tư
           </label>
-          <select id="gs-privacy" value={form.privacy} disabled={!isOwner} onChange={(e) => set('privacy', e.target.value as Group['privacy'])} className="input">
+          <select
+            id="gs-privacy"
+            value={form.privacy}
+            disabled={!isOwner}
+            onChange={(e) => set('privacy', e.target.value as Group['privacy'])}
+            className="input"
+          >
             <option value="public">Công khai — ai cũng xem được bài viết</option>
             <option value="private">Riêng tư — chỉ thành viên xem được bài viết</option>
           </select>

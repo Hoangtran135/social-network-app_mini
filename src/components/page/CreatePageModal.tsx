@@ -51,7 +51,10 @@ export const CreatePageModal: React.FC<CreatePageModalProps> = ({ onClose }) => 
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-end sm:items-center justify-center sm:p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div
+      className="fixed inset-0 z-50 bg-slate-900/60 flex items-end sm:items-center justify-center sm:p-4"
+      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+    >
       <form
         onSubmit={submit}
         role="dialog"
@@ -65,7 +68,15 @@ export const CreatePageModal: React.FC<CreatePageModalProps> = ({ onClose }) => 
             <X className="w-5 h-5" />
           </button>
         </div>
-        <FormField label="Tên trang" required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} placeholder="VD: Tiệm bánh Hạnh Phúc" autoFocus />
+        <FormField
+          label="Tên trang"
+          required
+          maxLength={80}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="VD: Tiệm bánh Hạnh Phúc"
+          autoFocus
+        />
         <div>
           <label htmlFor="page-category" className="field-label block mb-1.5">
             Danh mục
@@ -82,7 +93,15 @@ export const CreatePageModal: React.FC<CreatePageModalProps> = ({ onClose }) => 
           <label htmlFor="page-desc" className="field-label block mb-1.5">
             Giới thiệu
           </label>
-          <textarea id="page-desc" rows={3} maxLength={1000} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Trang này nói về điều gì?" className="input resize-none" />
+          <textarea
+            id="page-desc"
+            rows={3}
+            maxLength={1000}
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            placeholder="Trang này nói về điều gì?"
+            className="input resize-none"
+          />
         </div>
         <FormField label="Website" type="url" inputMode="url" value={website} onChange={(e) => setWebsite(e.target.value)} placeholder="https://..." />
         <FormField label="Địa chỉ" maxLength={200} value={address} onChange={(e) => setAddress(e.target.value)} />

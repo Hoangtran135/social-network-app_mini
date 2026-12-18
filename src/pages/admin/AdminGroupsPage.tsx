@@ -22,7 +22,8 @@ const GroupsTable: React.FC<GroupsTableProps> = ({ search }) => {
   const list = useAdminList<AdminGroup>('/admin/groups', 'groups', { q: search });
   const { act, busy } = useManageAction(list.reload);
   const remove = async (group: AdminGroup) => {
-    if (await confirm(`Gỡ nhóm "${group.name}"? Toàn bộ bài viết, bình luận và thành viên của nhóm sẽ bị xoá vĩnh viễn.`)) await act(() => api.delete(`/admin/groups/${group.id}`), 'Đã gỡ nhóm');
+    if (!(await confirm(`Gỡ nhóm "${group.name}"? Toàn bộ bài viết, bình luận và thành viên của nhóm sẽ bị xoá vĩnh viễn.`))) return;
+    await act(() => api.delete(`/admin/groups/${group.id}`), 'Đã gỡ nhóm');
   };
   return (
     <AdminTable
@@ -79,7 +80,8 @@ const PagesTable: React.FC<PagesTableProps> = ({ search }) => {
   const list = useAdminList<AdminPage>('/admin/pages', 'pages', { q: search });
   const { act, busy } = useManageAction(list.reload);
   const remove = async (page: AdminPage) => {
-    if (await confirm(`Gỡ trang "${page.name}"? Toàn bộ bài viết, bình luận và lượt theo dõi của trang sẽ bị xoá vĩnh viễn.`)) await act(() => api.delete(`/admin/pages/${page.id}`), 'Đã gỡ trang');
+    if (!(await confirm(`Gỡ trang "${page.name}"? Toàn bộ bài viết, bình luận và lượt theo dõi của trang sẽ bị xoá vĩnh viễn.`))) return;
+    await act(() => api.delete(`/admin/pages/${page.id}`), 'Đã gỡ trang');
   };
   return (
     <AdminTable

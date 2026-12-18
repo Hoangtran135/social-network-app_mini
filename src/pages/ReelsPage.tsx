@@ -88,7 +88,10 @@ export const ReelsPage: React.FC = () => {
         </EmptyState>
       )}
       {status === 'ready' && reels.length > 0 && (
-        <div className="h-[calc(100dvh-13rem)] min-h-[28rem] overflow-y-auto snap-y snap-mandatory space-y-3 overscroll-contain rounded-2xl" aria-label="Danh sách reel">
+        <div
+          className="h-[calc(100dvh-13rem)] min-h-[28rem] overflow-y-auto snap-y snap-mandatory space-y-3 overscroll-contain rounded-2xl"
+          aria-label="Danh sách reel"
+        >
           {reels.map((reel) => (
             <div key={reel.id} className="h-full">
               <ReelItem reel={reel} muted={muted} onToggleMute={() => setMuted((m) => !m)} onDeleted={(id) => setIds((list) => list.filter((x) => x !== id))} />
@@ -98,7 +101,12 @@ export const ReelsPage: React.FC = () => {
         </div>
       )}
 
-      {creating && <CreateReelModal onClose={() => setCreating(false)} onCreated={(reel) => setIds((list) => [reel.id, ...list.filter((x) => x !== reel.id)])} />}
+      {creating && (
+        <CreateReelModal
+          onClose={() => setCreating(false)}
+          onCreated={(reel) => setIds((list) => [reel.id, ...list.filter((x) => x !== reel.id)])}
+        />
+      )}
     </div>
   );
 };

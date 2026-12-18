@@ -35,7 +35,17 @@ export const RegisterPage: React.FC = () => {
       <h2 className="page-title mb-5">Đăng ký tài khoản</h2>
       <ErrorBox message={error} />
       <form onSubmit={handleSubmit} className="space-y-4">
-        <FormField label="Họ và tên" icon={UserIcon} required maxLength={100} placeholder="Nguyễn Văn A" value={form.name} onChange={setField('name')} autoComplete="name" autoFocus />
+        <FormField
+          label="Họ và tên"
+          icon={UserIcon}
+          required
+          maxLength={100}
+          placeholder="Nguyễn Văn A"
+          value={form.name}
+          onChange={setField('name')}
+          autoComplete="name"
+          autoFocus
+        />
         <FormField
           label="Tên người dùng (@username)"
           icon={AtSign}
@@ -52,12 +62,33 @@ export const RegisterPage: React.FC = () => {
           // username: chữ thường, không khoảng trắng
           onChange={(e) => setForm({ ...form, username: e.target.value.toLowerCase().replace(/\s+/g, '') })}
         />
-        <FormField label="Email" icon={Mail} type="email" required autoComplete="email" placeholder="name@example.com" value={form.email} onChange={setField('email')} />
-        <FormField label="Mật khẩu" icon={Lock} type="password" required minLength={6} autoComplete="new-password" placeholder="Tối thiểu 6 ký tự" value={form.password} onChange={setField('password')} />
+        <FormField
+          label="Email"
+          icon={Mail}
+          type="email"
+          required
+          autoComplete="email"
+          placeholder="name@example.com"
+          value={form.email}
+          onChange={setField('email')}
+        />
+        <FormField
+          label="Mật khẩu"
+          icon={Lock}
+          type="password"
+          required
+          minLength={6}
+          autoComplete="new-password"
+          placeholder="Tối thiểu 6 ký tự"
+          value={form.password}
+          onChange={setField('password')}
+        />
         <fieldset className="pt-2 border-t border-slate-100 space-y-4">
           <legend className="field-label pt-3">Làm quen với bạn (không bắt buộc)</legend>
           <div>
-            <p className="text-sm font-semibold text-slate-700 mb-2">Bạn quan tâm đến chủ đề nào? <span className="font-normal text-slate-400">(chọn tối đa 8)</span></p>
+            <p className="text-sm font-semibold text-slate-700 mb-2">
+              Bạn quan tâm đến chủ đề nào? <span className="font-normal text-slate-400">(chọn tối đa 8)</span>
+            </p>
             <TopicPicker value={interests} onChange={setInterests} label="Chủ đề quan tâm" />
           </div>
           <div>
@@ -70,7 +101,14 @@ export const RegisterPage: React.FC = () => {
               ))}
             </div>
           </div>
-          <FormField label="Bạn đang sống ở đâu?" autoComplete="address-level1" placeholder="Vd: Hà Nội" value={location} onChange={(e) => setLocation(e.target.value)} maxLength={100} />
+          <FormField
+            label="Bạn đang sống ở đâu?"
+            autoComplete="address-level1"
+            placeholder="Vd: Hà Nội"
+            value={location}
+            onChange={(e) => setLocation(e.target.value)}
+            maxLength={100}
+          />
         </fieldset>
         <SubmitButton loading={loading}>
           {loading ? 'Đang tạo tài khoản...' : <>Đăng ký tài khoản <ArrowRight className="w-4 h-4" /></>}

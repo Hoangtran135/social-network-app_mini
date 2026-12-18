@@ -57,7 +57,13 @@ export const BlockedUsersPage: React.FC = () => {
       />
       {failed && <ErrorState title="Không tải được danh sách chặn" onRetry={load} />}
       {users === null && !failed && <PageLoading />}
-      {users?.length === 0 && <EmptyState icon={UserX} title="Bạn chưa chặn ai" description="Người bị chặn sẽ không xem được trang cá nhân hay nhắn tin cho bạn." />}
+      {users?.length === 0 && (
+        <EmptyState
+          icon={UserX}
+          title="Bạn chưa chặn ai"
+          description="Người bị chặn sẽ không xem được trang cá nhân hay nhắn tin cho bạn."
+        />
+      )}
       {!!users?.length && (
         <div className="card rounded-2xl p-4 divide-y divide-slate-100">
           {users.map((user) => (

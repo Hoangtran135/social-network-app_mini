@@ -69,8 +69,10 @@ export const PageAdmins: React.FC<PageAdminsProps> = ({ page, reload }) => {
                 <button
                   disabled={busy}
                   onClick={async () => {
-                    if (!(await confirm(me ? 'Rời vị trí quản trị viên của trang này?' : `Gỡ quyền quản trị viên của ${a.name}?`))) return;
-                    act(() => api.delete(`/pages/${page.id}/admins/${a.id}`), me ? 'Bạn đã rời vị trí quản trị viên.' : `Đã gỡ quyền quản trị viên của ${a.name}.`);
+                    const question = me ? 'Rời vị trí quản trị viên của trang này?' : `Gỡ quyền quản trị viên của ${a.name}?`;
+                    if (!(await confirm(question))) return;
+                    const done = me ? 'Bạn đã rời vị trí quản trị viên.' : `Đã gỡ quyền quản trị viên của ${a.name}.`;
+                    act(() => api.delete(`/pages/${page.id}/admins/${a.id}`), done);
                   }}
                   className="btn-secondary btn-sm"
                 >
@@ -87,7 +89,14 @@ export const PageAdmins: React.FC<PageAdminsProps> = ({ page, reload }) => {
           <label htmlFor="page-add-admin" className="field-label block mb-1.5">
             Thêm quản trị viên
           </label>
-          <input id="page-add-admin" type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Tìm theo tên hoặc @username..." className="input" />
+          <input
+            id="page-add-admin"
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Tìm theo tên hoặc @username..."
+            className="input"
+          />
           {results?.length === 0 && <p className="mt-2 text-sm text-slate-400">Không tìm thấy người dùng nào.</p>}
           <ul className="mt-2 space-y-1">
             {results

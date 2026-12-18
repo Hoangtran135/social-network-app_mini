@@ -52,7 +52,11 @@ export const Reports: React.FC<ReportsProps> = ({ group, reload }) => {
               <PostPreview post={r.post} />
             </div>
             <div className="mt-3 flex gap-2">
-              <button disabled={busy} onClick={() => act(() => api.post(`/groups/${group.id}/reports/${r.id}/resolve`, { action: 'dismiss' }), 'Đã bỏ qua báo cáo.')} className="btn-secondary btn-sm">
+              <button
+                disabled={busy}
+                onClick={() => act(() => api.post(`/groups/${group.id}/reports/${r.id}/resolve`, { action: 'dismiss' }), 'Đã bỏ qua báo cáo.')}
+                className="btn-secondary btn-sm"
+              >
                 Bỏ qua
               </button>
               <button

@@ -46,5 +46,11 @@ export const createGroupPostSchema = z.object({
 export const reportGroupPostSchema = z.object({ reason: text(300).default('') });
 export const resolveReportSchema = z.object({ action: z.enum(['dismiss', 'remove']) });
 
-export const createEventSchema = z.object({ title: text(100).min(2), description: text(2000).default(''), location: text(200).default(''), startsAt: z.string().datetime({ offset: true }), endsAt: z.string().datetime({ offset: true }).optional() });
+export const createEventSchema = z.object({
+  title: text(100).min(2),
+  description: text(2000).default(''),
+  location: text(200).default(''),
+  startsAt: z.string().datetime({ offset: true }),
+  endsAt: z.string().datetime({ offset: true }).optional(),
+});
 export const rsvpSchema = z.object({ status: z.enum(['going', 'interested', 'none']) });

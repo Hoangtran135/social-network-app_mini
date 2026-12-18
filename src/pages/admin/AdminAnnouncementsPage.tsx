@@ -45,7 +45,8 @@ export const AdminAnnouncementsPage: React.FC = () => {
   };
 
   const remove = async (item: Announcement) => {
-    if (await confirm('Xoá bản ghi thông báo này? Các thông báo đã gửi tới người dùng vẫn được giữ nguyên.')) await act(() => api.delete(`/admin/announcements/${item.id}`), 'Đã xoá');
+    if (!(await confirm('Xoá bản ghi thông báo này? Các thông báo đã gửi tới người dùng vẫn được giữ nguyên.'))) return;
+    await act(() => api.delete(`/admin/announcements/${item.id}`), 'Đã xoá');
   };
 
   return (
@@ -71,7 +72,16 @@ export const AdminAnnouncementsPage: React.FC = () => {
               <label htmlFor="ann-message" className="field-label block mb-1.5">
                 Nội dung
               </label>
-              <textarea id="ann-message" required rows={5} maxLength={1000} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Nội dung gửi tới người dùng..." className="input resize-none" />
+              <textarea
+                id="ann-message"
+                required
+                rows={5}
+                maxLength={1000}
+                value={message}
+                onChange={(e) => setMessage(e.target.value)}
+                placeholder="Nội dung gửi tới người dùng..."
+                className="input resize-none"
+              />
               <p className="text-[11px] text-slate-400 text-right mt-1">{message.length}/1000</p>
             </div>
             <button type="submit" disabled={busy || !title.trim() || !message.trim()} className="btn-primary w-full">
@@ -84,7 +94,13 @@ export const AdminAnnouncementsPage: React.FC = () => {
           <h2 className="section-title mb-3">Đã gửi gần đây</h2>
           {status === 'loading' && <ListSkeleton count={3} />}
           {status === 'error' && <ErrorState onRetry={() => reload()} />}
-          {status === 'ready' && items.length === 0 && <EmptyState icon={Megaphone} title="Chưa có thông báo nào" description="Các thông báo bạn gửi sẽ hiện ở đây." />}
+          {status === 'ready' && items.length === 0 && (
+            <EmptyState
+              icon={Megaphone}
+              title="Chưa có thông báo nào"
+              description="Các thông báo bạn gửi sẽ hiện ở đây."
+            />
+          )}
           {status === 'ready' && items.length > 0 && (
             <div className="space-y-3">
               {items.map((item) => (

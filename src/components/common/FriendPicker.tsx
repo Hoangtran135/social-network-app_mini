@@ -17,7 +17,13 @@ export const FriendPicker: React.FC<FriendPickerProps> = ({ friends, selectedIds
     {friends.map((f) => {
       const selected = selectedIds.includes(f.id);
       return (
-        <button key={f.id} type="button" aria-pressed={selected} onClick={() => onToggle(f.id)} className={`w-full text-left flex items-center gap-2.5 p-2 ${selected ? 'bg-blue-50' : 'hover:bg-slate-50'}`}>
+        <button
+          key={f.id}
+          type="button"
+          aria-pressed={selected}
+          onClick={() => onToggle(f.id)}
+          className={`w-full text-left flex items-center gap-2.5 p-2 ${selected ? 'bg-blue-50' : 'hover:bg-slate-50'}`}
+        >
           <img src={f.avatar} alt="" className="w-8 h-8 rounded-full object-cover" />
           <span className="text-xs font-semibold text-slate-700 flex-1">{f.name}</span>
           {selected && <Check className="w-4 h-4 text-blue-600" />}

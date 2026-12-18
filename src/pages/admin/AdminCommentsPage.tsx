@@ -19,7 +19,8 @@ export const AdminCommentsPage: React.FC = () => {
   const { act, busy } = useManageAction(list.reload);
 
   const remove = async (comment: AdminComment) => {
-    if (await confirm('Gỡ bình luận này do vi phạm? Các câu trả lời của nó cũng bị xoá và người viết sẽ được báo.')) await act(() => api.delete(`/admin/comments/${comment.id}`), 'Đã gỡ bình luận');
+    if (!(await confirm('Gỡ bình luận này do vi phạm? Các câu trả lời của nó cũng bị xoá và người viết sẽ được báo.'))) return;
+    await act(() => api.delete(`/admin/comments/${comment.id}`), 'Đã gỡ bình luận');
   };
 
   return (

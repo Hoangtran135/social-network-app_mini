@@ -33,8 +33,17 @@ export const CreateReelModal: React.FC<CreateReelModalProps> = ({ onClose, onCre
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-end sm:items-center justify-center sm:p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <form onSubmit={submit} role="dialog" aria-modal="true" aria-label="Tạo Reel" className="animate-pop bg-white rounded-t-2xl sm:rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4 max-h-[92dvh] overflow-y-auto overscroll-contain">
+    <div
+      className="fixed inset-0 z-50 bg-slate-900/60 flex items-end sm:items-center justify-center sm:p-4"
+      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+    >
+      <form
+        onSubmit={submit}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Tạo Reel"
+        className="animate-pop bg-white rounded-t-2xl sm:rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4 max-h-[92dvh] overflow-y-auto overscroll-contain"
+      >
         <div className="flex items-center justify-between pb-3 border-b border-slate-100">
           <h3 className="section-title">Tạo Reel</h3>
           <button type="button" aria-label="Đóng" onClick={onClose} className="p-1.5 rounded-full hover:bg-slate-100 text-slate-400">
@@ -46,7 +55,12 @@ export const CreateReelModal: React.FC<CreateReelModalProps> = ({ onClose, onCre
         {video ? (
           <div className="relative">
             <video src={video} controls className="w-full max-h-72 rounded-xl bg-black" />
-            <button type="button" aria-label="Bỏ video" onClick={() => setVideo('')} className="absolute top-2 right-2 p-1.5 bg-slate-900/80 text-white rounded-full">
+            <button
+              type="button"
+              aria-label="Bỏ video"
+              onClick={() => setVideo('')}
+              className="absolute top-2 right-2 p-1.5 bg-slate-900/80 text-white rounded-full"
+            >
               <Trash2 className="w-3.5 h-3.5" />
             </button>
           </div>
@@ -66,7 +80,15 @@ export const CreateReelModal: React.FC<CreateReelModalProps> = ({ onClose, onCre
           <label htmlFor="reel-caption" className="field-label block mb-1.5">
             Chú thích
           </label>
-          <textarea id="reel-caption" rows={3} maxLength={300} value={caption} onChange={(e) => setCaption(e.target.value)} placeholder="Viết chú thích, thêm #hashtag..." className="input resize-none" />
+          <textarea
+            id="reel-caption"
+            rows={3}
+            maxLength={300}
+            value={caption}
+            onChange={(e) => setCaption(e.target.value)}
+            placeholder="Viết chú thích, thêm #hashtag..."
+            className="input resize-none"
+          />
           <p className="mt-1 text-right text-[11px] text-slate-400">{caption.length}/300</p>
         </div>
 
