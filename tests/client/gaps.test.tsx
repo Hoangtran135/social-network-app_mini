@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-import React from 'react';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
 vi.mock('../../src/utils/api', async () => (await import('./fakeServer')).apiModule);
@@ -41,7 +40,8 @@ describe('Cuộn vô hạn', () => {
     await triggerInfiniteScroll();
     await triggerInfiniteScroll();
     await screen.findByText('Bài số 39');
-    expect(calls.filter((c) => c.path.startsWith('/posts?limit=20&skip=20'))).toHaveLength(1);
+    const requests = calls.map((c) => c.path).filter((path) => path.startsWith('/posts?limit=20&before='));
+    expect(new Set(requests).size).toBe(requests.length); // không có trang nào bị tải 2 lần
   });
 
   it('đã hết bài → cuộn tới cuối không gọi thêm API', async () => {
@@ -56,14 +56,14 @@ describe('Cuộn vô hạn', () => {
     renderApp('/', { seed: () => void (db.posts = bulk(25)) });
     await screen.findByText('Bài số 0');
     await triggerInfiniteScroll(false);
-    expect(calls.some((c) => c.path.includes('skip=20'))).toBe(false);
+    expect(calls.some((c) => c.path.includes('before='))).toBe(false);
   });
 
   it('tải trang kế bị lỗi → không làm hỏng danh sách đang có', async () => {
     renderApp('/', { seed: () => void (db.posts = bulk(25)) });
     await screen.findByText('Bài số 0');
     const original = apiModule.api.get;
-    apiModule.api.get = (p: string) => (p.includes('skip=20') ? Promise.reject(new Error('mạng')) : original(p));
+    apiModule.api.get = (p: string) => (p.includes('before=') ? Promise.reject(new Error('mạng')) : original(p));
     await triggerInfiniteScroll();
     await waitFor(() => expect(screen.getByRole('button', { name: 'Xem thêm bài viết' })).toBeTruthy());
     expect(screen.getByText('Bài số 0')).toBeTruthy();

@@ -26,7 +26,7 @@ interface Db {
   me: User; users: User[]; friends: string[]; posts: Post[]; comments: Comment[]; stories: Story[];
   requestsIn: FriendRequest[]; requestsOut: FriendRequest[]; conversations: Conversation[]; messages: Record<string, Message[]>;
   notifications: NotificationItem[]; memories: Post[]; blocked: string[]; hidden: string[]; following: string[]; passwords: Record<string, string>; failNext: Set<string>; tokenExpired: boolean;
-  pages: Page[]; pageFollows: string[]; pageAdmins: Record<string, string[]>;
+  pages: Page[]; pageFollowers: User[]; pageFollows: string[]; pageAdmins: Record<string, string[]>;
   admin: AdminDb;
   suggestionReasons: Record<string, string[]>;
   trending: Trending;
@@ -109,7 +109,7 @@ function seedPages(me: User, f1: User, f2: User) {
     { ...base, id: 'pg2', name: 'Tiệm Của Tôi', ownerId: me.id, followersCount: 1, category: 'brand', address: 'Hà Nội' },
     { ...base, id: 'pg3', name: 'Trang Đã Theo Dõi', ownerId: f2.id, followersCount: 9 },
   ];
-  return { pages, pageFollows: ['pg3'], pageAdmins: { pg2: [f2.id] } as Record<string, string[]> };
+  return { pages, pageFollowers: [f2], pageFollows: ['pg3'], pageAdmins: { pg2: [f2.id] } as Record<string, string[]> };
 }
 
 /** Hai reel mặc định: của bạn một (công khai) và của người lạ (công khai). */
@@ -216,7 +216,7 @@ route('PATCH', '/users/me', (_m, b) => {
 route('PATCH', '/users/me/password', (_m, b) => {
   if (b.currentPassword !== db.passwords[db.me.email!]) fail(400, 'Mật khẩu hiện tại không chính xác.');
   db.passwords[db.me.email!] = b.newPassword;
-  return { ok: true };
+  return { ok: true, token: 'token-moi' };
 });
 route('POST', '/users/([^/]+)/block', (m) => {
   db.blocked.push(m[1]);
@@ -241,13 +241,30 @@ const fakePoll = (b: { options: string[]; multiple?: boolean; durationHours?: nu
   myVotes: [],
 });
 const findPost = (id: string) => db.posts.find((p) => p.id === id) || fail(404, 'Không tìm thấy bài viết.');
-route('GET', '/posts', (_m, _b, q) => {
-  // (reel và bài nhóm không có ở bảng tin chung — giống server)
+const newestFirst = (a: Post, b: Post) => b.createdAt.localeCompare(a.createdAt);
+const pinnedFirst = (a: Post, b: Post) => Number(!!b.announcement) - Number(!!a.announcement) || Number(!!b.pinned) - Number(!!a.pinned) || newestFirst(a, b);
+/** Cắt một trang theo ?limit= & ?skip=, kèm tổng số bài (giống server). */
+const postPage = (list: Post[], q: URLSearchParams) => {
   const skip = Number(q.get('skip')) || 0;
   const limit = Number(q.get('limit')) || 30;
+  return { posts: list.slice(skip, skip + limit).map(withSaved), total: list.length };
+};
+route('GET', '/posts', (_m, _b, q) => {
+  // (reel và bài nhóm không có ở bảng tin chung — giống server)
   const tag = q.get('tag')?.toLowerCase();
-  const list = db.posts.filter((p) => !p.groupId && !p.kind && !db.blocked.includes(p.author.id) && !db.hidden.includes(p.id) && (!tag || (p.hashtags || []).includes(tag)));
-  return { posts: list.slice(skip, skip + limit).map(withSaved) };
+  const before = q.get('before');
+  const list = db.posts
+    .filter((p) => !p.groupId && !p.kind && !db.blocked.includes(p.author.id) && !db.hidden.includes(p.id))
+    .filter((p) => (!tag || (p.hashtags || []).includes(tag)) && (!before || p.createdAt < before))
+    .sort(newestFirst);
+  return postPage(list, q);
+});
+route('GET', '/posts/saved', (_m, _b, q) => postPage(db.posts.filter((p) => p.isSaved && !p.groupId).sort(newestFirst), q));
+route('GET', '/users/([^/]+)/posts', (m, _b, q) => {
+  const user = byId(m[1]);
+  if (!user || db.blocked.includes(user.id)) fail(404, 'Không tìm thấy người dùng.');
+  const onProfile = (p: Post) => p.author.id === m[1] || p.wallOwnerId === m[1];
+  return postPage(db.posts.filter((p) => onProfile(p) && !p.groupId && !p.pageId && !p.kind && !db.hidden.includes(p.id)).sort(pinnedFirst), q);
 });
 /** Bảng tin "Dành cho bạn": bài có nhãn lên trước (giống server xếp theo sở thích); matchedTopics = các nhãn của bài trùng sở thích của tôi. */
 route('GET', '/posts/recommended', (_m, _b, q) => {
@@ -336,8 +353,9 @@ route('POST', '/comments', (_m, b) => {
   return { comment };
 });
 route('DELETE', '/comments/([^/]+)', (m) => {
-  db.comments = db.comments.filter((c) => c.id !== m[1]);
-  return { ok: true };
+  const before = db.comments.length;
+  db.comments = db.comments.filter((c) => c.id !== m[1] && c.parentId !== m[1]); // xoá luôn câu trả lời
+  return { ok: true, removedCount: before - db.comments.length };
 });
 route('PATCH', '/comments/([^/]+)', (m, b) => {
   const comment = db.comments.find((c) => c.id === m[1]) || fail(404, 'Không tìm thấy bình luận.');
@@ -442,6 +460,10 @@ route('GET', '/messages/conversations/([^/]+)/messages', (m) => {
   const conv = db.conversations.find((c) => c.id === m[1]);
   if (conv) conv.unreadCount = 0;
   return { messages: list };
+});
+route('POST', '/messages/conversations/([^/]+)/read', (m) => {
+  db.conversations.find((c) => c.id === m[1])!.unreadCount = 0;
+  return { ok: true };
 });
 route('POST', '/messages/conversations/([^/]+)/messages', (m, b) => ({ message: addMessage(m[1], { content: b.content, attachments: b.attachments }) }));
 route('POST', '/messages/conversations/([^/]+)/share-post', (m, b) => ({ message: addMessage(m[1], { sharedPostId: b.postId }) }));
@@ -567,7 +589,9 @@ route('GET', '/groups/([^/]+)/members', (m, _b, q) => {
   if (!pending && g.privacy === 'private' && gRole(g) === null) fail(403, 'Chỉ thành viên mới xem được danh sách thành viên.');
   const rank = { owner: 0, admin: 1, member: 2 };
   const list = (db.members[g.id] || []).filter((x) => x.status === (pending ? 'pending' : 'active')).sort((a, b) => rank[a.role] - rank[b.role]);
-  return { members: list.map((x) => ({ ...x, answers: pending ? x.answers : undefined })) };
+  const limit = Number(q.get('limit') ?? 50);
+  const skip = Number(q.get('skip') ?? 0);
+  return { members: list.slice(skip, skip + limit).map((x) => ({ ...x, answers: pending ? x.answers : undefined })), hasMore: skip + limit < list.length };
 });
 route('POST', '/groups/([^/]+)/members/([^/]+)/(approve|reject)', (m) => {
   const g = findGroup(m[1]);
@@ -620,7 +644,7 @@ route('GET', '/groups/([^/]+)/posts', (m, _b, q) => {
     return { posts: db.posts.filter((p) => p.groupId === g.id && p.groupStatus === 'pending' && (gIsAdmin(g) || p.author.id === db.me.id)) };
   }
   if (g.privacy === 'private' && gRole(g) === null) fail(403, 'Chỉ thành viên mới xem được bài viết của nhóm.');
-  return { posts: db.posts.filter((p) => p.groupId === g.id && p.groupStatus === 'approved') };
+  return postPage(db.posts.filter((p) => p.groupId === g.id && p.groupStatus === 'approved').sort(pinnedFirst), q);
 });
 route('POST', '/groups/([^/]+)/posts', (m, b) => {
   const g = findGroup(m[1]);
@@ -628,7 +652,7 @@ route('POST', '/groups/([^/]+)/posts', (m, b) => {
   if (!b.content && !b.images?.length && !b.video && !b.poll) fail(400, 'Bài viết không được để trống.');
   const needs = g.postApproval && gRole(g) === 'member';
   const post: Post = {
-    id: nextId('p'), author: db.me, content: b.content, images: b.images?.length ? b.images : undefined, video: b.video, privacy: 'only_me', feeling: b.feeling, location: b.location,
+    id: nextId('p'), author: db.me, content: b.content, images: b.images?.length ? b.images : undefined, video: b.video, privacy: 'only_me', feeling: b.feeling, location: b.location, topics: b.topics,
     poll: b.poll ? fakePoll(b.poll) : undefined, announcement: b.announcement || undefined, createdAt: iso(0), reactions: [], commentsCount: 0, sharesCount: 0, isSaved: false, pinned: false, groupId: g.id, groupName: g.name, groupStatus: needs ? 'pending' : 'approved',
   };
   db.posts.unshift(post);
@@ -741,9 +765,11 @@ route('DELETE', '/pages/([^/]+)/follow', (m) => {
   }
   return { page: pageJson(pg) };
 });
-route('GET', '/pages/([^/]+)/followers', (m) => {
+route('GET', '/pages/([^/]+)/followers', (m, _b, q) => {
   requirePageAdmin(findPage(m[1]));
-  return { users: db.users.filter((u) => u.id === 'f2') };
+  const limit = Number(q.get('limit') ?? 50);
+  const skip = Number(q.get('skip') ?? 0);
+  return { users: db.pageFollowers.slice(skip, skip + limit), hasMore: skip + limit < db.pageFollowers.length };
 });
 route('POST', '/pages/([^/]+)/admins', (m, b) => {
   const pg = findPage(m[1]);
@@ -758,12 +784,12 @@ route('DELETE', '/pages/([^/]+)/admins/([^/]+)', (m) => {
   db.pageAdmins[pg.id] = (db.pageAdmins[pg.id] || []).filter((id) => id !== m[2]);
   return { page: pageJson(pg) };
 });
-route('GET', '/pages/([^/]+)/posts', (m) => ({ posts: db.posts.filter((p) => p.pageId === findPage(m[1]).id) }));
+route('GET', '/pages/([^/]+)/posts', (m, _b, q) => postPage(db.posts.filter((p) => p.pageId === findPage(m[1]).id).sort(pinnedFirst), q));
 route('POST', '/pages/([^/]+)/posts', (m, b) => {
   const pg = findPage(m[1]);
   requirePageAdmin(pg);
   if (!b.content && !b.images?.length && !b.video && !b.poll) fail(400, 'Bài viết không được để trống.');
-  const post: Post = { id: nextId('p'), author: db.me, content: b.content, images: b.images?.length ? b.images : undefined, video: b.video, poll: b.poll ? fakePoll(b.poll) : undefined, privacy: 'public', createdAt: iso(0), reactions: [], commentsCount: 0, sharesCount: 0, pageId: pg.id, pageName: pg.name, pageAvatar: pg.avatar };
+  const post: Post = { id: nextId('p'), author: db.me, content: b.content, images: b.images?.length ? b.images : undefined, video: b.video, poll: b.poll ? fakePoll(b.poll) : undefined, feeling: b.feeling, location: b.location, topics: b.topics, privacy: 'public', createdAt: iso(0), reactions: [], commentsCount: 0, sharesCount: 0, pageId: pg.id, pageName: pg.name, pageAvatar: pg.avatar };
   db.posts.unshift(post);
   return { post };
 });
@@ -976,7 +1002,9 @@ export const fakeSocket = {
   auth: {} as unknown,
   emit: (event: string, payload?: unknown) => void emitted.push({ event, payload }),
 };
-export const socketModule = { getSocket: () => fakeSocket, disconnectSocket: () => {} };
+/** Số lần giao diện kết nối lại socket (vd sau khi đổi mật khẩu). */
+export const socketStats = { reconnects: 0 };
+export const socketModule = { getSocket: () => fakeSocket, disconnectSocket: () => {}, reconnectSocket: () => void socketStats.reconnects++ };
 /** Giả lập server đẩy sự kiện realtime tới trình duyệt. Nhớ bọc trong act(). */
 export const serverEmit = (event: string, payload: unknown) => listeners.get(event)?.forEach((fn) => fn(payload));
 export const setLoggedIn = (loggedIn = true) => void (token = loggedIn ? 'token-u1' : null);

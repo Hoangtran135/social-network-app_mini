@@ -10,7 +10,7 @@
 export const RELEVANCE_POINTS = { mine: 5, postAuthor: 3, friend: 2, perReaction: 1, perReply: 2 };
 
 /** Những gì cần biết về một bình luận để chấm điểm. */
-export interface CommentFacts {
+interface CommentFacts {
   authorId: string;
   reactions: number; // số cảm xúc
   replies: number; // số câu trả lời

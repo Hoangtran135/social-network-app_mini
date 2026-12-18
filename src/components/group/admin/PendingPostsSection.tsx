@@ -4,14 +4,15 @@ import { Group } from '../../../types';
 import { useSocial } from '../../../context/SocialContext';
 import { timeAgo } from '../../../utils/format';
 import { AdminSection, Avatar, MutedText } from '../../ui';
+import { PostPreview } from './PostPreview';
 
-// Mục "Bài viết chờ duyệt" của tab Quản trị nhóm: xem tóm tắt từng bài và Duyệt / Từ chối.
+// Mục "Bài viết chờ duyệt" của tab Quản trị nhóm: xem từng bài (chữ, ảnh, video, thăm dò) rồi Duyệt / Từ chối.
 
 export const PendingPosts: React.FC<{ group: Group; reload: () => void }> = ({ group, reload }) => {
-  const { posts, loadGroupPosts, moderateGroupPost } = useSocial();
+  const { posts, loadPendingGroupPosts, moderateGroupPost } = useSocial();
   const pending = posts.filter((p) => p.groupId === group.id && p.groupStatus === 'pending');
   useEffect(() => {
-    loadGroupPosts(group.id, 'pending');
+    loadPendingGroupPosts(group.id);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ tải lại khi đổi nhóm; hàm lấy từ useSocial() được tạo mới mỗi lần render, đưa vào sẽ tải lại liên tục
   }, [group.id]);
   const [busyId, setBusyId] = useState<string | null>(null); // bài đang được xử lý (khoá nút để không bấm đúp)
@@ -33,9 +34,7 @@ export const PendingPosts: React.FC<{ group: Group; reload: () => void }> = ({ g
               <span className="font-semibold text-slate-800">{p.author.name}</span>
               <span className="text-xs text-slate-400">{timeAgo(p.createdAt)}</span>
             </div>
-            {p.content && <p className="mt-2 text-sm text-slate-800 whitespace-pre-line break-words line-clamp-6">{p.content}</p>}
-            {!!p.images?.length && <p className="mt-1 text-xs text-slate-500">📷 {p.images.length} ảnh</p>}
-            {p.video && <p className="mt-1 text-xs text-slate-500">🎬 Có video</p>}
+            <PostPreview post={p} />
             <div className="mt-3 flex gap-2">
               <button disabled={busyId === p.id} onClick={() => moderate(p.id, 'approve')} className="btn-primary btn-sm">
                 Duyệt

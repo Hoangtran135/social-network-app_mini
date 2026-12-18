@@ -19,8 +19,9 @@ import { notificationsPart } from './social/notifications';
 // Code được chia theo từng phần trong thư mục ./social:
 //   store.ts          toàn bộ state + hàm tiện ích dùng chung (toast, attempt, cập nhật bài viết...)
 //   effects.ts        tải dữ liệu khi đăng nhập, ẩn người bị chặn
-//   realtime.ts       nhận sự kiện Socket.io (tin nhắn mới, thông báo, bài viết được sửa...)
-//   posts.ts, comments.ts, stories.ts, friends.ts, chat.ts, community.ts, reels.ts, notifications.ts
+//   realtime/         nhận sự kiện Socket.io (tin nhắn mới, thông báo, bài viết được sửa...)
+//   posts/ (loading.ts: tải bảng tin, actions.ts: đăng / sửa / xoá...), comments.ts, stories.ts, friends.ts, chat.ts,
+//   community.ts, reels.ts, notifications.ts
 //                     dữ liệu + hàm thao tác của từng phần
 
 function useSocialState() {

@@ -35,8 +35,16 @@ export const ForYouFeed: React.FC = () => {
   }, []);
 
   if (forYouStatus === 'loading') return <PostSkeleton count={3} />;
-  if (forYouStatus === 'error') return <ErrorState title="Không tải được bài viết gợi ý" onRetry={() => void loadForYou(true)} />;
-  if (forYouPosts.length === 0) return <EmptyState icon={Sparkles} title="Chưa có gợi ý nào" description="Hãy chọn chủ đề quan tâm ở Cài đặt → Chỉnh sửa trang cá nhân, thích và bình luận vài bài để chúng tôi hiểu bạn hơn." />;
+  if (forYouStatus === 'error') return <ErrorState title="Không tải được bài viết gợi ý" onRetry={() => loadForYou(true)} />;
+  if (forYouPosts.length === 0) {
+    return (
+      <EmptyState
+        icon={Sparkles}
+        title="Chưa có gợi ý nào"
+        description="Hãy chọn chủ đề quan tâm ở Cài đặt → Chỉnh sửa trang cá nhân, thích và bình luận vài bài để chúng tôi hiểu bạn hơn."
+      />
+    );
+  }
 
   return (
     <>
@@ -61,7 +69,7 @@ export const ForYouFeed: React.FC = () => {
         </div>
       ))}
       {hasMoreForYou ? (
-        <button onClick={() => void loadForYou()} className="btn-secondary mx-auto block mb-6">
+        <button onClick={() => loadForYou()} className="btn-secondary mx-auto block mb-6">
           Xem thêm bài viết
         </button>
       ) : (

@@ -11,24 +11,20 @@ interface NewReelData {
   privacy: 'public' | 'friends';
 }
 
-export function reelsPart({ setPosts, attempt, showToast, updatePosts }: SocialStore) {
+export function reelsPart({ mergePosts, attempt, showToast, updatePosts }: SocialStore) {
   return {
     /** Tải một trang reel, gộp vào danh sách bài; trả về danh sách reel của trang đó (hoặc null nếu lỗi). */
     loadReels: async (skip = 0, limit = 8) => {
       const d = await api.get<{ reels: Post[] }>(`/reels?limit=${limit}&skip=${skip}`).catch(() => null);
       if (!d) return null;
-      setPosts((list) => {
-        const newReels = d.reels.filter((r) => !list.some((p) => p.id === r.id));
-        const refreshed = list.map((p) => d.reels.find((r) => r.id === p.id) ?? p); // reel đã có thì lấy bản mới
-        return [...newReels, ...refreshed];
-      });
+      mergePosts(d.reels);
       return d.reels;
     },
 
     /** Lấy một reel theo id (mở thẳng từ kết quả tìm kiếm). */
     fetchReel: async (reelId: string) => {
       const d = await api.get<{ reel: Post }>(`/reels/${reelId}`).catch(() => null);
-      if (d) setPosts((list) => [d.reel, ...list.filter((p) => p.id !== reelId)]);
+      if (d) mergePosts([d.reel]);
       return d?.reel ?? null;
     },
 
@@ -36,7 +32,7 @@ export function reelsPart({ setPosts, attempt, showToast, updatePosts }: SocialS
     createReel: (data: NewReelData) =>
       attempt(async () => {
         const { reel } = await api.post<{ reel: Post }>('/reels', data);
-        setPosts((list) => [reel, ...list.filter((p) => p.id !== reel.id)]);
+        mergePosts([reel]);
         showToast('Đã đăng Reel!');
         return reel;
       }, 'Không thể đăng Reel.'),

@@ -5,16 +5,39 @@
  *  - Chiều cao điều khiển: 40px (nút, ô nhập, icon tròn, avatar trên navbar), loại nhỏ 32px (.btn-sm), tab 36px.
  *  - Bo góc: thẻ / hộp thoại 16px (rounded-2xl), điều khiển 12px (rounded-xl), nút nhỏ 8px (rounded-lg), ảnh đại diện / nút tròn: full.
  *  - Chữ: tiêu đề trang 20px đậm 700, tiêu đề mục 16px 600, nội dung 14px, chú thích 12px, nhãn nhỏ tối thiểu 11px.
- *  - Khung chứa .app-container dùng chung cho navbar và nội dung → mép trái / phải của logo, sidebar, cột phải luôn thẳng hàng.
+ *  - Khung chứa .app-container dùng chung cho navbar và nội dung, trải hết chiều ngang màn hình → mép trái / phải của logo, sidebar, cột phải luôn thẳng hàng.
+ *  - Bố cục co giãn: 2 cột bên rộng ~18% màn hình (biến --sidebar-left / --sidebar-right), nội dung ở giữa tự giới hạn bề rộng (.page-narrow / .page-medium / .page-wide).
  */
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  /* Cỡ chữ theo các mạng xã hội lớn (Facebook, Bluesky): chữ thường 15px, chữ phụ 13px (mặc định Tailwind 14px / 12px hơi nhỏ) */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.125rem;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.375rem;
+
+  /* Bảng xám TRUNG TÍNH lấy theo Facebook, thay cho xám ánh xanh mặc định của Tailwind (nhìn nhợt).
+     Giữ tên "slate" để không phải sửa hàng trăm class trong component. */
+  --color-slate-50: #f7f8fa;
+  --color-slate-100: #f0f2f5;
+  --color-slate-200: #e4e6eb;
+  --color-slate-300: #ced0d4;
+  --color-slate-400: #727579; /* chữ phụ: vẫn đủ tương phản 4.5:1 trên nền trắng (chuẩn WCAG) */
+  --color-slate-500: #65676b;
+  --color-slate-600: #4b4c4f;
+  --color-slate-700: #333436;
+  --color-slate-800: #1c1e21;
+  --color-slate-900: #050505;
 }
 
 /* Màu nền của trang (sáng / tối). Chế độ tối: thêm class "dark" vào <html> (xem src/context/ThemeContext.tsx). */
 :root {
-  --page-bg: #f1f5f9;
-  --auth-bg: linear-gradient(135deg, #eff6ff, #f1f5f9 50%, #eef2ff);
+  --page-bg: #f0f2f5; /* nền xám trung tính như Facebook */
+  --auth-bg: linear-gradient(135deg, #eaf2ff, #f0f2f5 55%, #f0f2f5);
+  /* Bề rộng 2 cột bên của bố cục chính: 18% bề rộng màn hình, không nhỏ hơn / lớn hơn khoảng cho trước */
+  --sidebar-left: clamp(15rem, 18vw, 22.5rem); /* 240px – 360px */
+  --sidebar-right: clamp(17rem, 18vw, 22.5rem); /* 272px – 360px */
 }
 
 /*
@@ -22,62 +45,166 @@
  * không phải sửa từng component. Riêng nền trắng (bg-white) và các nền nhạt (bg-blue-50...) được ghi đè riêng vì chữ trắng (text-white)
  * trên nút xanh vẫn phải giữ nguyên.
  */
+/* Tông tối xám than trung tính (theo Facebook): nền #18191a, thẻ #242526, chữ #e4e6eb */
 .dark {
-  --page-bg: #0b1220;
-  --auth-bg: linear-gradient(135deg, #0b1220, #111b30 50%, #0f1a33);
-  --color-slate-50: #243247;
-  --color-slate-100: #2b3a52;
-  --color-slate-200: #3b4a63;
-  --color-slate-300: #4b5b75;
-  --color-slate-400: #8494ad;
-  --color-slate-500: #9fb0c8;
-  --color-slate-600: #c3cfdf;
-  --color-slate-700: #dbe4f0;
-  --color-slate-800: #eef2f8;
-  --color-slate-900: #f8fafc;
+  --page-bg: #18191a;
+  --auth-bg: linear-gradient(135deg, #18191a, #1f2023 55%, #18191a);
+  --color-slate-50: #2d2e30;
+  --color-slate-100: #3a3b3c;
+  --color-slate-200: #3e4042;
+  --color-slate-300: #4e4f50;
+  --color-slate-400: #8a8d91;
+  --color-slate-500: #b0b3b8;
+  --color-slate-600: #c8cbd0;
+  --color-slate-700: #dadde1;
+  --color-slate-800: #e4e6eb;
+  --color-slate-900: #f5f6f7;
 }
 .dark .bg-white,
 .dark .card,
 .dark .card--empty,
 .dark .focus\:bg-white:focus,
 .dark .hover\:bg-white:hover {
-  background-color: #1e293b;
+  background-color: #242526;
 }
 .dark .ring-white {
-  --tw-ring-color: #1e293b;
+  --tw-ring-color: #242526;
 }
 .dark .border-white {
-  border-color: #1e293b;
+  border-color: #242526;
 }
-/* Nền nhạt (bg-xxx-50 và biến thể /opacity) → trong suốt nhẹ. Loại trừ bg-xxx-500 (huy hiệu, chấm online...) vì tên class chứa "bg-xxx-50" */
-.dark [class*="bg-blue-50"]:not([class*="bg-blue-500"]),
-.dark [class*="bg-indigo-50"]:not([class*="bg-indigo-500"]),
-.dark [class*="bg-violet-50"]:not([class*="bg-violet-500"]) {
-  background-color: rgb(59 130 246 / 0.16);
+/*
+ * MÀU NHẤN TRONG CHẾ ĐỘ TỐI
+ * 1) Nền nhạt có màu (bg-blue-50, hover:bg-rose-50, border-amber-200, bg-blue-50/60...) → lớp màu trong suốt trên nền tối.
+ *    Đổi thẳng biến màu của Tailwind nên mọi biến thể (hover:, /độ-trong, border-, from-...) đều tự đúng,
+ *    và màu chỉ hiện đúng lúc (vd hover:bg-rose-50 chỉ hiện khi rê chuột).
+ * 2) Chữ màu đậm (text-blue-600, text-rose-600...) khó đọc trên nền tối → đổi sang tông sáng hơn.
+ *    Chỉ đổi màu CHỮ: nút nền xanh (bg-blue-600) chữ trắng vẫn giữ nguyên.
+ */
+.dark {
+  --color-blue-50: rgb(59 130 246 / 0.16);
+  --color-blue-100: rgb(59 130 246 / 0.24);
+  --color-indigo-50: rgb(99 102 241 / 0.16);
+  --color-violet-50: rgb(139 92 246 / 0.16);
+  --color-sky-50: rgb(14 165 233 / 0.16);
+  --color-teal-50: rgb(20 184 166 / 0.16);
+  --color-emerald-50: rgb(16 185 129 / 0.16);
+  --color-amber-50: rgb(245 158 11 / 0.16);
+  --color-amber-100: rgb(245 158 11 / 0.24);
+  --color-amber-200: rgb(245 158 11 / 0.32);
+  --color-yellow-50: rgb(234 179 8 / 0.16);
+  --color-orange-50: rgb(249 115 22 / 0.16);
+  --color-rose-50: rgb(244 63 94 / 0.16);
+  --color-rose-100: rgb(244 63 94 / 0.24);
+  --color-rose-200: rgb(244 63 94 / 0.32);
+  --color-pink-50: rgb(236 72 153 / 0.16);
+  --color-fuchsia-50: rgb(217 70 239 / 0.16);
 }
-.dark [class*="bg-rose-50"]:not([class*="bg-rose-500"]) {
-  background-color: rgb(244 63 94 / 0.16);
+.dark .text-blue-500,
+.dark .text-blue-600,
+.dark .text-blue-700,
+.dark .hover\:text-blue-600:hover,
+.dark .btn-tab--active,
+.dark .icon-btn--active {
+  color: #60a5fa;
 }
-.dark [class*="bg-amber-50"]:not([class*="bg-amber-500"]),
-.dark [class*="bg-yellow-50"]:not([class*="bg-yellow-500"]) {
-  background-color: rgb(245 158 11 / 0.16);
+.dark .after\:bg-blue-600::after {
+  background-color: #60a5fa; /* gạch chân tab đang chọn trên thanh điều hướng: cùng màu với icon */
 }
-.dark [class*="bg-emerald-50"]:not([class*="bg-emerald-500"]) {
-  background-color: rgb(16 185 129 / 0.16);
+.dark .text-indigo-600 {
+  color: #818cf8;
 }
-.dark [class*="border-blue-1"],
-.dark [class*="border-amber-2"],
-.dark [class*="border-rose-2"] {
-  border-color: rgb(148 163 184 / 0.3);
+.dark .text-violet-600 {
+  color: #a78bfa;
+}
+.dark .text-sky-600 {
+  color: #38bdf8;
+}
+.dark .text-teal-600 {
+  color: #2dd4bf;
+}
+.dark .text-emerald-600,
+.dark .text-emerald-700,
+.dark .hover\:text-emerald-600:hover {
+  color: #34d399;
+}
+.dark .text-amber-600,
+.dark .text-amber-700 {
+  color: #fbbf24;
 }
 .dark .text-amber-900 {
   color: #fde68a;
 }
+.dark .text-yellow-600 {
+  color: #facc15;
+}
+.dark .text-orange-600 {
+  color: #fb923c;
+}
+.dark .text-rose-500,
+.dark .text-rose-600,
+.dark .text-rose-700,
+.dark .hover\:text-rose-600:hover,
+.dark .btn-danger {
+  color: #fb7185;
+}
+.dark .hover\:\!text-rose-600:hover {
+  color: #fb7185 !important; /* lớp gốc có dấu ! (important) nên phải ghi đè bằng !important */
+}
+.dark .text-pink-500,
+.dark .text-pink-600 {
+  color: #f472b6;
+}
+.dark .text-fuchsia-600 {
+  color: #e879f9;
+}
 .dark ::-webkit-scrollbar-thumb {
-  background: #475569;
+  background: #4e4f50;
 }
 .dark .bg-page {
   background-color: var(--page-bg);
+}
+
+/*
+ * BỐ CỤC CHÍNH (src/layout/MainLayout.tsx): menu trái | nội dung | cột phải.
+ * Đặt ngoài @layer để thắng các class tiện ích của Tailwind (vd "hidden xl:block" của cột phải).
+ *  - Từ 1280px: 3 cột CỐ ĐỊNH, giống nhau ở mọi trang → menu trái và logo đứng yên một chỗ khi chuyển trang.
+ *    Phần trống thừa chia ĐỀU cho lề trái, 2 khe giữa cột và lề phải (space-evenly) → luôn cân đối.
+ *  - Trang rộng (hồ sơ, bạn bè, nhóm, trang — lớp .layout-grid--wide do MainLayout gắn theo đường dẫn)
+ *    không có cột phải: nội dung trải sang chỗ của cột phải (giống trang cá nhân của Facebook).
+ *  - 1024px – 1279px: menu trái + nội dung; dưới 1024px: một cột.
+ */
+.layout-root {
+  --content: 42rem; /* bề rộng cột giữa = bề rộng bảng tin */
+}
+@media (width >= 96rem) {
+  .layout-root {
+    --content: 46rem;
+  }
+}
+.layout-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+@media (width >= 64rem) {
+  .layout-grid {
+    grid-template-columns: var(--sidebar-left) minmax(0, 1fr);
+  }
+}
+@media (width >= 80rem) {
+  .layout-grid {
+    grid-template-columns: var(--sidebar-left) minmax(0, var(--content)) var(--sidebar-right);
+    justify-content: space-evenly;
+  }
+  .layout-grid--wide > .layout-content {
+    grid-column: 2 / -1;
+  }
+  /* Thanh trên cùng thẳng mép với lưới: lề 2 bên = lề ngoài của lưới (100% = bề rộng thanh, 2rem = lề khung chứa, 3rem = 2 khe) */
+  .layout-root .nav-container {
+    padding-inline: calc(1rem + max(0px, (100% - 2rem - var(--sidebar-left) - var(--content) - var(--sidebar-right) - 3rem) / 4));
+  }
 }
 
 .bg-page {
@@ -133,22 +260,32 @@
   }
 }
 
-/* Semantic component classes — short names in JSX, real Tailwind utilities underneath. */
+/* Lớp dùng chung cho component: trong JSX chỉ cần viết tên ngắn (btn-primary, card, input...), bên dưới vẫn là các lớp Tailwind. */
 @layer components {
-  /* Khung chứa dùng chung: navbar và nội dung trang cùng bề rộng + lề → mọi mép thẳng hàng */
+  /* Khung chứa dùng chung: navbar và nội dung trang cùng lề → mọi mép thẳng hàng. Trải hết chiều ngang (co giãn theo màn hình). */
   .app-container {
-    @apply mx-auto w-full max-w-7xl px-3 sm:px-4 lg:px-6;
+    @apply w-full px-3 sm:px-4;
   }
 
   /* Ba mức bề rộng nội dung (mỗi trang chọn một, không tự đặt max-w riêng) */
+  /* Màn rất rộng (từ 1536px): bảng tin / trang hẹp rộng thêm một chút cho đỡ trống hai bên */
   .page-narrow {
-    @apply w-full max-w-2xl;
+    @apply w-full max-w-2xl 2xl:max-w-[46rem];
   }
   .page-medium {
-    @apply w-full max-w-3xl;
+    @apply w-full max-w-3xl 2xl:max-w-[52rem];
   }
+  /* Trang rộng: từ 1280px trải hết chỗ của cột nội dung + cột phải → hai mép thẳng hàng với thanh trên cùng */
   .page-wide {
-    @apply w-full max-w-5xl;
+    @apply w-full max-w-5xl xl:max-w-none;
+  }
+  /* Thân trang cá nhân / nhóm / trang (giống Facebook): cột "Giới thiệu" bên trái (2 phần) + cột bài viết bên phải (3 phần) */
+  .profile-layout {
+    @apply grid gap-5 items-start lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)];
+  }
+  /* Thẻ ở cột trái: dính lại khi cuộn trên màn hình lớn, dài quá thì cuộn bên trong */
+  .profile-side {
+    @apply lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto;
   }
 
   /* Chữ */
@@ -173,23 +310,24 @@
   }
 
   /* Thẻ */
+  /* Thẻ kiểu Facebook: nền trắng, bo góc vừa, không viền, bóng rất mảnh */
   .card {
-    @apply bg-white rounded-2xl border border-slate-200 shadow-xs;
+    @apply bg-white rounded-xl shadow-[0_1px_2px_rgb(0_0_0/0.12)];
   }
   .card--empty {
-    @apply bg-white rounded-2xl border border-slate-200 shadow-xs p-10 text-center;
+    @apply bg-white rounded-xl shadow-[0_1px_2px_rgb(0_0_0/0.12)] p-10 text-center;
   }
 
   /* Nút: cao tối thiểu 40px, chữ 14px / 600, bo 12px */
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 min-h-10 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold whitespace-nowrap shadow-xs transition-colors disabled:opacity-50 disabled:shadow-none;
+    @apply inline-flex items-center justify-center gap-2 min-h-10 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold whitespace-nowrap transition-colors disabled:opacity-50;
   }
   .btn-secondary {
     @apply inline-flex items-center justify-center gap-2 min-h-10 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold whitespace-nowrap transition-colors disabled:opacity-50;
   }
   /* Nút thao tác nguy hiểm (xoá, khoá...) */
   .btn-danger {
-    @apply inline-flex items-center justify-center gap-2 min-h-10 px-4 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-sm font-semibold whitespace-nowrap transition-colors disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 min-h-10 px-4 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-sm font-semibold whitespace-nowrap transition-colors disabled:opacity-50;
   }
   /* Nút nhỏ (trong thẻ nhỏ, danh sách): cao 32px */
   /* Nút đổi nhãn theo trạng thái (Thêm bạn bè / Huỷ lời mời / Bạn bè...): bề rộng cố định để các nút bên cạnh không bị đẩy */
@@ -212,7 +350,8 @@
     @apply inline-flex items-center gap-2 min-h-9 px-3.5 rounded-xl text-sm font-semibold transition-colors text-slate-600 hover:bg-slate-100;
   }
   .btn-tab--active {
-    @apply inline-flex items-center gap-2 min-h-9 px-3.5 rounded-xl text-sm font-semibold transition-colors bg-blue-600 text-white shadow-xs;
+    /* Tab đang chọn: nền xanh nhạt + chữ xanh (nhẹ mắt hơn khối xanh đặc) */
+    @apply inline-flex items-center gap-2 min-h-9 px-3.5 rounded-xl text-sm font-semibold transition-colors bg-blue-50 text-blue-700;
   }
 
   /* Ô nhập: cao tối thiểu 40px */
@@ -228,7 +367,7 @@
   }
 }
 
-/* Custom scrollbar */
+/* Thanh cuộn mảnh, bo tròn (Chrome / Edge / Safari) */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -255,7 +394,7 @@
   }
 }
 
-/* Hide scrollbar for clean story slider */
+/* Ẩn thanh cuộn cho dải Story vuốt ngang (vẫn cuộn được bằng chuột / ngón tay) */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }

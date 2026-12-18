@@ -21,7 +21,7 @@ vi.mock('../../src/context/SocialContext', () => ({
 
 import { LeftSidebar } from '../../src/layout/LeftSidebar';
 import { MobileNav } from '../../src/layout/MobileNav';
-import { Toast } from '../../src/components/Toast';
+import { Toast } from '../../src/components/common/Toast';
 import { ConfirmDialogProvider, useConfirm } from '../../src/context/ConfirmDialogContext';
 
 beforeEach(() => {

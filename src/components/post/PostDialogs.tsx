@@ -7,6 +7,17 @@ import { DialogShell } from '../ui';
 // Các hộp thoại của thẻ bài viết (PostCard): gửi cho bạn bè, chia sẻ kèm lời bình, báo cáo (bài trong nhóm), lịch sử chỉnh sửa, xem ảnh lớn.
 // Mỗi hộp thoại tự giữ ô nhập của nó; PostCard chỉ quyết định khi nào mở / đóng và làm gì khi người dùng xác nhận.
 
+/** Chạy việc gửi của hộp thoại; trong lúc chờ server thì `isSending` = true để khoá nút (bấm đúp không gửi hai lần). */
+function useSending() {
+  const [isSending, setIsSending] = useState(false);
+  const send = async (action: () => Promise<unknown>) => {
+    setIsSending(true);
+    await action();
+    setIsSending(false);
+  };
+  return { isSending, send };
+}
+
 /** Chọn một người bạn để gửi bài viết qua tin nhắn. */
 export const SendToFriendDialog: React.FC<{ friends: User[]; onPick: (friendId: string) => void; onClose: () => void }> = ({ friends, onPick, onClose }) => (
   <DialogShell label="Gửi bài viết cho bạn bè" title="Gửi bài viết cho bạn bè" size="sm" scroll onClose={onClose}>
@@ -23,16 +34,17 @@ export const SendToFriendDialog: React.FC<{ friends: User[]; onPick: (friendId: 
 );
 
 /** Chia sẻ bài lên trang cá nhân, kèm lời bình tuỳ chọn và bản xem trước bài gốc. onShare nhận lời bình đã cắt khoảng trắng (hoặc undefined nếu để trống). */
-export const ShareDialog: React.FC<{ post: Post; onShare: (message: string | undefined) => void; onClose: () => void }> = ({ post, onShare, onClose }) => {
+export const ShareDialog: React.FC<{ post: Post; onShare: (message: string | undefined) => Promise<unknown>; onClose: () => void }> = ({ post, onShare, onClose }) => {
   const [message, setMessage] = useState('');
+  const { isSending, send } = useSending();
   return (
     <DialogShell label="Chia sẻ bài viết" title="Chia sẻ lên trang cá nhân" onClose={onClose}>
       <textarea autoFocus rows={3} maxLength={2000} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="Hãy nói gì đó về nội dung này... (không bắt buộc)" className="input resize-none" />
       <div className="mt-3 p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600">
-        <b className="text-slate-800">{post.author.name}</b>
+        <b className="text-slate-800">{post.pageId ? post.pageName : post.author.name}</b>
         <p className="line-clamp-3 break-words whitespace-pre-line">{post.content}</p>
       </div>
-      <button onClick={() => onShare(message.trim() || undefined)} className="btn-primary w-full mt-3">
+      <button onClick={() => send(() => onShare(message.trim() || undefined))} disabled={isSending} className="btn-primary w-full mt-3">
         Chia sẻ ngay
       </button>
     </DialogShell>
@@ -42,11 +54,12 @@ export const ShareDialog: React.FC<{ post: Post; onShare: (message: string | und
 /** Báo cáo một bài trong nhóm cho quản trị viên (lý do tuỳ chọn). */
 export const ReportDialog: React.FC<{ onSubmit: (reason: string) => Promise<unknown>; onClose: () => void }> = ({ onSubmit, onClose }) => {
   const [reason, setReason] = useState('');
+  const { isSending, send } = useSending();
   return (
     <DialogShell label="Báo cáo bài viết" title="Báo cáo bài viết" onClose={onClose}>
       <p className="text-xs text-slate-500 mb-2">Báo cáo sẽ được gửi riêng cho quản trị viên nhóm.</p>
       <textarea autoFocus rows={3} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Lý do báo cáo (không bắt buộc)" aria-label="Lý do báo cáo" className="input resize-none" />
-      <button onClick={() => onSubmit(reason.trim())} className="btn-primary w-full mt-3">
+      <button onClick={() => send(() => onSubmit(reason.trim()))} disabled={isSending} className="btn-primary w-full mt-3">
         Gửi báo cáo
       </button>
     </DialogShell>

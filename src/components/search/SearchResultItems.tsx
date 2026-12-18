@@ -11,7 +11,7 @@ import { categoryLabel } from '../page/pageUi';
 // Mỗi dòng kèm "lý do" (vd "Bạn bè", "3 bạn chung") để người dùng hiểu vì sao kết quả này xuất hiện.
 
 /** Các chip lý do hiển thị. */
-export const ReasonChips: React.FC<{ reasons: string[]; className?: string }> = ({ reasons, className = '' }) =>
+const ReasonChips: React.FC<{ reasons: string[]; className?: string }> = ({ reasons, className = '' }) =>
   reasons.length === 0 ? null : (
     <span className={`flex flex-wrap gap-1 ${className}`}>
       {reasons.map((r) => (

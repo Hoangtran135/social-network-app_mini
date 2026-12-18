@@ -15,11 +15,11 @@ interface ConversationChange {
 }
 
 export function chatPart(store: SocialStore) {
-  const { conversations, setConversations, messages, setMessages, attempt, showToast, upsertMessage, setLastMessage } = store;
+  const { conversations, setConversations, messages, setMessages, attempt, showToast, upsertMessage, updateMessage, setLastMessage } = store;
 
   /** Thêm hội thoại mới lên đầu danh sách và trả về id của nó. */
   const addConversation = (conversation: Conversation) => {
-    setConversations((list) => [conversation, ...list]);
+    setConversations((list) => [conversation, ...list.filter((c) => c.id !== conversation.id)]);
     return conversation.id;
   };
 
@@ -29,7 +29,9 @@ export function chatPart(store: SocialStore) {
     typingIn: store.typing,
 
     /** Báo cho người khác trong hội thoại biết mình đang gõ / ngừng gõ. */
-    sendTyping: (conversationId: string, isTyping: boolean) => void getSocket().emit('typing', { conversationId, isTyping }),
+    sendTyping: (conversationId: string, isTyping: boolean) => {
+      getSocket().emit('typing', { conversationId, isTyping });
+    },
 
     /** Tải tin nhắn của hội thoại (server đồng thời đánh dấu đã đọc → số chưa đọc về 0). */
     loadMessages: async (conversationId: string) => {
@@ -39,11 +41,19 @@ export function chatPart(store: SocialStore) {
       setConversations((list) => list.map((c) => (c.id === conversationId ? { ...c, unreadCount: 0 } : c)));
     },
 
+    /** Cửa sổ chat đang mở mà có tin mới tới → đánh dấu đã đọc (người gửi thấy "Đã xem"). */
+    markConversationRead: (conversationId: string) => {
+      setConversations((list) => list.map((c) => (c.id === conversationId ? { ...c, unreadCount: 0 } : c)));
+      api.post(`${BASE}/${conversationId}/read`).catch(() => {});
+    },
+
+    /** Gửi tin nhắn. Trả về true nếu thành công (nơi gọi dựa vào đó để giữ lại nội dung khi lỗi). */
     sendMessage: (conversationId: string, content: string, attachments?: Message['attachments']) =>
       attempt(async () => {
         const { message } = await api.post<{ message: Message }>(`${BASE}/${conversationId}/messages`, { content, attachments });
         upsertMessage(conversationId, message);
         setLastMessage(conversationId, message);
+        return true;
       }, 'Không thể gửi tin nhắn.'),
 
     sharePostToChat: (conversationId: string, postId: string) =>
@@ -52,6 +62,7 @@ export function chatPart(store: SocialStore) {
         upsertMessage(conversationId, message);
         setLastMessage(conversationId, message);
         showToast('Đã gửi bài viết qua tin nhắn!');
+        return true;
       }, 'Không thể chia sẻ bài viết.'),
 
     /** "Xoá với tôi": ẩn tin nhắn phía mình, người khác vẫn thấy. */
@@ -68,27 +79,30 @@ export function chatPart(store: SocialStore) {
     recallMessage: (conversationId: string, messageId: string) =>
       attempt(async () => {
         const { message } = await api.delete<{ message: Message }>(`${BASE}/${conversationId}/messages/${messageId}`);
-        upsertMessage(conversationId, message);
+        updateMessage(conversationId, message);
       }, 'Không thể thu hồi tin nhắn.'),
 
     reactToMessage: (conversationId: string, messageId: string, emoji: string) =>
       attempt(async () => {
         const { message } = await api.post<{ message: Message }>(`${BASE}/${conversationId}/messages/${messageId}/react`, { emoji });
-        upsertMessage(conversationId, message);
+        updateMessage(conversationId, message);
       }, 'Không thể thả cảm xúc.'),
 
-    /** Lấy chat 1-1 với một người (có sẵn thì dùng luôn, chưa có thì tạo); trả về id hội thoại. */
-    getOrCreateConversation: async (user: User) => {
-      const existing = conversations.find((c) => !c.isGroup && c.participants.some((p) => p.id === user.id));
-      if (existing) return existing.id;
-      const { conversation } = await api.post<{ conversation: Conversation }>(BASE, { participantId: user.id });
-      return addConversation(conversation);
-    },
+    /** Lấy chat 1-1 với một người (có sẵn thì dùng luôn, chưa có thì tạo); trả về id hội thoại, hoặc undefined nếu không tạo được (vd đã bị chặn). */
+    getOrCreateConversation: (user: User) =>
+      attempt(async () => {
+        const existing = conversations.find((c) => !c.isGroup && c.participants.some((p) => p.id === user.id));
+        if (existing) return existing.id;
+        const { conversation } = await api.post<{ conversation: Conversation }>(BASE, { participantId: user.id });
+        return addConversation(conversation);
+      }, 'Không thể mở cuộc trò chuyện.'),
 
-    createGroupChat: async (members: User[], name: string) => {
-      const { conversation } = await api.post<{ conversation: Conversation }>(BASE, { participantIds: members.map((m) => m.id), name });
-      return addConversation(conversation);
-    },
+    /** Tạo nhóm chat; trả về id hội thoại, hoặc undefined nếu lỗi. */
+    createGroupChat: (members: User[], name: string) =>
+      attempt(async () => {
+        const { conversation } = await api.post<{ conversation: Conversation }>(BASE, { participantIds: members.map((m) => m.id), name });
+        return addConversation(conversation);
+      }, 'Không thể tạo nhóm chat.'),
 
     /** Đặt biệt danh (chuỗi rỗng = xoá). */
     setNickname: (conversationId: string, userId: string, nickname: string) =>

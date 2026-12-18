@@ -58,9 +58,13 @@ describe('Trang Reels', () => {
     expect(screen.queryByText('Reel của bạn một #vui')).toBeNull();
   });
 
-  it('menu bên trái có "Reels", sáng lên khi đang ở trang Reels', async () => {
+  it('menu bên trái và tab trên thanh điều hướng đều có "Reels", sáng lên khi đang ở trang Reels', async () => {
     renderApp('/reels');
-    expect((await screen.findByRole('link', { name: /^Reels$/ })).getAttribute('aria-current')).toBe('page');
+    const sidebar = await screen.findByRole('complementary', { name: 'Menu chính' });
+    expect(within(sidebar).getByRole('link', { name: /^Reels$/ }).getAttribute('aria-current')).toBe('page');
+    const navbar = screen.getByRole('navigation', { name: 'Điều hướng' });
+    expect(within(navbar).getByRole('link', { name: 'Reels' }).getAttribute('aria-current')).toBe('page');
+    expect(within(navbar).getByRole('link', { name: 'Trang chủ' }).getAttribute('aria-current')).toBeNull();
   });
 });
 

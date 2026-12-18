@@ -48,11 +48,9 @@ export const AdminDashboardPage: React.FC = () => {
   return (
     <div>
       <PageHeader icon={LayoutDashboard} title="Tổng quan hệ thống" subtitle="Số liệu và việc cần xử lý" />
-      {failed ? (
-        <ErrorState onRetry={load} />
-      ) : !stats ? (
-        <PageLoading />
-      ) : (
+      {failed && <ErrorState onRetry={load} />}
+      {!failed && !stats && <PageLoading />}
+      {!failed && stats && (
         <>
           <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3 mb-5">
             {STAT_CARDS.map(({ key, label, icon: Icon, to, tone }) => (

@@ -72,7 +72,7 @@ describe('Bảng tin — hiển thị', () => {
     expect(await screen.findByText('Bài số 24')).toBeTruthy();
     expect(await screen.findByText('Bạn đã xem hết bài viết.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Xem thêm bài viết' })).toBeNull();
-    expect(calls.filter((c) => c.path.startsWith('/posts?')).map((c) => c.path)).toEqual(['/posts?limit=20', '/posts?limit=20&skip=20']);
+    expect(calls.filter((c) => c.path.startsWith('/posts?')).map((c) => c.path)).toEqual(['/posts?limit=20', `/posts?limit=20&before=${db.posts[19].createdAt}`]); // tải tiếp từ bài cuối đang có
   });
 
   it('ít hơn 1 trang → không có nút tải thêm, báo đã xem hết', async () => {
@@ -188,14 +188,19 @@ describe('Đăng bài', () => {
     expect(within(dialog).getByText(/cùng với Bạn Hai/)).toBeTruthy();
   });
 
-  it('server lỗi → toast đỏ, bài không xuất hiện', async () => {
+  it('server lỗi → toast đỏ, hộp thoại GIỮ nội dung; bấm đăng lại thì thành công và đóng hộp thoại', async () => {
     const { user } = renderApp('/');
     const dialog = await openModal(user);
     db.failNext.add('POST /posts');
     await user.type(within(dialog).getByRole('textbox'), 'Bài sẽ lỗi');
     await user.click(within(dialog).getByRole('button', { name: 'Đăng bài viết' }));
     expect((await screen.findByRole('alert')).textContent).toContain('Lỗi máy chủ giả lập');
-    expect(screen.queryByText('Bài sẽ lỗi')).toBeNull();
+    expect((within(dialog).getByRole('textbox') as HTMLTextAreaElement).value).toBe('Bài sẽ lỗi');
+    expect(db.posts.some((p) => p.content === 'Bài sẽ lỗi')).toBe(false);
+    await user.click(within(dialog).getByRole('button', { name: 'Đăng bài viết' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Đăng bài' })).toBeNull());
+    expect(await screen.findByText('Bài sẽ lỗi')).toBeTruthy();
+    expect(localStorage.getItem('postDraft:u1')).toBeNull();
   });
 
   it('nút "Đăng bài ngay" ở màn hình trống cũng mở hộp thoại', async () => {
@@ -221,7 +226,9 @@ describe('Thẻ bài viết — cảm xúc', () => {
     expect(await card.findByText('👍 Thích')).toBeTruthy();
     expect(card.getByText('👍 1')).toBeTruthy();
     await user.click(card.getByRole('button', { name: '👍 Thích' }));
-    expect(await card.findByRole('button', { name: 'Thích' })).toBeTruthy();
+    // Chuột vẫn đang nằm trên nút → máy chậm thì bảng cảm xúc có thể đã mở (trong đó có nút 👍 cũng tên "Thích").
+    // Vì vậy tìm theo chữ của nút chính thay vì theo tên.
+    expect(await card.findByText('Thích', { selector: 'button' })).toBeTruthy();
     expect(card.queryByText('👍 1')).toBeNull();
   });
 
@@ -665,14 +672,16 @@ describe('Realtime của bảng tin', () => {
 });
 
 describe('Sửa bình luận realtime và toast thông báo bấm được', () => {
-  it('comment:update → nội dung bình luận đổi ngay khi khung bình luận đang mở; bài khác / chưa mở thì bỏ qua', async () => {
-    const { user } = renderApp('/');
+  it('comment:update → nội dung bình luận đổi ngay khi khung bình luận đang mở (bình luận khác giữ nguyên); bài khác / chưa mở thì bỏ qua', async () => {
+    // Bài p2 có 2 bình luận: chỉ bình luận được sửa (c1) đổi nội dung
+    const { user } = renderApp('/', { seed: () => void db.comments.push({ ...db.comments[0], id: 'c2', content: 'Bình luận thứ hai' }) });
     await feedLoaded();
     await user.click(within(post('p2')).getByRole('button', { name: 'Bình luận' }));
     await within(post('p2')).findByText('Bình luận đầu tiên');
     act(() => serverEmit('comment:update', { postId: 'p2', comment: { ...db.comments[0], content: 'Bình luận đã sửa' } }));
     expect(await within(post('p2')).findByText('Bình luận đã sửa')).toBeTruthy();
     expect(within(post('p2')).queryByText('Bình luận đầu tiên')).toBeNull();
+    expect(within(post('p2')).getByText('Bình luận thứ hai')).toBeTruthy();
     act(() => serverEmit('comment:update', { postId: 'p3', comment: { ...db.comments[0], content: 'Không liên quan' } }));
     expect(screen.queryByText('Không liên quan')).toBeNull();
   });

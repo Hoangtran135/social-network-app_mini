@@ -49,9 +49,9 @@ export const Person: React.FC<{ person: AdminPerson | null }> = ({ person }) =>
 const TONES = {
   gray: 'bg-slate-100 text-slate-600',
   blue: 'bg-blue-50 text-blue-600',
-  green: 'bg-emerald-50 text-emerald-600',
+  green: 'bg-emerald-50 text-emerald-700',
   amber: 'bg-amber-50 text-amber-700',
-  red: 'bg-rose-50 text-rose-600',
+  red: 'bg-rose-50 text-rose-700',
 };
 
 /** Nhãn nhỏ có màu (vai trò, trạng thái...). */
@@ -59,7 +59,7 @@ export const Pill: React.FC<{ tone?: keyof typeof TONES; children: React.ReactNo
   <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap ${TONES[tone]}`}>{children}</span>
 );
 
-export interface AdminColumn {
+interface AdminColumn {
   label: string;
   className?: string; // vd 'hidden md:table-cell' để ẩn cột trên màn hình nhỏ
 }
@@ -79,7 +79,7 @@ export function AdminTable<T extends { id: string }>({
   emptyIcon?: LucideIcon;
 }) {
   if (list.status === 'loading') return <ListSkeleton />;
-  if (list.status === 'error') return <ErrorState onRetry={() => void list.reload()} />;
+  if (list.status === 'error') return <ErrorState onRetry={() => list.reload()} />;
   if (list.items.length === 0) return <EmptyState icon={emptyIcon} title={emptyTitle} description="Thử đổi từ khoá hoặc bộ lọc." />;
 
   return (
@@ -105,7 +105,7 @@ export function AdminTable<T extends { id: string }>({
           Hiển thị {list.items.length} / {list.total}
         </span>
         {list.hasMore && (
-          <button onClick={() => void list.loadMore()} disabled={list.loadingMore} className="btn-secondary btn-sm">
+          <button onClick={() => list.loadMore()} disabled={list.loadingMore} className="btn-secondary btn-sm">
             {list.loadingMore && <Loader2 className="w-3.5 h-3.5 animate-spin" />} Xem thêm
           </button>
         )}

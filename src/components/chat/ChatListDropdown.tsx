@@ -4,9 +4,12 @@ import { useSocial } from '../../context/SocialContext';
 import { useAuth } from '../../context/AuthContext';
 import { useChatWindows } from '../../context/ChatWindowsContext';
 import { timeAgo } from '../../utils/format';
+import { messagePreview } from '../../utils/messagePreview';
 import { Avatar, CountBadge } from '../ui';
 import { DROPDOWN } from '../../layout/dropdown';
-import { FriendPicker, toggleId } from '../FriendPicker';
+import { FriendPicker } from '../common/FriendPicker';
+import { toggleId } from '../../utils/toggleId';
+import { textMatches } from '../../utils/textMatch';
 
 // Menu "Đoạn chat" thả xuống từ nút tin nhắn trên Navbar: tìm hội thoại, bấm vào để mở cửa sổ chat,
 // nút "+" để tạo tin nhắn mới (chọn 1 người = chat 1-1, chọn từ 2 người = tạo nhóm chat, bắt buộc đặt tên nhóm).
@@ -27,7 +30,8 @@ export const ChatListDropdown: React.FC<{ onClose: () => void }> = ({ onClose })
 
   const createChat = async () => {
     const members = friends.filter((f) => selectedIds.includes(f.id));
-    open(members.length === 1 ? await getOrCreateConversation(members[0]) : await createGroupChat(members, groupName.trim()));
+    const conversationId = members.length === 1 ? await getOrCreateConversation(members[0]) : await createGroupChat(members, groupName.trim());
+    if (conversationId) open(conversationId); // lỗi thì giữ nguyên danh sách đã chọn để thử lại
   };
 
   // Tên + ảnh hiển thị của hội thoại: nhóm thì dùng của nhóm, 1-1 thì dùng của người còn lại (ưu tiên biệt danh)
@@ -41,7 +45,8 @@ export const ChatListDropdown: React.FC<{ onClose: () => void }> = ({ onClose })
         avatar: c.isGroup ? c.avatar : other?.avatar,
       };
     })
-    .filter((r) => r.title.toLowerCase().includes(search.toLowerCase()));
+    .filter((r) => textMatches(r.title, search))
+    .sort((a, b) => new Date(b.c.updatedAt).getTime() - new Date(a.c.updatedAt).getTime()); // vừa có tin mới thì lên đầu
 
   return (
     <div className={`${DROPDOWN} sm:w-96`}>
@@ -66,7 +71,12 @@ export const ChatListDropdown: React.FC<{ onClose: () => void }> = ({ onClose })
           <div className="px-3 pb-2">
             <div className="relative">
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-              <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Tìm kiếm cuộc trò chuyện" className="w-full pl-9 pr-3 py-2 text-xs bg-slate-100 rounded-full focus:outline-none focus:ring-2 focus:ring-blue-500/30" />
+              <input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Tìm kiếm cuộc trò chuyện"
+                className="w-full pl-9 pr-3 py-2 text-xs bg-slate-100 rounded-full focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+              />
             </div>
           </div>
           <div className="max-h-[28rem] overflow-y-auto">
@@ -80,9 +90,8 @@ export const ChatListDropdown: React.FC<{ onClose: () => void }> = ({ onClose })
                     <span className="text-[11px] text-slate-400 shrink-0">{timeAgo(c.lastMessage?.createdAt || c.updatedAt)}</span>
                   </div>
                   <p className={`truncate ${c.unreadCount > 0 ? 'text-slate-800 font-semibold' : 'text-slate-400'}`}>
-                    {c.lastMessage
-                      ? `${c.lastMessage.senderId === currentUser?.id ? 'Bạn: ' : ''}${c.lastMessage.content || 'Đã gửi một tệp đính kèm'}`
-                      : 'Bắt đầu cuộc trò chuyện'}
+                    {c.lastMessage?.senderId === currentUser?.id && 'Bạn: '}
+                    {c.lastMessage ? messagePreview(c.lastMessage) : 'Bắt đầu cuộc trò chuyện'}
                   </p>
                 </div>
                 <CountBadge count={c.unreadCount} className="shrink-0" />

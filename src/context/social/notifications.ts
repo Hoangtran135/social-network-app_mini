@@ -2,9 +2,9 @@ import { NotificationItem } from '../../types';
 import { api } from '../../utils/api';
 import { SocialStore } from './store';
 
-// PHẦN THÔNG BÁO: tải theo trang, đánh dấu đã đọc (một cái / tất cả). Thông báo mới đến qua realtime (realtime.ts).
+// PHẦN THÔNG BÁO: tải theo trang, đánh dấu đã đọc (một cái / tất cả). Thông báo mới đến qua realtime (realtime/accountEvents.ts).
 
-export const NOTIFS_PAGE = 30;
+const NOTIFS_PAGE = 30;
 
 /** Tải trang thông báo đầu tiên (cũng dùng cho nút "Thử lại"). */
 export function loadFirstNotifications({ setNotificationsStatus, setNotifications, setHasMoreNotifications }: SocialStore) {
@@ -31,7 +31,7 @@ export function notificationsPart(store: SocialStore) {
     loadMoreNotifications: async () => {
       const d = await api.get<{ notifications: NotificationItem[] }>(`/notifications?limit=${NOTIFS_PAGE}&skip=${notifications.length}`).catch(() => null);
       if (!d) return;
-      setNotifications((list) => [...list, ...d.notifications]);
+      setNotifications((list) => [...list, ...d.notifications.filter((n) => !list.some((x) => x.id === n.id))]); // bấm đúp "Xem thêm" cũng không bị trùng
       setHasMoreNotifications(d.notifications.length === NOTIFS_PAGE);
     },
 

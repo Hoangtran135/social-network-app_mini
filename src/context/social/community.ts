@@ -3,7 +3,7 @@ import { api } from '../../utils/api';
 import type { PollInput } from '../../utils/poll';
 import { SocialStore } from './store';
 
-// PHẦN NHÓM & TRANG (fanpage): tải / đăng bài của nhóm và trang, quản trị viên ghim / xoá / duyệt bài, báo cáo bài trong nhóm.
+// PHẦN NHÓM & TRANG (fanpage): đăng bài vào nhóm và trang, tải bài chờ duyệt, quản trị viên ghim / xoá / duyệt bài, báo cáo bài trong nhóm.
 // Bài của nhóm / trang nằm chung danh sách `posts` với bảng tin nhưng chỉ hiện ở trang nhóm / trang tương ứng.
 
 interface GroupPostData {
@@ -13,6 +13,7 @@ interface GroupPostData {
   feeling?: string;
   location?: string;
   poll?: PollInput;
+  topics?: string[];
   announcement?: boolean; // bài thông báo của quản trị viên (luôn đứng đầu)
 }
 
@@ -20,32 +21,23 @@ interface PagePostData {
   content: string;
   images?: string[];
   video?: string;
+  feeling?: string;
+  location?: string;
+  topics?: string[];
   poll?: PollInput;
 }
 
-export function communityPart({ setPosts, attempt, showToast, replacePost, updatePosts }: SocialStore) {
-  /** Gộp các bài vừa tải vào danh sách bài (bài trùng id thì lấy bản mới). */
-  const mergePosts = (fresh: Post[]) => setPosts((list) => [...fresh, ...list.filter((p) => !fresh.some((n) => n.id === p.id))]);
-  /** Thêm một bài mới lên đầu danh sách. */
-  const addPost = (post: Post) => setPosts((list) => [post, ...list.filter((p) => p.id !== post.id)]);
+export function communityPart({ attempt, showToast, mergePosts, replacePost, updatePosts }: SocialStore) {
   const removePost = (postId: string) => updatePosts((list) => list.filter((p) => p.id !== postId));
 
   return {
     // ===== Trang (fanpage) =====
 
-    /** Tải bài viết của một trang (công khai). Trả về false nếu lỗi. */
-    loadPagePosts: async (pageId: string) => {
-      const d = await api.get<{ posts: Post[] }>(`/pages/${pageId}/posts?limit=50`).catch(() => null);
-      if (!d) return false;
-      mergePosts(d.posts);
-      return true;
-    },
-
     /** Đăng bài với tư cách trang (chủ trang / quản trị viên). */
     createPagePost: (pageId: string, data: PagePostData) =>
       attempt(async () => {
         const { post } = await api.post<{ post: Post }>(`/pages/${pageId}/posts`, data);
-        addPost(post);
+        mergePosts([post]);
         showToast('Đã đăng bài lên trang!');
         return post;
       }, 'Không thể đăng bài lên trang.'),
@@ -60,19 +52,17 @@ export function communityPart({ setPosts, attempt, showToast, replacePost, updat
 
     // ===== Nhóm =====
 
-    /** Tải bài của nhóm (đã duyệt, hoặc bài đang chờ duyệt). Trả về false nếu lỗi. */
-    loadGroupPosts: async (groupId: string, status: 'approved' | 'pending' = 'approved') => {
-      const d = await api.get<{ posts: Post[] }>(`/groups/${groupId}/posts?status=${status}&limit=50`).catch(() => null);
-      if (!d) return false;
-      mergePosts(d.posts);
-      return true;
+    /** Tải các bài đang chờ duyệt của nhóm (quản trị viên: tất cả; thành viên: chỉ bài của mình). Bài đã duyệt thì tải bằng usePostPages. */
+    loadPendingGroupPosts: async (groupId: string) => {
+      const d = await api.get<{ posts: Post[] }>(`/groups/${groupId}/posts?status=pending&limit=50`).catch(() => null);
+      if (d) mergePosts(d.posts);
     },
 
     /** Đăng bài vào nhóm. Nhóm bật duyệt bài thì bài ở trạng thái chờ duyệt. */
     createGroupPost: (groupId: string, data: GroupPostData) =>
       attempt(async () => {
         const { post } = await api.post<{ post: Post }>(`/groups/${groupId}/posts`, data);
-        addPost(post);
+        mergePosts([post]);
         showToast(post.groupStatus === 'pending' ? 'Bài viết đã được gửi và đang chờ quản trị viên duyệt.' : 'Đã đăng bài vào nhóm!');
         return post;
       }, 'Không thể đăng bài vào nhóm.'),

@@ -1,8 +1,9 @@
 import React, { useRef, useState } from 'react';
 import { uploadFile, UploadResult } from '../utils/api';
+import { errorText } from '../utils/errorText';
 import { useSocial } from '../context/SocialContext';
 
-// Hook chọn tệp từ máy và upload lên server. Dùng ở mọi chỗ có nút "chọn ảnh / tệp".
+// Hook chọn tệp từ máy và upload lên server. Dùng ở mọi chỗ có nút "chọn ảnh / video".
 // Cách dùng:
 //   const upload = useFileUpload((files) => setImage(files[0].url));
 //   <input ref={upload.inputRef} type="file" className="hidden" onChange={upload.onChange} />
@@ -21,8 +22,8 @@ export function useFileUpload(onUploaded: (files: UploadResult[]) => void) {
     setIsUploading(true);
     try {
       onUploaded(await Promise.all(files.map(uploadFile)));
-    } catch {
-      showToast('Tải tệp lên thất bại, vui lòng thử lại.', 'error');
+    } catch (error) {
+      showToast(errorText(error, 'Tải tệp lên thất bại, vui lòng thử lại.'), 'error'); // vd "Tệp quá lớn, tối đa 20 MB."
     }
     setIsUploading(false);
   };

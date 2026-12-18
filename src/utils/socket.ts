@@ -13,6 +13,11 @@ export function getSocket() {
   return socket;
 }
 
+/** Kết nối lại bằng token mới (vd vừa đổi mật khẩu: server ngắt mọi kết nối dùng token cũ). Các hàm đang nghe sự kiện vẫn giữ nguyên. */
+export function reconnectSocket() {
+  getSocket().disconnect().connect();
+}
+
 export function disconnectSocket() {
   socket?.disconnect();
   socket = null;

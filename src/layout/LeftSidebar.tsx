@@ -5,7 +5,8 @@ import { useAuth } from '../context/AuthContext';
 import { useSocial } from '../context/SocialContext';
 import { CountBadge } from '../components/ui';
 
-// Sidebar bên trái (màn hình lớn): thẻ thông tin của mình và menu lối tắt tới các trang chính, chia 2 nhóm.
+// Sidebar bên trái (màn hình lớn): dòng thông tin của mình và menu lối tắt tới các trang chính, chia 2 nhóm.
+// Icon xám trong vòng tròn nhạt cho đỡ rối mắt; chỉ mục đang mở có màu nhấn (vòng xanh, nền trắng).
 
 export const LeftSidebar: React.FC = () => {
   const { currentUser } = useAuth();
@@ -46,16 +47,16 @@ export const LeftSidebar: React.FC = () => {
 
   return (
     <aside className="hidden lg:block sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto" aria-label="Menu chính">
-      <Link to={myProfile} className="card flex items-center gap-3 p-3 mb-3 hover:border-blue-300">
-        <img src={currentUser?.avatar} alt="" className="w-12 h-12 rounded-full object-cover shrink-0" />
+      <Link to={myProfile} className="flex items-center gap-3 px-2 py-2 mb-1 rounded-xl hover:bg-slate-200/70 transition-colors">
+        <img src={currentUser?.avatar} alt="" className="size-10 rounded-full object-cover shrink-0 bg-white" />
         <div className="min-w-0">
-          <h4 className="text-sm font-semibold text-slate-800 truncate">{currentUser?.name}</h4>
-          <p className="text-xs text-slate-400 truncate">@{currentUser?.username}</p>
+          <h4 className="text-[15px] font-semibold text-slate-900 truncate">{currentUser?.name}</h4>
+          <p className="text-xs text-slate-500 truncate">@{currentUser?.username}</p>
         </div>
       </Link>
 
       {groups.map((items, i) => (
-        <div key={i} className={`space-y-0.5 ${i > 0 ? 'mt-3 pt-3 border-t border-slate-200' : ''}`}>
+        <div key={i} className={`space-y-0.5 ${i > 0 ? 'mt-2 pt-2 border-t border-slate-200' : ''}`}>
           {items.map(({ label, path, icon: Icon, badge }) => {
             const active = isActive(path);
             return (
@@ -63,9 +64,11 @@ export const LeftSidebar: React.FC = () => {
                 key={path}
                 to={path}
                 aria-current={active ? 'page' : undefined}
-                className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors ${active ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-200/70'}`}
+                className={`flex items-center gap-3 px-2 py-1.5 rounded-xl text-[15px] transition-colors ${active ? 'bg-white shadow-sm font-semibold text-blue-600' : 'font-medium text-slate-700 hover:bg-slate-200/70'}`}
               >
-                <Icon className="w-5 h-5 shrink-0" />
+                <span className={`size-9 rounded-full flex items-center justify-center shrink-0 ${active ? 'bg-blue-600 text-white' : 'bg-slate-200/80 text-slate-700'}`}>
+                  <Icon className="w-[18px] h-[18px]" />
+                </span>
                 <span className="flex-1 truncate">{label}</span>
                 {!!badge && <CountBadge count={badge} />}
               </Link>

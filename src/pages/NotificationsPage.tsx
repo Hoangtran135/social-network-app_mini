@@ -4,7 +4,7 @@ import { useSocial } from '../context/SocialContext';
 import { useOpenNotification } from '../hooks/useOpenNotification';
 import { NotificationItem } from '../types';
 import { timeAgo } from '../utils/format';
-import { NotificationAvatar, NotificationText } from '../components/NotificationParts';
+import { NotificationAvatar, NotificationText } from '../components/common/NotificationParts';
 import { PageHeader, EmptyState, ErrorState, ListSkeleton, TabButton } from '../components/ui';
 
 // Trang thông báo (/notifications): lọc theo loại, đánh dấu tất cả đã đọc, tải thêm.
@@ -16,6 +16,14 @@ const FILTERS: { key: string; label: string; match: (n: NotificationItem) => boo
   { key: 'interactions', label: 'Tương tác bài viết', match: (n) => n.type === 'like' || n.type === 'comment' },
   { key: 'friends', label: 'Bạn bè', match: (n) => n.type === 'friend_request' || n.type === 'friend_accept' },
 ];
+
+/** Màn hình khi không có thông báo nào để hiện (khác nhau tuỳ đang xem "Tất cả" hay một bộ lọc). */
+const NoNotifications: React.FC<{ isFiltered: boolean }> = ({ isFiltered }) =>
+  isFiltered ? (
+    <EmptyState icon={Sparkles} title="Không có thông báo phù hợp" description="Thử chọn bộ lọc khác để xem thêm." />
+  ) : (
+    <EmptyState icon={Sparkles} title="Chưa có thông báo nào" description="Khi có người tương tác với bạn, thông báo sẽ hiện ở đây." />
+  );
 
 const TYPE_ICONS: Record<NotificationItem['type'], string> = { like: '❤️', comment: '💬', friend_request: '👋', friend_accept: '🤝', system: '🔔' };
 
@@ -46,13 +54,10 @@ export const NotificationsPage: React.FC = () => {
         </div>
       </div>
 
-      {notificationsStatus === 'loading' ? (
-        <ListSkeleton />
-      ) : notificationsStatus === 'error' ? (
-        <ErrorState title="Không tải được thông báo" onRetry={reloadNotifications} />
-      ) : shown.length === 0 ? (
-        <EmptyState icon={Sparkles} title={filter.key === 'all' ? 'Chưa có thông báo nào' : 'Không có thông báo phù hợp'} description={filter.key === 'all' ? 'Khi có người tương tác với bạn, thông báo sẽ hiện ở đây.' : 'Thử chọn bộ lọc khác để xem thêm.'} />
-      ) : (
+      {notificationsStatus === 'loading' && <ListSkeleton />}
+      {notificationsStatus === 'error' && <ErrorState title="Không tải được thông báo" onRetry={reloadNotifications} />}
+      {notificationsStatus === 'ready' && shown.length === 0 && <NoNotifications isFiltered={filter.key !== 'all'} />}
+      {notificationsStatus === 'ready' && shown.length > 0 && (
         <div className="card rounded-2xl overflow-hidden divide-y divide-slate-100">
           {shown.map((n) => (
             <button key={n.id} onClick={() => openNotification(n)} className={`w-full text-left p-3.5 sm:p-4 flex items-start gap-3.5 hover:bg-slate-50 ${n.isRead ? '' : 'bg-blue-50/40'}`}>
@@ -72,7 +77,8 @@ export const NotificationsPage: React.FC = () => {
         </div>
       )}
 
-      {hasMoreNotifications && shown.length > 0 && (
+      {/* Bộ lọc chỉ lọc trong số đã tải: đang lọc mà chưa thấy gì vẫn phải bấm tải thêm được */}
+      {hasMoreNotifications && notificationsStatus === 'ready' && (
         <button onClick={loadMoreNotifications} className="btn-secondary mx-auto mt-4 block">
           Xem thêm thông báo
         </button>

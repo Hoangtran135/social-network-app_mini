@@ -23,10 +23,10 @@ const seedPosts = (...makers: (() => Post)[]) => () => void db.posts.push(...mak
 
 describe('postHref / snippet', () => {
   const base = { id: 'p1', content: '', author: { id: 'u', name: 'U', username: 'u', avatar: '' }, privacy: 'public', createdAt: '', reactions: [], commentsCount: 0, sharesCount: 0 } as unknown as Post;
-  it('postHref: bài nhóm → nhóm; reel → mục Reels; bài của trang → trang; còn lại → trang bài viết', () => {
-    expect(postHref({ ...base, groupId: 'g9' })).toBe('/groups/g9');
+  it('postHref: reel → mục Reels; mọi bài khác (kể cả bài nhóm, bài của Trang) → mở thẳng bài đó', () => {
+    expect(postHref({ ...base, groupId: 'g9' })).toBe('/post/p1');
     expect(postHref({ ...base, kind: 'reel' })).toBe('/reels?reel=p1');
-    expect(postHref({ ...base, pageId: 'pg9' })).toBe('/pages/pg9');
+    expect(postHref({ ...base, pageId: 'pg9' })).toBe('/post/p1');
     expect(postHref(base)).toBe('/post/p1');
   });
   it('snippet: ngắn thì giữ nguyên (gộp khoảng trắng); dài thì cắt quanh từ khoá và thêm "…"', () => {
@@ -66,7 +66,7 @@ describe('Ô tìm kiếm trên Navbar', () => {
     await user.type(await searchbox(), 'Công');
     const href = async (name: RegExp | string) => (await screen.findByRole('link', { name })).getAttribute('href');
     expect(await href(/Trang Công Nghệ/)).toBe('/pages/pg1');
-    expect(await href(/Bài về Công nghệ/)).toBe('/groups/g1');
+    expect(await href(/Bài về Công nghệ/)).toBe('/post/gpx'); // mở thẳng bài, không chỉ mở trang nhóm
     expect(await href(/Bài thường Công nghệ/)).toBe('/post/gpy');
   });
 

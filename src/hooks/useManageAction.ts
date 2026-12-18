@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ApiError } from '../utils/api';
+import { errorText } from '../utils/errorText';
 import { useSocial } from '../context/SocialContext';
 
 // Chạy một thao tác quản lý (nhóm, trang: duyệt, đuổi, bổ nhiệm, lưu cài đặt, xoá...): thành công thì hiện toast xanh + chạy onDone (tải lại dữ liệu),
@@ -18,7 +18,7 @@ export function useManageAction(onDone?: () => void | Promise<void>) {
       await onDone?.();
       return true;
     } catch (err) {
-      showToast(err instanceof ApiError ? err.message : 'Đã có lỗi xảy ra, vui lòng thử lại.', 'error');
+      showToast(errorText(err, 'Đã có lỗi xảy ra, vui lòng thử lại.'), 'error');
       return false;
     } finally {
       setBusy(false);

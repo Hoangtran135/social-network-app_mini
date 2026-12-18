@@ -5,11 +5,13 @@ import { useSocial } from '../context/SocialContext';
 import { useAuth } from '../context/AuthContext';
 import { Post } from '../types';
 import { postScore } from '../utils/feedScore';
+import { byNewest } from '../utils/postOrder';
 import { greetingFor, givenName } from '../utils/greeting';
 import { CreatePostBox } from '../components/post/CreatePostBox';
 import { PostCard } from '../components/post/PostCard';
 import { ForYouFeed } from '../components/post/ForYouFeed';
 import { StoryBar } from '../components/story/StoryBar';
+import { CreateStoryModal } from '../components/story/CreateStoryModal';
 import { EmptyState, ErrorState, PostSkeleton, TabButton } from '../components/ui';
 
 // Trang bảng tin (/): lời chào theo buổi, thanh story, ô "Bạn đang nghĩ gì?", bộ lọc (tất cả / bạn bè / đang theo dõi),
@@ -27,7 +29,9 @@ const EMPTY_TEXT: Record<Filter, string> = {
 };
 
 export const FeedPage: React.FC = () => {
-  const { posts, friends, following, postsStatus, reloadPosts, hasMorePosts, isLoadingMorePosts, loadMorePosts } = useSocial();
+  const { feedPosts, friends, following, postsStatus, reloadPosts, hasMorePosts, isLoadingMorePosts, loadMorePosts, stories } = useSocial();
+  const [isCreatingStory, setIsCreatingStory] = useState(false); // hộp thoại tạo tin (mở từ thanh story hoặc ô đăng bài)
+  const openCreateStory = () => setIsCreatingStory(true);
   const { currentUser } = useAuth();
   const openCreatePost = useOutletContext<() => void>();
   const [filter, setFilter] = useState<Filter>('all');
@@ -52,8 +56,8 @@ export const FeedPage: React.FC = () => {
     if (filter === 'following') return mine || followingIds.has(p.author.id);
     return true;
   };
-  const visiblePosts = posts.filter((p) => !p.wallOwnerId && !p.groupId && !p.kind && allowed(p));
-  if (sort === 'top') visiblePosts.sort((a, b) => postScore(b) - postScore(a) || new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  const byTop = (a: Post, b: Post) => postScore(b) - postScore(a) || byNewest(a, b);
+  const visiblePosts = feedPosts.filter((p) => !p.wallOwnerId && allowed(p)).sort(sort === 'top' ? byTop : byNewest);
 
   return (
     <div className="page-narrow">
@@ -62,8 +66,10 @@ export const FeedPage: React.FC = () => {
           {greetingFor()}, {givenName(currentUser.name)} 👋
         </h1>
       )}
-      <StoryBar />
-      <CreatePostBox onClick={openCreatePost} />
+      <StoryBar onCreate={openCreateStory} />
+      {/* Chưa có tin nào thì thanh story ẩn đi, nút "Tạo tin" chuyển vào ô đăng bài */}
+      <CreatePostBox onClick={openCreatePost} onCreateStory={stories.length === 0 ? openCreateStory : undefined} />
+      {isCreatingStory && <CreateStoryModal onClose={() => setIsCreatingStory(false)} />}
 
       <div className="card p-2 mb-5 flex items-center gap-2">
         <div className="flex-1 min-w-0 flex items-center gap-1 overflow-x-auto no-scrollbar scroll-fade-x" role="group" aria-label="Lọc bài viết">
@@ -80,10 +86,17 @@ export const FeedPage: React.FC = () => {
             Đang theo dõi
           </TabButton>
         </div>
-        {filter !== 'foryou' && <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Sắp xếp bảng tin" className="shrink-0 h-9 text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl px-3 transition-colors">
-          <option value="newest">Mới nhất</option>
-          <option value="top">Nổi bật</option>
-        </select>}
+        {filter !== 'foryou' && (
+          <select
+            value={sort}
+            onChange={(e) => setSort(e.target.value as Sort)}
+            aria-label="Sắp xếp bảng tin"
+            className="shrink-0 h-9 text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl px-3 transition-colors"
+          >
+            <option value="newest">Mới nhất</option>
+            <option value="top">Nổi bật</option>
+          </select>
+        )}
       </div>
 
       {filter === 'foryou' ? <ForYouFeed /> : (

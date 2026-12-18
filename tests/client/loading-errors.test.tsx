@@ -9,7 +9,7 @@ import { render, fireEvent } from '@testing-library/react';
 import { installBrowserStubs, renderApp, feedLoaded, screen, waitFor, within } from './harness';
 import { db, apiModule } from './fakeServer';
 import { Skeleton, PostSkeleton, ListSkeleton, ErrorState } from '../../src/components/ui';
-import { ErrorBoundary } from '../../src/components/ErrorBoundary';
+import { ErrorBoundary } from '../../src/components/common/ErrorBoundary';
 
 // Khung xương khi tải, màn hình lỗi có "Thử lại", và ErrorBoundary chặn lỗi không lường trước.
 

@@ -2,12 +2,9 @@ import { Post } from '../types';
 
 // Hàm nhỏ phục vụ hiển thị kết quả tìm kiếm.
 
-/** Đường dẫn để mở một bài viết trong kết quả: bài nhóm → trang nhóm; reel → mục Reels; bài của trang → trang đó; còn lại → trang bài viết. */
+/** Đường dẫn mở thẳng một bài viết: reel → mục Reels; mọi bài khác (kể cả bài trong nhóm, bài của Trang) → trang xem bài. */
 export function postHref(post: Post) {
-  if (post.groupId) return `/groups/${post.groupId}`;
-  if (post.kind === 'reel') return `/reels?reel=${post.id}`;
-  if (post.pageId) return `/pages/${post.pageId}`;
-  return `/post/${post.id}`;
+  return post.kind === 'reel' ? `/reels?reel=${post.id}` : `/post/${post.id}`;
 }
 
 /** Cắt đoạn nội dung quanh từ khoá để hiện làm tóm tắt (tối đa `max` ký tự, thêm "…" ở phần bị cắt). */

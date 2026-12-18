@@ -157,6 +157,15 @@ describe('Trang — người xem thường', () => {
     expect(screen.getByRole('button', { name: 'Theo dõi' })).toBeTruthy();
   });
 
+  it('tab Bài viết: cột trái có thẻ giới thiệu trang (mô tả, website); sang tab khác thì thẻ ẩn', async () => {
+    const { user } = renderApp('/pages/pg1');
+    const intro = await screen.findByRole('complementary', { name: 'Giới thiệu trang' });
+    expect(within(intro).getByText('Tin công nghệ mỗi ngày')).toBeTruthy();
+    expect(within(intro).getByRole('link', { name: 'https://cn.example' })).toBeTruthy();
+    await user.click(await tab(/^Đánh giá/));
+    expect(screen.queryByRole('complementary', { name: 'Giới thiệu trang' })).toBeNull();
+  });
+
   it('tab Giới thiệu: mô tả, danh mục, website (liên kết), địa chỉ; trang thiếu thông tin → ghi chú', async () => {
     const { user } = renderApp('/pages/pg1');
     await user.click(await tab('Giới thiệu'));
@@ -198,6 +207,13 @@ describe('Trang — người xem thường', () => {
   it('trang không tồn tại → màn hình lỗi; lỗi tải bài viết → thử lại được', async () => {
     renderApp('/pages/khong-co');
     expect(await screen.findByText('Không tìm thấy trang.')).toBeTruthy();
+  });
+
+  it('lỗi mạng / máy chủ khi tải trang → màn hình lỗi chung mời thử lại (không nói là trang bị xoá)', async () => {
+    renderApp('/pages/pg1', { seed: () => db.failNext.add('GET /pages/pg1') });
+    expect(await screen.findByText('Không tải được trang')).toBeTruthy();
+    expect(screen.getByText(/mạng đang chập chờn/)).toBeTruthy();
+    expect(screen.queryByText(/có thể đã bị xoá/)).toBeNull();
   });
 
   it('lỗi tải bài viết của trang → màn hình lỗi trong tab, "Thử lại" tải lại', async () => {

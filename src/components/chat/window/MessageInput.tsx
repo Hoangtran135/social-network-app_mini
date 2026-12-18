@@ -1,0 +1,94 @@
+import React, { useState } from 'react';
+import { Image as ImageIcon, Loader2, Paperclip, Send, Smile, Video as VideoIcon, X } from 'lucide-react';
+import { MessageDraft } from './useMessageDraft';
+import { QUICK_EMOJIS } from './chatHelpers';
+
+/** Phần dưới cùng của cửa sổ chat: tệp chờ gửi, hàng emoji nhanh, ô nhập và các nút. */
+export const MessageInput: React.FC<{ draft: MessageDraft; color: string }> = ({ draft, color }) => {
+  const [panel, setPanel] = useState<'emoji' | 'attach' | null>(null);
+  const { imageUpload, videoUpload } = draft;
+  const isUploading = imageUpload.isUploading || videoUpload.isUploading;
+
+  const togglePanel = (name: 'emoji' | 'attach') => setPanel(panel === name ? null : name);
+  const pickFile = (upload: { open: () => void }) => {
+    setPanel(null);
+    upload.open();
+  };
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setPanel(null);
+    draft.send();
+  };
+
+  return (
+    <>
+      {draft.attachments.length > 0 && (
+        <div className="px-2.5 py-1.5 bg-slate-100 flex gap-1.5 overflow-x-auto">
+          {draft.attachments.map((attachment, index) => (
+            <div key={attachment.url} className="relative shrink-0 bg-white p-1 rounded-lg border border-slate-300">
+              {attachment.type === 'image' ? (
+                <img src={attachment.url} alt="" className="w-9 h-9 rounded-md object-cover" />
+              ) : (
+                <VideoIcon className="w-9 h-9 text-blue-600" />
+              )}
+              <button
+                aria-label="Bỏ tệp đính kèm"
+                onClick={() => draft.removeAttachment(index)}
+                className="absolute -top-1 -right-1 p-0.5 rounded-full bg-slate-700 text-white"
+              >
+                <X className="w-2.5 h-2.5" />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+      {panel === 'emoji' && (
+        <div className="px-2.5 py-1.5 bg-white border-t border-slate-200 flex gap-1.5">
+          {QUICK_EMOJIS.map((emoji) => (
+            <button key={emoji} onClick={() => draft.changeText(draft.text + emoji)} className="p-1 text-base hover:scale-125 transition-transform">
+              {emoji}
+            </button>
+          ))}
+        </div>
+      )}
+
+      <form onSubmit={submit} className="p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] border-t border-slate-200 flex items-center gap-1 shrink-0">
+        <input ref={imageUpload.inputRef} type="file" accept="image/*" className="hidden" onChange={imageUpload.onChange} />
+        <input ref={videoUpload.inputRef} type="file" accept="video/*" className="hidden" onChange={videoUpload.onChange} />
+        <div className="relative">
+          <button type="button" aria-label="Đính kèm" onClick={() => togglePanel('attach')} className="p-2 rounded-lg text-slate-500 hover:text-blue-600">
+            {isUploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Paperclip className="w-4 h-4" />}
+          </button>
+          {panel === 'attach' && (
+            <div className="absolute bottom-9 left-0 w-36 bg-white rounded-xl shadow-xl border border-slate-200 p-1.5 z-30 text-[11px] font-semibold">
+              <button type="button" onClick={() => pickFile(imageUpload)} className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg hover:bg-blue-50">
+                <ImageIcon className="w-3.5 h-3.5 text-emerald-500" /> Hình ảnh
+              </button>
+              <button type="button" onClick={() => pickFile(videoUpload)} className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg hover:bg-blue-50">
+                <VideoIcon className="w-3.5 h-3.5 text-blue-500" /> Video
+              </button>
+            </div>
+          )}
+        </div>
+        <button type="button" aria-label="Emoji" onClick={() => togglePanel('emoji')} className="p-2 rounded-lg text-slate-500 hover:text-blue-600">
+          <Smile className="w-4 h-4" />
+        </button>
+        <input
+          value={draft.text}
+          onChange={(e) => draft.changeText(e.target.value)}
+          placeholder="Nhập tin nhắn..."
+          className="flex-1 min-w-0 px-3 py-2 text-xs bg-slate-100 rounded-full focus:outline-none focus:bg-white focus:ring-1 focus:ring-blue-500"
+        />
+        <button
+          type="submit"
+          aria-label="Gửi"
+          disabled={draft.isEmpty}
+          style={{ backgroundColor: color }}
+          className="p-2.5 rounded-full shrink-0 text-white disabled:opacity-40"
+        >
+          <Send className="w-3.5 h-3.5" />
+        </button>
+      </form>
+    </>
+  );
+};

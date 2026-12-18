@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { MoreHorizontal, ShieldCheck, ShieldOff, Crown, UserMinus } from 'lucide-react';
 import { api } from '../../utils/api';
@@ -6,8 +6,9 @@ import { Group, GroupMember } from '../../types';
 import { useConfirm } from '../../context/ConfirmDialogContext';
 import { useClickOutside } from '../../hooks/useClickOutside';
 import { useManageAction } from '../../hooks/useManageAction';
+import { usePagedList } from '../../hooks/usePagedList';
 import { useAuth } from '../../context/AuthContext';
-import { Avatar, EmptyState, ErrorState, ListSkeleton } from '../ui';
+import { Avatar, EmptyState, ErrorState, ListSkeleton, LoadMoreButton } from '../ui';
 import { RoleBadge } from './groupUi';
 
 // Tab "Thành viên" của trang nhóm: danh sách thành viên (chủ nhóm → quản trị viên → thành viên) và menu quản lý.
@@ -70,7 +71,8 @@ const MemberRow: React.FC<{ group: Group; member: GroupMember; reload: () => voi
                   icon={Crown}
                   label="Chuyển quyền chủ nhóm"
                   onClick={run(async () => {
-                    if (await confirm(`Chuyển quyền chủ nhóm cho ${user.name}? Bạn sẽ trở thành quản trị viên.`)) act(() => api.post(`/groups/${group.id}/transfer`, { userId: user.id }), `Đã chuyển quyền chủ nhóm cho ${user.name}.`);
+                    if (!(await confirm(`Chuyển quyền chủ nhóm cho ${user.name}? Bạn sẽ trở thành quản trị viên.`))) return;
+                    act(() => api.post(`/groups/${group.id}/transfer`, { userId: user.id }), `Đã chuyển quyền chủ nhóm cho ${user.name}.`);
                   })}
                 />
               )}
@@ -91,40 +93,34 @@ const MemberRow: React.FC<{ group: Group; member: GroupMember; reload: () => voi
 };
 
 export const GroupMembersTab: React.FC<{ group: Group; reload: () => void }> = ({ group, reload }) => {
-  const [members, setMembers] = useState<GroupMember[] | null>(null);
-  const [failed, setFailed] = useState(false);
   const locked = group.privacy === 'private' && group.myStatus !== 'active';
-
-  const load = () => {
-    setFailed(false);
-    api
-      .get<{ members: GroupMember[] }>(`/groups/${group.id}/members?limit=200`)
-      .then((d) => setMembers(d.members))
-      .catch(() => setFailed(true));
-  };
-  // Tải lại khi số thành viên đổi (có người vào / rời / bị xoá) hoặc vai trò của mình đổi
-  useEffect(() => {
-    if (!locked) load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- tải lại khi nhóm / số thành viên / vai trò thay đổi; hàm load được tạo mới mỗi lần render
-  }, [group.id, group.membersCount, group.myRole, locked]);
+  // Tự tải lại khi số thành viên đổi (có người vào / rời / bị xoá) hoặc vai trò của mình đổi
+  const list = usePagedList<GroupMember>(locked ? null : `/groups/${group.id}/members`, 'members', `${group.membersCount} ${group.myRole}`);
 
   if (locked) return <EmptyState icon={ShieldCheck} title="Danh sách thành viên chỉ dành cho thành viên" description="Hãy tham gia nhóm để xem những ai đang ở đây." />;
-  if (failed) return <ErrorState title="Không tải được danh sách thành viên" onRetry={load} />;
-  if (!members) return <ListSkeleton count={4} />;
+  if (list.failed) return <ErrorState title="Không tải được danh sách thành viên" onRetry={list.reload} />;
+  if (!list.items) return <ListSkeleton count={4} />;
 
   return (
-    <ul className="card divide-y divide-slate-100" aria-label="Danh sách thành viên">
-      {members.map((m) => (
-        <MemberRow
-          key={m.user.id}
-          group={group}
-          member={m}
-          reload={() => {
-            load();
-            reload();
-          }}
-        />
-      ))}
-    </ul>
+    <>
+      <ul className="card divide-y divide-slate-100" aria-label="Danh sách thành viên">
+        {list.items.map((m) => (
+          <MemberRow
+            key={m.user.id}
+            group={group}
+            member={m}
+            reload={() => {
+              void list.reload();
+              reload();
+            }}
+          />
+        ))}
+      </ul>
+      {list.hasMore && (
+        <LoadMoreButton loading={list.isLoadingMore} onClick={list.loadMore}>
+          Xem thêm thành viên
+        </LoadMoreButton>
+      )}
+    </>
   );
 };

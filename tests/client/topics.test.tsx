@@ -124,6 +124,20 @@ describe('Bảng tin "Dành cho bạn"', () => {
     expect(screen.getByRole('button', { name: 'Dành cho bạn' }).getAttribute('aria-pressed')).toBe('true');
   });
 
+  it('bài khám phá có nhãn "Khám phá chủ đề mới" (kèm tên chủ đề nếu bài có), và nhãn này thay cho dòng "Vì bạn quan tâm"', async () => {
+    await openForYou(() => {
+      db.me.interests = ['du-lich'];
+      Object.assign(db.posts.find((p) => p.id === 'p1')!, { exploration: true }); // p1 có chủ đề Du lịch
+      Object.assign(db.posts.find((p) => p.id === 'p4')!, { exploration: true }); // p4 không có chủ đề nào
+    });
+    const withTopic = await screen.findByText('Khám phá chủ đề mới: Du lịch');
+    const withoutTopic = screen.getByText('Khám phá chủ đề mới');
+    // mỗi nhãn nằm ngay trên đúng bài của nó
+    expect(withTopic.parentElement!.querySelector('article')!.id).toBe('post-p1');
+    expect(withoutTopic.parentElement!.querySelector('article')!.id).toBe('post-p4');
+    expect(screen.queryByText(/Vì bạn quan tâm/)).toBeNull();
+  });
+
   it('chưa có sở thích → vẫn có bài, không có dòng gợi ý; hết bài thì báo đã xem hết', async () => {
     await openForYou();
     expect(await screen.findByText('Bạn đã xem hết bài viết gợi ý.')).toBeTruthy();
@@ -134,7 +148,7 @@ describe('Bảng tin "Dành cho bạn"', () => {
   it('nhiều bài → "Xem thêm bài viết" nối thêm trang kế, không trùng bài', async () => {
     const { user } = await openForYou(() => {
       const friendPost = db.posts.find((p) => p.author.id !== db.me.id)!; // bài của người khác (bài của mình không được gợi ý)
-      for (let i = 0; i < 25; i++) db.posts.push({ ...friendPost, id: `x${i}`, content: `Bài thêm ${i}`, createdAt: new Date(Date.now() - i * 1000).toISOString() });
+      for (let i = 0; i < 25; i++) db.posts.push({ ...friendPost, id: `x${i}`, content: `Bài thêm ${i}`, createdAt: new Date(Date.now() - (300 + i) * 60_000).toISOString() }); // cũ hơn các bài mẫu
     });
     const more = await screen.findByRole('button', { name: 'Xem thêm bài viết' });
     expect(document.querySelectorAll('article').length).toBe(20);

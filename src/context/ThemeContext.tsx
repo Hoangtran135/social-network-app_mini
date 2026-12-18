@@ -4,7 +4,7 @@ import React, { createContext, useContext, useEffect, useState } from 'react';
 // "system" (mặc định) = theo cài đặt của hệ điều hành và tự đổi khi hệ điều hành đổi.
 // Chế độ tối = thêm class "dark" vào <html>; toàn bộ màu tối nằm trong src/index.css (khối ".dark").
 
-export type Theme = 'light' | 'dark' | 'system';
+type Theme = 'light' | 'dark' | 'system';
 const STORAGE_KEY = 'theme';
 const QUERY = '(prefers-color-scheme: dark)';
 
@@ -32,7 +32,8 @@ function useThemeState() {
     return () => query.removeEventListener('change', onChange);
   }, []);
 
-  const resolved: 'light' | 'dark' = theme === 'system' ? (systemDark ? 'dark' : 'light') : theme;
+  const systemTheme = systemDark ? 'dark' : 'light';
+  const resolved: 'light' | 'dark' = theme === 'system' ? systemTheme : theme;
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', resolved === 'dark');

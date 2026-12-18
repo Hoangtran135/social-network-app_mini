@@ -22,8 +22,22 @@ export const triggerIntersection = async (isIntersecting: boolean, ratio = isInt
   await act(async () => observers.forEach((cb) => cb([{ isIntersecting, intersectionRatio: ratio } as { isIntersecting: boolean }])));
 };
 
+/**
+ * Giả lập matchMedia cho điều kiện "(min-width: ...)": so với bề rộng cửa sổ window.innerWidth
+ * (jsdom mặc định 1024px; test cần màn rộng thì đặt window.innerWidth lớn hơn trước khi render).
+ * Điều kiện khác (vd prefers-color-scheme) → false.
+ */
+const matchesMinWidth = (query: string) => {
+  const found = query.match(/min-width:\s*([\d.]+)(px|rem)/);
+  if (!found) return false;
+  const value = Number(found[1]);
+  const minWidthPx = found[2] === 'rem' ? value * 16 : value;
+  return window.innerWidth >= minWidthPx;
+};
+
 export function installBrowserStubs() {
   observers.length = 0;
+  window.innerWidth = 1024; // test trước có thể đã đổi bề rộng cửa sổ
   class FakeObserver {
     constructor(callback: (entries: { isIntersecting: boolean }[]) => void) {
       observers.push(callback);
@@ -33,7 +47,7 @@ export function installBrowserStubs() {
     disconnect() {}
   }
   vi.stubGlobal('IntersectionObserver', FakeObserver);
-  vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('min-width'), media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }));
+  vi.stubGlobal('matchMedia', (q: string) => ({ matches: matchesMinWidth(q), media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }));
   Element.prototype.scrollIntoView = vi.fn();
   window.scrollTo = vi.fn() as unknown as typeof window.scrollTo;
   Object.defineProperty(navigator, 'clipboard', { value: { writeText: vi.fn().mockResolvedValue(undefined) }, configurable: true });

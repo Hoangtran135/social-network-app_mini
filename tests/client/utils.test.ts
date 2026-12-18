@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { timeAgo, feelingText, fileSize, formatCount } from '../../src/utils/format';
 import { detectMention, insertMention } from '../../src/utils/mention';
-import { toggleId } from '../../src/components/FriendPicker';
+import { toggleId } from '../../src/utils/toggleId';
 
 // Test các hàm tiện ích thuần của frontend: định dạng thời gian / dung lượng / cảm xúc, gắn thẻ @tên, bật tắt id.
 

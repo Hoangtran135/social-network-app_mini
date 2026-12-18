@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { api, ApiError } from '../../utils/api';
+import { api } from '../../utils/api';
+import { errorText } from '../../utils/errorText';
 import { Page, PageCategory } from '../../types';
-import { TopicPicker } from '../TopicPicker';
+import { TopicField } from '../common/TopicPicker';
 import { useSocial } from '../../context/SocialContext';
 import { useEscapeKey } from '../../hooks/useEscapeKey';
 import { FormField } from '../ui';
@@ -40,7 +41,7 @@ export const CreatePageModal: React.FC<{ onClose: () => void }> = ({ onClose }) 
       onClose();
       navigate(`/pages/${page.id}`);
     } catch (err) {
-      showToast(err instanceof ApiError ? err.message : 'Không thể tạo trang.', 'error');
+      showToast(errorText(err, 'Không thể tạo trang.'), 'error');
       setSaving(false);
     }
   };
@@ -81,10 +82,7 @@ export const CreatePageModal: React.FC<{ onClose: () => void }> = ({ onClose }) 
         </div>
         <FormField label="Website" type="url" inputMode="url" value={website} onChange={(e) => setWebsite(e.target.value)} placeholder="https://..." />
         <FormField label="Địa chỉ" maxLength={200} value={address} onChange={(e) => setAddress(e.target.value)} />
-        <div>
-          <p className="field-label mb-1.5">Chủ đề của trang <span className="font-normal normal-case text-slate-400">(tối đa 3; bỏ trống thì tự gán)</span></p>
-          <TopicPicker value={topics} onChange={setTopics} max={3} label="Chủ đề của trang" />
-        </div>
+        <TopicField label="Chủ đề của trang" value={topics} onChange={setTopics} />
         <button type="submit" disabled={saving || name.trim().length < 2} className="btn-primary w-full">
           {saving ? 'Đang tạo...' : 'Tạo trang'}
         </button>

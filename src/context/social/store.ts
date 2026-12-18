@@ -1,20 +1,20 @@
 import { useEffect, useRef, useState } from 'react';
 import { Post, Comment, Story, Conversation, Message, FriendRequest, NotificationItem, User } from '../../types';
-import { ApiError } from '../../utils/api';
+import { errorText } from '../../utils/errorText';
 
 // KHO STATE của SocialContext: toàn bộ useState + vài hàm tiện ích dùng chung.
 // Các file khác trong thư mục này nhận "store" để đọc / sửa state:
-//   posts.ts, comments.ts, stories.ts, friends.ts, chat.ts, community.ts, reels.ts, notifications.ts  → dữ liệu + hàm thao tác của từng phần
-//   effects.ts → tải dữ liệu khi đăng nhập, ẩn người bị chặn;  realtime.ts → nhận sự kiện Socket.io
+//   posts/, comments.ts, stories.ts, friends.ts, chat.ts, community.ts, reels.ts, notifications.ts  → dữ liệu + hàm thao tác của từng phần
+//   effects.ts → tải dữ liệu khi đăng nhập, ẩn người bị chặn;  realtime/ → nhận sự kiện Socket.io
 
-export type ToastType = 'success' | 'error' | 'info';
+type ToastType = 'success' | 'error' | 'info';
 export type LoadStatus = 'loading' | 'ready' | 'error';
-export interface ToastAction {
+interface ToastAction {
   label: string;
   onClick: () => void;
 }
 /** Toast bấm được: mở đúng thông báo, hoặc mở cửa sổ chat của tin nhắn mới. */
-export interface ToastTarget {
+interface ToastTarget {
   notification?: NotificationItem;
   conversationId?: string;
 }
@@ -30,8 +30,8 @@ export function useSocialStore() {
   const [postsStatus, setPostsStatus] = useState<LoadStatus>('loading'); // trạng thái tải bảng tin lần đầu
   const [hasMorePosts, setHasMorePosts] = useState(true);
   const [isLoadingMorePosts, setIsLoadingMorePosts] = useState(false);
+  const [feedOldest, setFeedOldest] = useState(''); // thời điểm đăng của bài cũ nhất mà BẢNG TIN đã tải tới (xem feedPosts trong posts.ts)
   const [memoryPosts, setMemoryPosts] = useState<Post[]>([]); // trang Kỷ niệm
-  const [tagPosts, setTagPosts] = useState<Post[]>([]); // bài của trang #hashtag đang mở
   const [forYouPosts, setForYouPosts] = useState<Post[]>([]); // bảng tin "Dành cho bạn" (xếp theo sở thích)
   const [forYouStatus, setForYouStatus] = useState<LoadStatus>('loading');
   const [hasMoreForYou, setHasMoreForYou] = useState(false);
@@ -85,24 +85,33 @@ export function useSocialStore() {
   }, []);
 
   /** Chạy một thao tác; lỗi thì hiện toast đỏ (ưu tiên câu báo lỗi của server). Trả về kết quả, hoặc undefined nếu lỗi. */
-  async function attempt<T>(action: () => Promise<T>, errorText: string): Promise<T | undefined> {
+  async function attempt<T>(action: () => Promise<T>, fallback: string): Promise<T | undefined> {
     try {
       return await action();
     } catch (err) {
-      showToast(err instanceof ApiError ? err.message : errorText, 'error');
+      showToast(errorText(err, fallback), 'error');
     }
   }
 
-  /** Sửa bài viết ở MỌI danh sách bài (bảng tin, Kỷ niệm, hashtag, "Dành cho bạn") vì một bài có thể nằm ở nhiều nơi. */
+  /** Gộp các bài vừa tải vào danh sách bài chung (bài đã có thì lấy bản mới). */
+  const mergePosts = (fresh: Post[]) => setPosts((list) => [...fresh, ...list.filter((p) => !fresh.some((f) => f.id === p.id))]);
+
+  /** Sửa bài viết ở MỌI danh sách bài (danh sách chung, Kỷ niệm, "Dành cho bạn") vì một bài có thể nằm ở nhiều nơi. */
   const updatePosts = (change: (list: Post[]) => Post[]) => {
     setPosts(change);
     setMemoryPosts(change);
-    setTagPosts(change);
     setForYouPosts(change);
   };
   const replacePost = (post: Post) => updatePosts((list) => list.map((p) => (p.id === post.id ? post : p)));
   const changeCommentsCount = (postId: string, delta: number) =>
     updatePosts((list) => list.map((p) => (p.id === postId ? { ...p, commentsCount: Math.max(0, p.commentsCount + delta) } : p)));
+
+  /** Xoá một bình luận cùng các câu trả lời của nó khỏi màn hình; removedCount = số bình luận server đã xoá. */
+  const removeComment = (postId: string, commentId: string, removedCount: number) => {
+    const isRemoved = (c: Comment) => c.id === commentId || c.parentId === commentId;
+    setComments((prev) => ({ ...prev, [postId]: (prev[postId] || []).filter((c) => !isRemoved(c)) }));
+    changeCommentsCount(postId, -removedCount);
+  };
 
   /** Thêm tin nhắn mới hoặc thay tin nhắn cũ (cùng id) trong một hội thoại. */
   const upsertMessage = (conversationId: string, message: Message) =>
@@ -112,18 +121,25 @@ export function useSocialStore() {
       return { ...prev, [conversationId]: exists ? list.map((m) => (m.id === message.id ? message : m)) : [...list, message] };
     });
 
+  /** Một tin nhắn CŨ vừa thay đổi (thả cảm xúc, thu hồi): thay ở khung chat và ở dòng "tin cuối" nếu đúng là tin đó. Không tính là tin mới. */
+  const updateMessage = (conversationId: string, message: Message) => {
+    const replace = (m: Message) => (m.id === message.id ? message : m);
+    setMessages((prev) => (prev[conversationId] ? { ...prev, [conversationId]: prev[conversationId].map(replace) } : prev));
+    setConversations((list) => list.map((c) => (c.id === conversationId && c.lastMessage ? { ...c, lastMessage: replace(c.lastMessage) } : c)));
+  };
+
   /** Sau khi gửi tin: cập nhật tin nhắn cuối để hội thoại hiện đúng trong danh sách. */
   const setLastMessage = (conversationId: string, message: Message) =>
     setConversations((list) => list.map((c) => (c.id === conversationId ? { ...c, lastMessage: message, updatedAt: message.createdAt } : c)));
 
   return {
-    posts, setPosts, postsStatus, setPostsStatus, hasMorePosts, setHasMorePosts, isLoadingMorePosts, setIsLoadingMorePosts,
-    memoryPosts, setMemoryPosts, tagPosts, setTagPosts, forYouPosts, setForYouPosts, forYouStatus, setForYouStatus, hasMoreForYou, setHasMoreForYou,
+    posts, setPosts, postsStatus, setPostsStatus, hasMorePosts, setHasMorePosts, isLoadingMorePosts, setIsLoadingMorePosts, feedOldest, setFeedOldest,
+    memoryPosts, setMemoryPosts, forYouPosts, setForYouPosts, forYouStatus, setForYouStatus, hasMoreForYou, setHasMoreForYou,
     comments, setComments, stories, setStories,
     friends, setFriends, friendsStatus, setFriendsStatus, friendRequests, setFriendRequests, sentFriendRequests, setSentFriendRequests, following, setFollowing,
     conversations, setConversations, messages, setMessages, typing, setTyping, typingTimers, conversationsRef,
     notifications, setNotifications, notificationsStatus, setNotificationsStatus, hasMoreNotifications, setHasMoreNotifications, toast, setToast,
-    showToast, attempt, updatePosts, replacePost, changeCommentsCount, upsertMessage, setLastMessage,
+    showToast, attempt, mergePosts, updatePosts, replacePost, changeCommentsCount, removeComment, upsertMessage, updateMessage, setLastMessage,
   };
 }
 

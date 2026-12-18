@@ -215,7 +215,7 @@ describe('Online / lần cuối hoạt động', () => {
     await openChat();
     act(() => serverEmit('presence:update', { userId: 'f1', isOnline: false, lastActive: new Date(Date.now() - 5 * 60000).toISOString() }));
     expect(await screen.findByText('Hoạt động 5 phút trước')).toBeTruthy();
-    const contacts = screen.getByText(/Người liên hệ/).closest('.card') as HTMLElement;
+    const contacts = screen.getByText(/Người liên hệ/).closest('section') as HTMLElement;
     await waitFor(() => expect(within(contacts).getAllByText('Ngoại tuyến')).toHaveLength(2));
   });
 
@@ -232,7 +232,7 @@ describe('Online / lần cuối hoạt động', () => {
     await feedLoaded();
     act(() => serverEmit('presence:update', { userId: 'f2', isOnline: true }));
     act(() => serverEmit('presence:update', { userId: 'f1', isOnline: false, lastActive: new Date().toISOString() }));
-    const contacts = screen.getByText(/Người liên hệ/).closest('.card') as HTMLElement;
+    const contacts = screen.getByText(/Người liên hệ/).closest('section') as HTMLElement;
     await waitFor(() => expect(within(contacts).getAllByRole('button')[0].textContent).toContain('Bạn Hai'));
   });
 

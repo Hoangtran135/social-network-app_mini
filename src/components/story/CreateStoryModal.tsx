@@ -22,15 +22,18 @@ export const CreateStoryModal: React.FC<{ onClose: () => void }> = ({ onClose })
   const [imageUrl, setImageUrl] = useState('');
   const [gradient, setGradient] = useState(GRADIENTS[0]);
   const [privacy, setPrivacy] = useState<'public' | 'friends'>('public');
+  const [isSaving, setIsSaving] = useState(false);
   const upload = useFileUpload((files) => setImageUrl(files[0].url));
 
   useEscapeKey(onClose);
 
-  const canSubmit = type === 'text' ? !!text.trim() : !!imageUrl && !upload.isUploading;
+  const hasContent = type === 'text' ? !!text.trim() : !!imageUrl && !upload.isUploading;
 
-  const handleSubmit = () => {
-    createStory(type === 'text' ? { type, textContent: text.trim(), backgroundGradient: gradient, privacy } : { type, mediaUrl: imageUrl, privacy });
-    onClose();
+  const handleSubmit = async () => {
+    setIsSaving(true);
+    const ok = await createStory(type === 'text' ? { type, textContent: text.trim(), backgroundGradient: gradient, privacy } : { type, mediaUrl: imageUrl, privacy });
+    setIsSaving(false);
+    if (ok) onClose(); // lỗi (đã có toast) thì giữ hộp thoại để không mất nội dung
   };
 
   const choice = (active: boolean) => `flex-1 py-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 ${active ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600'}`;
@@ -56,13 +59,9 @@ export const CreateStoryModal: React.FC<{ onClose: () => void }> = ({ onClose })
 
         {/* Khung xem trước */}
         <div className={`mx-auto w-48 h-64 sm:w-56 sm:h-72 rounded-2xl flex items-center justify-center text-center text-white p-5 overflow-hidden ${type === 'text' ? `bg-gradient-to-br ${gradient}` : 'bg-slate-900'}`}>
-          {type === 'text' ? (
-            <p className="font-semibold break-words max-w-full">{text || 'Nội dung tin của bạn...'}</p>
-          ) : imageUrl ? (
-            <img src={imageUrl} alt="" className="w-full h-full object-cover rounded-xl" />
-          ) : (
-            <span className="text-xs text-slate-400">Chưa chọn hình ảnh</span>
-          )}
+          {type === 'text' && <p className="font-semibold break-words max-w-full">{text || 'Nội dung tin của bạn...'}</p>}
+          {type === 'image' && imageUrl && <img src={imageUrl} alt="" className="w-full h-full object-cover rounded-xl" />}
+          {type === 'image' && !imageUrl && <span className="text-xs text-slate-400">Chưa chọn hình ảnh</span>}
         </div>
 
         {type === 'text' ? (
@@ -93,8 +92,8 @@ export const CreateStoryModal: React.FC<{ onClose: () => void }> = ({ onClose })
           </button>
         </div>
 
-        <button onClick={handleSubmit} disabled={!canSubmit} className="btn-primary w-full disabled:opacity-50">
-          Chia sẻ lên Tin
+        <button onClick={handleSubmit} disabled={!hasContent || isSaving} className="btn-primary w-full disabled:opacity-50">
+          {isSaving ? 'Đang đăng...' : 'Chia sẻ lên Tin'}
         </button>
       </div>
     </div>

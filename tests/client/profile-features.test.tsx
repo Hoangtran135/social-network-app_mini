@@ -132,7 +132,7 @@ describe('Sửa hồ sơ: liên kết mạng xã hội', () => {
     await user.type(await screen.findByLabelText('Facebook'), 'https://facebook.com/ok');
     db.failNext.add('PATCH /users/me');
     await user.click(screen.getByRole('button', { name: /Lưu thay đổi/ }));
-    expect((await screen.findByRole('alert')).textContent).toContain('Không thể lưu thông tin');
+    expect((await screen.findByRole('alert')).textContent).toContain('Lỗi máy chủ giả lập'); // câu báo lỗi của server
     expect(location()).toBe('/settings/profile');
   });
 });

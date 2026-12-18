@@ -144,14 +144,29 @@ describe('Cửa sổ chat', () => {
     await waitFor(() => expect(calls.find((c) => c.path === '/messages/conversations/cv1/messages' && c.method === 'POST')?.body).toMatchObject({ attachments: [{ type: 'image', url: '/uploads/anh.png' }] }));
   });
 
-  it('đính kèm tệp: hiện tên tệp thành link', async () => {
+  it('đính kèm video: hiện tên video thành link', async () => {
     const { user } = await openChat();
     await user.click(screen.getByRole('button', { name: 'Đính kèm' }));
-    await user.click(screen.getByRole('button', { name: 'Tệp' }));
+    await user.click(screen.getByRole('button', { name: 'Video' }));
     const input = document.querySelectorAll('input[type=file]')[1] as HTMLInputElement;
-    await user.upload(input, new File(['pdf'], 'bao-cao.pdf', { type: 'application/pdf' }));
+    await user.upload(input, new File(['video'], 'Kỷ niệm Đà Lạt.mp4', { type: 'video/mp4' }));
     await user.click(await screen.findByRole('button', { name: 'Gửi' }));
-    expect(await screen.findByRole('link', { name: /bao-cao\.pdf/ })).toBeTruthy();
+    expect(await screen.findByRole('link', { name: /Kỷ niệm Đà Lạt\.mp4/ })).toBeTruthy();
+  });
+
+  it('ô chọn tệp chỉ mời chọn loại server nhận: ảnh và video', async () => {
+    await openChat();
+    const accepts = [...document.querySelectorAll('input[type=file]')].map((input) => (input as HTMLInputElement).accept);
+    expect(accepts).toEqual(['image/*', 'video/*']);
+  });
+
+  it('server từ chối tệp → toast đúng lý do của server', async () => {
+    const { user } = await openChat();
+    const original = apiModule.uploadFile;
+    apiModule.uploadFile = () => Promise.reject(new apiModule.ApiError(400, 'Tệp quá lớn, tối đa 20 MB.'));
+    await user.upload(document.querySelectorAll('input[type=file]')[1] as HTMLInputElement, new File(['x'], 'dai.mp4', { type: 'video/mp4' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('Tệp quá lớn, tối đa 20 MB.');
+    apiModule.uploadFile = original;
   });
 
   it('upload lỗi → toast "Tải tệp lên thất bại"', async () => {
@@ -240,12 +255,12 @@ describe('Cửa sổ chat', () => {
     expect(screen.queryByPlaceholderText('Nhập tin nhắn...')).toBeNull();
   });
 
-  it('tin chia sẻ bài viết (không kèm chữ) hiện nhãn riêng', async () => {
+  it('tin chia sẻ bài viết có liên kết mở đúng bài đó', async () => {
     const { user } = renderApp('/', { seed: () => void db.messages.cv1.push({ id: 'ms', conversationId: 'cv1', kind: 'text', senderId: 'f1', senderName: 'Bạn Một', senderAvatar: '', content: '', sharedPostId: 'p1', createdAt: new Date().toISOString(), isRead: true }) });
     await feedLoaded();
     await user.click(screen.getByRole('button', { name: 'Tin nhắn' }));
     await user.click(await screen.findByText('Bạn: Chào bạn'));
-    expect(await screen.findByText('📄 Đã chia sẻ một bài viết')).toBeTruthy();
+    expect((await screen.findByRole('link', { name: '📄 Xem bài viết được chia sẻ' })).getAttribute('href')).toBe('/post/p1');
   });
 
   it('mở chat nhóm hiện tên nhóm; không có trạng thái online', async () => {
@@ -370,6 +385,23 @@ describe('Story — tạo', () => {
     await user.click(screen.getByText('Tạo tin'));
     fireEvent.mouseDown(screen.getByRole('dialog', { name: 'Tạo tin mới' }).parentElement!);
     expect(screen.queryByRole('dialog', { name: 'Tạo tin mới' })).toBeNull();
+  });
+
+  it('chưa có tin nào: không hiện thanh story, nút "Tạo tin" nằm trong ô đăng bài và mở hộp thoại tạo tin', async () => {
+    const { user } = renderApp('/', { seed: () => void (db.stories = []) });
+    await feedLoaded();
+    expect(screen.queryByRole('button', { name: /Xem tin của/ })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Tạo tin' }));
+    const dialog = screen.getByRole('dialog', { name: 'Tạo tin mới' });
+    await user.click(within(dialog).getByRole('button', { name: 'Đóng' }));
+    expect(screen.queryByRole('dialog', { name: 'Tạo tin mới' })).toBeNull();
+  });
+
+  it('đã có tin: ô đăng bài không có nút "Tạo tin" (nút nằm ở thanh story)', async () => {
+    renderApp('/');
+    await feedLoaded();
+    expect(screen.getAllByRole('button', { name: 'Tạo tin' })).toHaveLength(1);
+    expect(screen.getByRole('button', { name: /Xem tin của/ })).toBeTruthy();
   });
 
   it('server lỗi → toast lỗi', async () => {
@@ -573,7 +605,7 @@ describe('Navbar & sidebar', () => {
   it('sidebar phải: lời mời kết bạn → Xác nhận / Xoá', async () => {
     const { user } = renderApp('/');
     await feedLoaded();
-    const card = screen.getByText('Lời mời kết bạn').closest('.card') as HTMLElement;
+    const card = screen.getByText('Lời mời kết bạn').closest('section') as HTMLElement;
     expect(within(card).getByText('Người Mời')).toBeTruthy();
     await user.click(within(card).getByRole('button', { name: 'Xác nhận' }));
     expect(await screen.findByText('Đã chấp nhận lời mời kết bạn!')).toBeTruthy();
@@ -591,7 +623,7 @@ describe('Navbar & sidebar', () => {
   it('sidebar phải: người liên hệ online xếp trước; bấm → mở chat', async () => {
     const { user } = renderApp('/');
     await feedLoaded();
-    const list = screen.getByText('Người liên hệ (2)').closest('.card') as HTMLElement;
+    const list = screen.getByText('Người liên hệ (2)').closest('section') as HTMLElement;
     const names = within(list).getAllByRole('button').map((b) => b.textContent);
     expect(names[0]).toContain('Bạn Một');
     expect(names[0]).toContain('Đang hoạt động');
@@ -607,11 +639,30 @@ describe('Navbar & sidebar', () => {
     expect(screen.getByRole('link', { name: 'Tìm bạn bè' })).toBeTruthy();
   });
 
-  it('sidebar phải chỉ có ở bảng tin, các trang khác thì không', async () => {
+  it('màn chưa đủ rộng (dưới 1280px): cột phải chỉ có ở bảng tin, các trang khác thì không', async () => {
     renderApp('/saved');
     await screen.findByText('Chưa có bài viết nào được lưu');
     expect(screen.queryByText(/Người liên hệ/)).toBeNull();
   });
+
+  it('màn rộng (từ 1280px): trang khác bảng tin cũng có cột phải, khung giữ 3 cột thường', async () => {
+    window.innerWidth = 1280;
+    renderApp('/saved');
+    await screen.findByText('Chưa có bài viết nào được lưu');
+    expect(await screen.findByText(/Người liên hệ/)).toBeTruthy();
+    expect(document.querySelector('.layout-grid')?.classList.contains('layout-grid--wide')).toBe(false);
+  });
+
+  it.each(['/friends', '/groups', '/groups/g1', '/pages', '/pages/pg1', '/profile/u1'])(
+    'trang nội dung rộng %s: không có cột phải kể cả màn rộng, nội dung trải sang chỗ của cột phải',
+    async (path) => {
+      window.innerWidth = 1600;
+      renderApp(path);
+      await screen.findByRole('heading', { level: 1 });
+      expect(document.querySelector('.layout-grid')?.classList.contains('layout-grid--wide')).toBe(true);
+      expect(screen.queryByText(/Người liên hệ/)).toBeNull();
+    },
+  );
 
   it('nút đăng bài ở thanh mobile mở hộp thoại', async () => {
     const { user } = renderApp('/');

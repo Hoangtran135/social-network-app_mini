@@ -5,8 +5,8 @@ import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { usePendingReports } from '../hooks/usePendingReports';
 import { CountBadge } from '../components/ui';
-import { Toast } from '../components/Toast';
-import { ErrorBoundary } from '../components/ErrorBoundary';
+import { Toast } from '../components/common/Toast';
+import { ErrorBoundary } from '../components/common/ErrorBoundary';
 
 // Bố cục khu quản trị hệ thống (/admin): thanh trên cùng (về mạng xã hội, đổi giao diện sáng / tối), menu bên trái
 // (trên điện thoại là một hàng tab cuộn ngang), nội dung trang ở giữa. Chỉ tài khoản có quyền quản trị mới vào được (xem RequireAdmin ở App.tsx).
@@ -31,13 +31,14 @@ export const AdminLayout: React.FC = () => {
   return (
     <div className="bg-page min-h-screen flex flex-col">
       <header className="sticky top-0 z-40 bg-white border-b border-slate-200">
-        <div className="app-container h-16 flex items-center justify-between gap-3">
+        <div className="app-container max-w-[90rem] mx-auto h-16 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <div className="size-10 rounded-xl bg-gradient-to-tr from-blue-600 to-violet-600 flex items-center justify-center text-white shrink-0">
               <ShieldCheck className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <h1 className="text-base font-bold tracking-tight text-slate-900 truncate">Quản trị hệ thống</h1>
+              {/* Không dùng h1: mỗi trang quản trị đã có tiêu đề h1 riêng (PageHeader) — một trang chỉ nên có một h1 */}
+              <p className="text-base font-bold tracking-tight text-slate-900 truncate">Quản trị hệ thống</p>
               <p className="text-[11px] text-slate-400 truncate">Xin chào, {currentUser?.name}</p>
             </div>
           </div>
@@ -53,7 +54,8 @@ export const AdminLayout: React.FC = () => {
         </div>
       </header>
 
-      <main className="app-container flex-1 py-4 sm:py-6">
+      {/* Trang quản trị nhiều bảng số liệu: giới hạn 1440px cho dễ đọc trên màn rất rộng */}
+      <main className="app-container max-w-[90rem] mx-auto flex-1 py-4 sm:py-6">
         <div className="grid grid-cols-1 lg:grid-cols-[15rem_minmax(0,1fr)] gap-4 lg:gap-6 items-start">
           <nav aria-label="Menu quản trị" className="lg:sticky lg:top-20">
             <div className="card p-2 flex lg:flex-col gap-1 overflow-x-auto no-scrollbar scroll-fade-x">
@@ -63,7 +65,7 @@ export const AdminLayout: React.FC = () => {
                   to={to}
                   end={end}
                   className={({ isActive }) =>
-                    `flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium whitespace-nowrap shrink-0 transition-colors ${isActive ? 'bg-blue-600 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-100'}`
+                    `flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm whitespace-nowrap shrink-0 transition-colors ${isActive ? 'bg-blue-50 text-blue-700 font-semibold' : 'font-medium text-slate-700 hover:bg-slate-100'}`
                   }
                 >
                   <Icon className="w-5 h-5 shrink-0" />

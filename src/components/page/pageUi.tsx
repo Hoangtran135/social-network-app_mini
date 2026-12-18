@@ -1,7 +1,7 @@
 import { PageCategory } from '../../types';
 
 // Dữ liệu dùng chung cho các màn hình Trang (fanpage): tên hiển thị của danh mục.
-// (Ảnh đại diện của Trang dùng SquareAvatar trong components/ui.tsx.)
+// (Ảnh đại diện của Trang dùng SquareAvatar trong components/ui/Avatars.tsx.)
 
 export const PAGE_CATEGORIES: { key: PageCategory; label: string }[] = [
   { key: 'brand', label: 'Thương hiệu' },

@@ -1,4 +1,4 @@
-// Chủ đề (nhãn) của bài viết và sở thích người dùng. Phải khớp danh sách ở server/topics.ts (có test kiểm tra).
+// Chủ đề (nhãn) của bài viết và sở thích người dùng. Phải khớp danh sách ở server/utils/topics.ts (có test kiểm tra).
 
 export interface Topic {
   id: string;

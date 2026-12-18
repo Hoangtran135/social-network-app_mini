@@ -5,12 +5,13 @@ import { render, screen, fireEvent, renderHook } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { Bell } from 'lucide-react';
 import { FormField, CountBadge, EmptyState, PageLoading, TabButton, PageHeader, Avatar, UserLinks } from '../../src/components/ui';
-import { FriendPicker } from '../../src/components/FriendPicker';
+import { scrollTabIntoView } from '../../src/utils/scrollTab';
+import { FriendPicker } from '../../src/components/common/FriendPicker';
 import { useEscapeKey } from '../../src/hooks/useEscapeKey';
 import { useClickOutside } from '../../src/hooks/useClickOutside';
 import { User } from '../../src/types';
 
-// Test các mảnh giao diện dùng chung (src/components/ui.tsx), FriendPicker và các hook đóng popup.
+// Test các mảnh giao diện dùng chung (src/components/ui/), FriendPicker và các hook đóng popup.
 
 describe('FormField', () => {
   it('nhãn gắn đúng với ô nhập (bấm nhãn / đọc màn hình hoạt động)', () => {
@@ -103,6 +104,58 @@ describe('EmptyState / PageLoading / TabButton / PageHeader', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Thông báo');
     expect(screen.getByText('Bạn có 3 thông báo')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Đọc hết' })).toBeTruthy();
+  });
+});
+
+describe('scrollTabIntoView (thanh tab cuộn ngang trên điện thoại)', () => {
+  // jsdom không tính bố cục → tự đặt vị trí [trái, phải] của thanh tab và của nút, và cho scrollLeft nhớ giá trị
+  const fakeLayout = (bar: HTMLElement, button: HTMLElement, barBox: [number, number], buttonBox: [number, number]) => {
+    let scrollLeft = 100;
+    Object.defineProperty(bar, 'scrollLeft', { configurable: true, get: () => scrollLeft, set: (value: number) => (scrollLeft = value) });
+    bar.getBoundingClientRect = () => ({ left: barBox[0], right: barBox[1] }) as DOMRect;
+    button.getBoundingClientRect = () => ({ left: buttonBox[0], right: buttonBox[1] }) as DOMRect;
+    return () => scrollLeft;
+  };
+  const makeBar = () => {
+    const bar = document.createElement('div');
+    const button = document.createElement('button');
+    bar.appendChild(button);
+    return { bar, button };
+  };
+
+  it('nút khuất bên phải → cuộn sang phải vừa đủ thấy nút (chừa thêm 16px)', () => {
+    const { bar, button } = makeBar();
+    const scrollLeft = fakeLayout(bar, button, [0, 300], [250, 380]);
+    scrollTabIntoView(button);
+    expect(scrollLeft()).toBe(100 + 80 + 16);
+  });
+
+  it('nút khuất bên trái → cuộn sang trái', () => {
+    const { bar, button } = makeBar();
+    const scrollLeft = fakeLayout(bar, button, [50, 300], [10, 120]);
+    scrollTabIntoView(button);
+    expect(scrollLeft()).toBe(100 - 40 - 16);
+  });
+
+  it('nút đã thấy trọn → giữ nguyên; nút không nằm trong thanh nào → bỏ qua, không lỗi', () => {
+    const { bar, button } = makeBar();
+    const scrollLeft = fakeLayout(bar, button, [0, 300], [20, 120]);
+    scrollTabIntoView(button);
+    expect(scrollLeft()).toBe(100);
+    expect(() => scrollTabIntoView(document.createElement('button'))).not.toThrow();
+  });
+
+  it('TabButton vừa được chọn → tự cuộn thanh tab tới nó', () => {
+    const Bar: React.FC<{ second: boolean }> = ({ second }) => (
+      <div data-testid="bar">
+        <TabButton active={!second} onClick={() => {}}>Thứ nhất</TabButton>
+        <TabButton active={second} onClick={() => {}}>Thứ hai</TabButton>
+      </div>
+    );
+    const { rerender } = render(<Bar second={false} />);
+    const scrollLeft = fakeLayout(screen.getByTestId('bar'), screen.getByRole('button', { name: 'Thứ hai' }), [0, 300], [280, 400]);
+    rerender(<Bar second />);
+    expect(scrollLeft()).toBe(100 + 100 + 16);
   });
 });
 

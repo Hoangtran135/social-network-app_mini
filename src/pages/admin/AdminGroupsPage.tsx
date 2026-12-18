@@ -25,7 +25,14 @@ const GroupsTable: React.FC<{ search: string }> = ({ search }) => {
       list={list}
       emptyTitle="Không có nhóm nào"
       emptyIcon={UsersRound}
-      columns={[{ label: 'Nhóm' }, { label: 'Chủ nhóm', className: 'hidden md:table-cell' }, { label: 'Thành viên' }, { label: 'Bài viết', className: 'hidden sm:table-cell' }, { label: 'Tạo', className: 'hidden lg:table-cell' }, { label: 'Thao tác', className: 'text-right' }]}
+      columns={[
+        { label: 'Nhóm' },
+        { label: 'Chủ nhóm', className: 'hidden md:table-cell' },
+        { label: 'Thành viên' },
+        { label: 'Bài viết', className: 'hidden sm:table-cell' },
+        { label: 'Tạo', className: 'hidden lg:table-cell' },
+        { label: 'Thao tác', className: 'text-right' },
+      ]}
       renderRow={(group) => (
         <tr key={group.id}>
           <Cell className="min-w-48">
@@ -71,7 +78,14 @@ const PagesTable: React.FC<{ search: string }> = ({ search }) => {
       list={list}
       emptyTitle="Không có trang nào"
       emptyIcon={Flag}
-      columns={[{ label: 'Trang' }, { label: 'Chủ trang', className: 'hidden md:table-cell' }, { label: 'Người theo dõi' }, { label: 'Bài viết', className: 'hidden sm:table-cell' }, { label: 'Tạo', className: 'hidden lg:table-cell' }, { label: 'Thao tác', className: 'text-right' }]}
+      columns={[
+        { label: 'Trang' },
+        { label: 'Chủ trang', className: 'hidden md:table-cell' },
+        { label: 'Người theo dõi' },
+        { label: 'Bài viết', className: 'hidden sm:table-cell' },
+        { label: 'Tạo', className: 'hidden lg:table-cell' },
+        { label: 'Thao tác', className: 'text-right' },
+      ]}
       renderRow={(page) => (
         <tr key={page.id}>
           <Cell className="min-w-48">

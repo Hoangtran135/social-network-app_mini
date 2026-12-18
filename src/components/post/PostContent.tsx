@@ -7,10 +7,21 @@ import { splitHashtags } from '../../utils/hashtag';
 
 export const LONG_POST_CHARS = 400;
 
+/** Phần đầu của bài dài. Cắt ở khoảng trắng gần nhất để không cắt đôi một từ hay #hashtag; bài ngắn thì giữ nguyên. */
+function shortenPost(text: string) {
+  const chars = [...text]; // tách thành từng ký tự: biểu tượng cảm xúc là một ký tự nên không bị cắt đôi
+  if (chars.length <= LONG_POST_CHARS) return text;
+  const head = chars.slice(0, LONG_POST_CHARS).join('');
+  const lastSpace = head.search(/\s\S*$/);
+  const isFarBack = lastSpace < LONG_POST_CHARS / 2; // đoạn chữ liền quá dài (vd một đường link) → đành cắt giữa chừng
+  return `${isFarBack ? head : head.slice(0, lastSpace)}…`;
+}
+
 export const PostContent: React.FC<{ text: string; className?: string; collapsible?: boolean }> = ({ text, className = '', collapsible = false }) => {
   const [expanded, setExpanded] = useState(false);
-  const isLong = collapsible && text.length > LONG_POST_CHARS;
-  const shownText = isLong && !expanded ? `${text.slice(0, LONG_POST_CHARS).trimEnd()}…` : text;
+  const shortText = collapsible ? shortenPost(text) : text;
+  const isLong = shortText !== text;
+  const shownText = expanded ? text : shortText;
 
   return (
     <div className={className}>

@@ -181,10 +181,22 @@ describe('Khối CSS chế độ tối (bảo vệ khỏi bị lỡ tay xoá / s
     expect(css).toContain('.dark .bg-white');
   });
 
+  // Đọc mã màu --color-slate-N trong một khối CSS
+  const slateIn = (block: string) => (n: string) => parseInt(block.match(new RegExp(`--color-slate-${n}:\\s*#([0-9a-f]{6})`))![1], 16);
+  const steps = [['50', '100'], ['100', '200'], ['200', '300'], ['300', '400'], ['400', '500'], ['500', '600'], ['600', '700'], ['700', '800'], ['800', '900']];
+
   it('thang slate tối đảo chiều: slate-50 tối hơn slate-900 (chữ chính sáng nhất)', () => {
-    const value = (n: string) => parseInt(css.match(new RegExp(`--color-slate-${n}:\\s*#([0-9a-f]{6})`))![1], 16);
-    for (const [dark, light] of [['50', '100'], ['100', '200'], ['200', '300'], ['300', '400'], ['400', '500'], ['500', '600'], ['600', '700'], ['700', '800'], ['800', '900']]) {
+    // Chỉ đọc trong khối .dark (khối @theme của chế độ sáng cũng khai báo --color-slate-*)
+    const value = slateIn(css.match(/\.dark\s*\{[^}]*--color-slate-50[^}]*\}/s)![0]);
+    for (const [dark, light] of steps) {
       expect(value(dark), `${dark} < ${light}`).toBeLessThan(value(light));
+    }
+  });
+
+  it('thang slate sáng giữ chiều thường: slate-50 sáng nhất, slate-900 tối nhất', () => {
+    const value = slateIn(css.match(/@theme\s*\{[^}]*--color-slate-50[^}]*\}/s)![0]);
+    for (const [lighter, darker] of steps) {
+      expect(value(lighter), `${lighter} > ${darker}`).toBeGreaterThan(value(darker));
     }
   });
 });

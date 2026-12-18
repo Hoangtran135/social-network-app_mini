@@ -12,11 +12,13 @@ import { loadFirstNotifications } from './notifications';
 export function useInitialLoad(store: SocialStore, myId?: string) {
   useEffect(() => {
     if (!myId) {
-      const { setPosts, setMemoryPosts, setStories, setFriends, setFollowing, setFriendRequests, setSentFriendRequests, setConversations, setNotifications } = store;
-      [setPosts, setMemoryPosts, setStories, setFriends, setFollowing, setFriendRequests, setSentFriendRequests, setConversations, setNotifications].forEach((set) => set([]));
+      const { setPosts, setMemoryPosts, setForYouPosts, setStories, setFriends, setFollowing, setFriendRequests, setSentFriendRequests, setConversations, setNotifications } = store;
+      [setPosts, setMemoryPosts, setForYouPosts, setStories, setFriends, setFollowing, setFriendRequests, setSentFriendRequests, setConversations, setNotifications].forEach((set) => set([]));
       store.setComments({});
       store.setMessages({});
+      store.setTyping({});
       store.setPostsStatus('loading');
+      store.setForYouStatus('loading');
       store.setNotificationsStatus('loading');
       store.setFriendsStatus('loading');
       return;

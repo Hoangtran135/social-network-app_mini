@@ -1,6 +1,6 @@
 import { AvatarFrame } from '../types';
 
-// Các khung quanh ảnh đại diện (phải khớp danh sách AVATAR_FRAMES ở server/validation.ts).
+// Các khung quanh ảnh đại diện (phải khớp danh sách AVATAR_FRAMES ở server/validation/account.ts).
 // "className" là nền của vòng khung (màu hoặc dải màu); ảnh nằm bên trong cách viền 3px.
 
 export const AVATAR_FRAMES: { key: AvatarFrame; label: string; className: string }[] = [

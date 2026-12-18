@@ -1,7 +1,8 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { RelationshipStatus, User } from '../types';
 import { api, ApiError, getToken, setToken, SESSION_ENDED_EVENT } from '../utils/api';
-import { disconnectSocket } from '../utils/socket';
+import { disconnectSocket, reconnectSocket } from '../utils/socket';
+import { errorText } from '../utils/errorText';
 
 // Quản lý ĐĂNG NHẬP cho toàn ứng dụng: người đang đăng nhập (currentUser), đăng nhập, đăng ký, đăng xuất,
 // sửa hồ sơ, chặn / bỏ chặn. Component nào cần thì gọi: const { currentUser, logout } = useAuth();
@@ -41,15 +42,15 @@ function useAuthState() {
     return () => window.removeEventListener(SESSION_ENDED_EVENT, onSessionEnded);
   }, []);
 
-  /** Đăng nhập / đăng ký thành công → lưu token và người dùng, trả về true; thất bại → trả về lỗi để nơi gọi quyết định hiện gì. */
-  const signIn = async (path: '/auth/login' | '/auth/register', body: object): Promise<true | ApiError> => {
+  /** Đăng nhập / đăng ký. Thành công → lưu token và người dùng, trả về true; thất bại → trả về câu báo lỗi để trang hiện lên. */
+  const signIn = async (path: '/auth/login' | '/auth/register', body: object): Promise<true | string> => {
     try {
       const { token, user } = await api.post<{ token: string; user: User }>(path, body);
       setToken(token);
       setCurrentUser(user);
       return true;
     } catch (error) {
-      return error as ApiError;
+      return errorText(error);
     }
   };
 
@@ -66,16 +67,11 @@ function useAuthState() {
       setIsLoading(true);
       setAttempt((count) => count + 1);
     },
-    /** true = đã đăng nhập; chuỗi = tài khoản bị khoá (lời nhắn của server); false = sai email / mật khẩu hoặc lỗi khác. */
-    login: async (email: string, password: string) => {
-      const result = await signIn('/auth/login', { email, password });
-      if (result === true) return true;
-      if (result.code === 'banned') return result.message;
-      return false;
-    },
-    /** extra: câu hỏi làm quen lúc đăng ký (chủ đề quan tâm, mục đích dùng, nơi sống) — không bắt buộc. */
-    register: async (name: string, username: string, email: string, password: string, extra: { interests?: string[]; purposes?: string[]; location?: string } = {}) =>
-      (await signIn('/auth/register', { name, username, email, password, ...extra })) === true,
+    /** true = đã đăng nhập; chuỗi = câu báo lỗi (sai mật khẩu, tài khoản bị khoá, thử quá nhiều lần, mất mạng...). */
+    login: (email: string, password: string) => signIn('/auth/login', { email, password }),
+    /** Trả về giống login. extra: câu hỏi làm quen lúc đăng ký (chủ đề quan tâm, mục đích dùng, nơi sống) — không bắt buộc. */
+    register: (name: string, username: string, email: string, password: string, extra: { interests?: string[]; purposes?: string[]; location?: string } = {}) =>
+      signIn('/auth/register', { name, username, email, password, ...extra }),
     logout: () => {
       api.post('/auth/logout').catch(() => {});
       setToken(null);
@@ -89,6 +85,12 @@ function useAuthState() {
       return user.emailVerified;
     },
     resendVerification: () => api.post('/auth/resend-verification'),
+    /** Đổi mật khẩu: server đăng xuất mọi thiết bị khác và cấp token mới cho thiết bị này. Sai mật khẩu hiện tại → ném ApiError. */
+    changePassword: async (currentPassword: string, newPassword: string) => {
+      const { token } = await api.patch<{ token: string }>('/users/me/password', { currentPassword, newPassword });
+      setToken(token);
+      reconnectSocket();
+    },
     /** Sửa hồ sơ. relationship = '' nghĩa là bỏ hiển thị tình trạng mối quan hệ. */
     updateProfile: (data: Partial<Omit<User, 'relationship'>> & { relationship?: RelationshipStatus | '' }) => updateMe(api.patch('/users/me', data)),
     blockUser: (userId: string) => updateMe(api.post(`/users/${userId}/block`)),

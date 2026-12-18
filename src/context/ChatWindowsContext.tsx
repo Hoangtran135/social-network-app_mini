@@ -21,7 +21,10 @@ function useChatWindowsState() {
   const [windows, setWindows] = useState<ChatWindow[]>([]);
   const without = (list: ChatWindow[], id: string) => list.filter((w) => w.conversationId !== id);
 
-  const openChat = (id: string) => setWindows((prev) => [...without(prev, id), { conversationId: id, minimized: false }].slice(-MAX_WINDOWS));
+  /** id = undefined khi không tạo được cuộc trò chuyện (vd đã bị chặn; lỗi đã được báo bằng toast) → không làm gì. */
+  const openChat = (id?: string) => {
+    if (id) setWindows((prev) => [...without(prev, id), { conversationId: id, minimized: false }].slice(-MAX_WINDOWS));
+  };
 
   // Tin nhắn đến mà cửa sổ của hội thoại đó chưa mở → mở ra (đã mở rồi, kể cả đang thu nhỏ, thì để nguyên)
   const windowsRef = useRef(windows);

@@ -91,10 +91,12 @@ describe('Danh sách nhóm (/groups)', () => {
     expect(await screen.findByText('Nhóm Công Khai')).toBeTruthy();
   });
 
-  it('menu bên trái có mục "Nhóm" và sáng lên khi đang ở trang nhóm', async () => {
+  it('menu bên trái và tab trên thanh điều hướng đều có "Nhóm", sáng lên khi đang ở trang nhóm', async () => {
     renderApp('/groups/g1');
-    const link = await screen.findByRole('link', { name: /^Nhóm$/ });
-    expect(link.getAttribute('aria-current')).toBe('page');
+    const sidebar = await screen.findByRole('complementary', { name: 'Menu chính' });
+    expect(within(sidebar).getByRole('link', { name: /^Nhóm$/ }).getAttribute('aria-current')).toBe('page');
+    const navbar = screen.getByRole('navigation', { name: 'Điều hướng' });
+    expect(within(navbar).getByRole('link', { name: 'Nhóm' }).getAttribute('aria-current')).toBe('page');
   });
 });
 
@@ -117,11 +119,12 @@ describe('Tạo nhóm', () => {
     expect(body).toMatchObject({ name: 'Hội Mới', description: 'Mô tả nhóm mới', privacy: 'public', rules: ['Điều một', 'Điều hai'], joinQuestions: [], postApproval: true });
   });
 
-  it('nhóm riêng tư: hiện ô câu hỏi (tối đa 3), chỉ gửi câu hỏi có nội dung', async () => {
+  it('có 3 ô câu hỏi cho cả nhóm công khai lẫn riêng tư (nhóm nào cũng phải duyệt), chỉ gửi câu hỏi có nội dung', async () => {
     const { user } = renderApp('/groups');
     await user.click(await screen.findByRole('button', { name: 'Tạo nhóm' }));
     const dialog = await screen.findByRole('dialog', { name: 'Tạo nhóm' });
-    expect(within(dialog).queryByLabelText('Câu hỏi 1')).toBeNull(); // nhóm công khai không có câu hỏi
+    expect(within(dialog).getByLabelText('Câu hỏi 1')).toBeTruthy(); // đang chọn "Công khai"
+    expect(within(dialog).getAllByText(/Người mới phải được duyệt/)).toHaveLength(2); // ghi ở cả hai lựa chọn
     await user.click(within(dialog).getByRole('radio', { name: /Riêng tư/ }));
     await user.type(within(dialog).getByLabelText('Câu hỏi 1'), 'Bạn là ai?');
     expect(within(dialog).getByLabelText('Câu hỏi 3')).toBeTruthy();
@@ -166,6 +169,15 @@ describe('Trang nhóm — chủ nhóm', () => {
     expect(screen.queryByRole('button', { name: 'Rời nhóm' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Xin tham gia' })).toBeNull();
     expect(await tab(/^Quản trị/)).toBeTruthy();
+  });
+
+  it('tab Bài viết: cột trái có thẻ giới thiệu nhóm (mô tả, nội quy); sang tab khác thì thẻ ẩn', async () => {
+    const { user } = renderApp('/groups/g1');
+    const intro = await screen.findByRole('complementary', { name: 'Giới thiệu nhóm' });
+    expect(within(intro).getByText('Nơi giao lưu mở')).toBeTruthy();
+    expect(within(intro).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Tôn trọng nhau', 'Không spam']);
+    await user.click(await tab('Thành viên'));
+    expect(screen.queryByRole('complementary', { name: 'Giới thiệu nhóm' })).toBeNull();
   });
 
   it('tab Giới thiệu: mô tả, quyền riêng tư, nội quy đánh số', async () => {
@@ -304,7 +316,7 @@ describe('Báo cáo bài viết trong nhóm', () => {
     expect(db.reports).toHaveLength(0);
   });
 
-  it('quản trị viên thấy báo cáo ở tab Quản trị: Bỏ qua, hoặc Xoá bài viết (có hỏi xác nhận)', async () => {
+  it('quản trị viên thấy báo cáo ở tab Quản trị: Bỏ qua, hoặc Xoá bài viết (có hỏi xác nhận, bấm Huỷ thì không xoá)', async () => {
     const { user } = renderApp('/groups/g3', {
       seed: all(seed('admin'), () => db.reports.push({ id: 'rp1', groupId: 'g3', postId: 'gp1', reporterId: 'f1', reason: 'Nội dung xấu' }, { id: 'rp2', groupId: 'g3', postId: 'gp1', reporterId: 'f2', reason: '' })),
     });
@@ -314,9 +326,18 @@ describe('Báo cáo bài viết trong nhóm', () => {
     await user.click(within(section).getAllByRole('button', { name: 'Bỏ qua' })[0]);
     expect(await screen.findByText('Đã bỏ qua báo cáo.')).toBeTruthy();
     await waitFor(() => expect(within(section).getAllByRole('button', { name: 'Bỏ qua' })).toHaveLength(1));
+    // Bấm "Huỷ" ở hộp xác nhận → không gọi API, bài và báo cáo vẫn còn
+    await user.click(within(section).getByRole('button', { name: 'Xoá bài viết' }));
+    await confirmDialog(user, 'Huỷ');
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    const removeCalls = () => calls.filter((c) => c.method === 'POST' && c.path.endsWith('/resolve') && (c.body as { action?: string })?.action === 'remove');
+    expect(removeCalls()).toHaveLength(0);
+    expect(db.posts.some((p) => p.id === 'gp1')).toBe(true);
+    // Bấm lại và đồng ý → xoá thật
     await user.click(within(section).getByRole('button', { name: 'Xoá bài viết' }));
     await confirmDialog(user);
     expect(await screen.findByText('Đã xoá bài viết bị báo cáo.')).toBeTruthy();
+    expect(removeCalls()).toHaveLength(1);
     await waitFor(() => expect(within(section).getByText('Không có báo cáo nào cần xử lý.')).toBeTruthy());
     expect(db.posts.some((p) => p.id === 'gp1')).toBe(false);
   });
@@ -528,20 +549,27 @@ describe('Quản trị — yêu cầu tham gia, bài chờ duyệt', () => {
     expect(screen.queryByText('Bài chờ số hai')).toBeNull();
   });
 
-  it('bài chờ duyệt có ảnh / video hiển thị ghi chú tương ứng', async () => {
+  it('bài chờ duyệt: quản trị viên xem được ảnh, video và các lựa chọn thăm dò trước khi duyệt', async () => {
     const withMedia = { ...groupPost('gp1', 'g2', 'f2', 'Bài có ảnh', 'pending'), images: ['/a.png', '/b.png'] };
     const withVideo = { ...groupPost('gp2', 'g2', 'f1', 'Bài có video', 'pending'), video: '/v.mp4' };
-    const { user } = renderApp('/groups/g2', { seed: adminOfPrivate(seedPosts(withMedia, withVideo)) });
+    const withPoll = { ...groupPost('gp3', 'g2', 'f1', '', 'pending'), poll: { options: [{ text: 'Biển', votes: 0 }, { text: 'Núi', votes: 0 }], multiple: false, myVotes: [], totalVoters: 0 } };
+    const { user } = renderApp('/groups/g2', { seed: adminOfPrivate(seedPosts(withMedia, withVideo, withPoll)) });
     await user.click(await tab(/^Quản trị/));
-    expect(await screen.findByText('📷 2 ảnh')).toBeTruthy();
-    expect(screen.getByText('🎬 Có video')).toBeTruthy();
+    expect((await screen.findByRole('link', { name: 'Mở ảnh 1' })).getAttribute('href')).toBe('/a.png');
+    expect(screen.getByRole('link', { name: 'Mở ảnh 2' }).getAttribute('href')).toBe('/b.png');
+    expect(screen.getByLabelText('Video của bài viết').getAttribute('src')).toBe('/v.mp4');
+    expect(within(screen.getByRole('list', { name: 'Các lựa chọn thăm dò' })).getByText('Núi')).toBeTruthy();
+    expect(screen.getByText('(bài viết không có chữ)')).toBeTruthy();
   });
 
-  it('chủ nhóm xem được yêu cầu: lỗi tải danh sách → hiển thị trống thay vì treo', async () => {
+  it('lỗi tải yêu cầu tham gia → báo lỗi kèm nút Thử lại (không nói nhầm là "không có yêu cầu nào")', async () => {
     const { user } = renderApp('/groups/g2', { seed: adminOfPrivate(() => db.failNext.add('GET /groups/g2/members')) });
     await user.click(await tab(/^Quản trị/));
     const section = (await screen.findByText('Yêu cầu tham gia')).closest('section')!;
-    expect(await within(section).findByText('Không có yêu cầu nào đang chờ.')).toBeTruthy();
+    expect(await within(section).findByText('Không tải được yêu cầu tham gia')).toBeTruthy();
+    expect(within(section).queryByText('Không có yêu cầu nào đang chờ.')).toBeNull();
+    await user.click(within(section).getByRole('button', { name: 'Thử lại' }));
+    expect(await within(section).findByText('Người Mời')).toBeTruthy();
   });
 });
 
@@ -794,9 +822,11 @@ describe('Điều hướng, lỗi, thông báo, realtime', () => {
     await waitFor(() => expect(calls.length).toBeGreaterThan(before));
   });
 
-  it('lỗi mạng khi tải nhóm (không phải lỗi API) → vẫn hiện màn hình lỗi chung', async () => {
+  it('lỗi mạng / máy chủ khi tải nhóm → màn hình lỗi chung mời thử lại (không nói là nhóm bị xoá)', async () => {
     renderApp('/groups/g1', { seed: () => db.failNext.add('GET /groups/g1') });
-    expect(await screen.findByText('Lỗi máy chủ giả lập')).toBeTruthy();
+    expect(await screen.findByText('Không tải được nhóm')).toBeTruthy();
+    expect(screen.getByText(/mạng đang chập chờn/)).toBeTruthy();
+    expect(screen.queryByText(/có thể đã bị xoá/)).toBeNull();
   });
 
   it('chuyển giữa 2 nhóm: tải lại dữ liệu, về tab Bài viết', async () => {
@@ -853,16 +883,17 @@ describe('Điều hướng, lỗi, thông báo, realtime', () => {
     expect(screen.getByText('Bài vừa được duyệt')).toBeTruthy();
   });
 
-  it('cuộn vô hạn bảng tin KHÔNG đếm bài nhóm đang nằm chung danh sách (skip chỉ tính bài thuộc bảng tin)', async () => {
-    const feedPosts = Array.from({ length: 25 }, (_, i) => () => ({ ...groupPost(`np${i}`, 'g1', 'f1', `Bài bảng tin ${i}`), groupId: undefined, groupName: undefined, groupStatus: undefined, privacy: 'public' as const }));
+  it('cuộn vô hạn bảng tin tính từ bài cuối của BẢNG TIN, không bị ảnh hưởng bởi bài nhóm đang nằm chung danh sách', async () => {
+    const feedPosts = Array.from({ length: 25 }, (_, i) => () => ({ ...groupPost(`np${i}`, 'g1', 'f1', `Bài bảng tin ${i}`), groupId: undefined, groupName: undefined, groupStatus: undefined, privacy: 'public' as const, createdAt: new Date(Date.now() - i * 60_000).toISOString() }));
     const { user } = renderApp('/groups/g1', { seed: seedPosts(() => groupPost('gA', 'g1', 'f1', 'Bài nhóm A'), () => groupPost('gB', 'g1', 'f1', 'Bài nhóm B'), ...feedPosts) });
     await screen.findByText('Bài nhóm A'); // bài nhóm đã nằm trong danh sách chung
     await user.click(screen.getAllByRole('link', { name: /Bảng tin/ })[0]);
     await feedLoaded().catch(() => undefined);
     await screen.findByText('Bài bảng tin 0');
     await triggerInfiniteScroll();
-    await waitFor(() => expect(calls.some((c) => c.path.startsWith('/posts?limit=20&skip='))).toBe(true));
-    expect(calls.find((c) => c.path.startsWith('/posts?limit=20&skip='))!.path).toBe('/posts?limit=20&skip=20'); // không phải 22 (20 + 2 bài nhóm)
+    await waitFor(() => expect(calls.some((c) => c.path.startsWith('/posts?limit=20&before='))).toBe(true));
+    expect(await screen.findByText('Bài bảng tin 24')).toBeTruthy();
+    expect(screen.queryByText('Bài nhóm A')).toBeNull();
   });
 
   it('bấm thông báo về bài NHÓM → mở đúng bài đó ở trang bài viết (không về bảng tin); về REEL → mở mục Reels', async () => {
@@ -887,7 +918,9 @@ describe('Điều hướng, lỗi, thông báo, realtime', () => {
   it('menu tài khoản trên điện thoại có mục "Nhóm"', async () => {
     const { user } = renderApp('/');
     await feedLoaded();
+    const header = within(document.querySelector('header')!);
+    expect(header.getAllByRole('link', { name: 'Nhóm' })).toHaveLength(1); // chỉ có tab Nhóm trên thanh điều hướng
     await user.click(screen.getByRole('button', { name: 'Tài khoản' }));
-    expect(within(document.querySelector('header')!).getByRole('link', { name: 'Nhóm' })).toBeTruthy();
+    expect(header.getAllByRole('link', { name: 'Nhóm' })).toHaveLength(2); // mở menu tài khoản → thêm mục Nhóm
   });
 });

@@ -1,13 +1,13 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Camera, Loader2, Settings, Trash2 } from 'lucide-react';
+import { Settings, Trash2 } from 'lucide-react';
 import { api } from '../../../utils/api';
 import { Group } from '../../../types';
 import { useConfirm } from '../../../context/ConfirmDialogContext';
 import { useManageAction } from '../../../hooks/useManageAction';
-import { useFileUpload } from '../../../hooks/useFileUpload';
-import { AdminSection, FormField, SquareAvatar } from '../../ui';
-import { TopicPicker } from '../../TopicPicker';
+import { AdminSection, FormField } from '../../ui';
+import { TopicField } from '../../common/TopicPicker';
+import { AvatarCoverPicker } from '../../common/AvatarCoverPicker';
 
 // Mục "Cài đặt nhóm" của tab Quản trị nhóm: tên, mô tả, ảnh, quyền riêng tư (chỉ chủ nhóm), nội quy, câu hỏi, duyệt bài; xoá nhóm (chỉ chủ nhóm).
 
@@ -26,45 +26,47 @@ export const GroupSettings: React.FC<{ group: Group; reload: () => void }> = ({ 
     avatar: group.avatar || '',
     cover: group.cover || '',
   });
+  /** Sửa một ô của form, giữ nguyên các ô khác. Ví dụ: set('name', 'Nhóm mới'). */
   const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) => setForm((f) => ({ ...f, [key]: value }));
-  const avatarUpload = useFileUpload((files) => set('avatar', files[0].url));
-  const coverUpload = useFileUpload((files) => set('cover', files[0].url));
+  /** Sửa câu hỏi thứ i, giữ nguyên các câu còn lại. */
+  const setQuestion = (i: number, text: string) => set('questions', form.questions.map((old, j) => (j === i ? text : old)));
   const { act, busy } = useManageAction(reload);
 
   const save = (e: React.FormEvent) => {
     e.preventDefault();
     if (form.name.trim().length < 2) return;
-    act(
-      () =>
-        api.patch(`/groups/${group.id}`, {
-          name: form.name.trim(),
-          description: form.description.trim(),
-          ...(isOwner ? { privacy: form.privacy } : {}),
-          rules: form.rules.split('\n').map((r) => r.trim()).filter(Boolean).slice(0, 10),
-          joinQuestions: form.questions.map((q) => q.trim()).filter(Boolean),
-          postApproval: form.postApproval,
-          topics: form.topics,
-          avatar: form.avatar || undefined,
-          cover: form.cover || undefined,
-        }),
-      'Đã lưu cài đặt nhóm.'
-    );
+    const changes: Record<string, unknown> = {
+      name: form.name.trim(),
+      description: form.description.trim(),
+      rules: form.rules.split('\n').map((rule) => rule.trim()).filter(Boolean).slice(0, 10), // mỗi dòng một điều, tối đa 10 điều
+      joinQuestions: form.questions.map((question) => question.trim()).filter(Boolean), // bỏ các câu để trống
+      postApproval: form.postApproval,
+      topics: form.topics,
+      avatar: form.avatar || undefined,
+      cover: form.cover || undefined,
+    };
+    if (isOwner) changes.privacy = form.privacy; // chỉ chủ nhóm được đổi quyền riêng tư
+    act(() => api.patch(`/groups/${group.id}`, changes), 'Đã lưu cài đặt nhóm.');
+  };
+
+  /** Xoá nhóm (chỉ chủ nhóm): hỏi lại cho chắc, xoá xong thì về trang danh sách nhóm. */
+  const deleteGroup = async () => {
+    const sure = await confirm(`Xoá nhóm "${group.name}"? Toàn bộ bài viết và thành viên sẽ bị xoá vĩnh viễn.`);
+    if (!sure) return;
+    const deleted = await act(() => api.delete(`/groups/${group.id}`), 'Đã xoá nhóm.');
+    if (deleted) navigate('/groups');
   };
 
   return (
     <AdminSection icon={Settings} title="Cài đặt nhóm">
       <form onSubmit={save} className="space-y-4">
-        <div className="flex items-center gap-3">
-          <SquareAvatar item={{ name: form.name || group.name, avatar: form.avatar }} size="size-14" />
-          <input ref={avatarUpload.inputRef} type="file" accept="image/*" className="hidden" onChange={avatarUpload.onChange} />
-          <input ref={coverUpload.inputRef} type="file" accept="image/*" className="hidden" onChange={coverUpload.onChange} />
-          <button type="button" onClick={avatarUpload.open} disabled={avatarUpload.isUploading} className="btn-secondary btn-sm">
-            {avatarUpload.isUploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Camera className="w-4 h-4" />} Đổi ảnh nhóm
-          </button>
-          <button type="button" onClick={coverUpload.open} disabled={coverUpload.isUploading} className="btn-secondary btn-sm">
-            {coverUpload.isUploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Camera className="w-4 h-4" />} Đổi ảnh bìa
-          </button>
-        </div>
+        <AvatarCoverPicker
+          name={form.name || group.name}
+          avatar={form.avatar}
+          avatarButtonText="Đổi ảnh nhóm"
+          onAvatarChange={(url) => set('avatar', url)}
+          onCoverChange={(url) => set('cover', url)}
+        />
         <FormField label="Tên nhóm" required maxLength={80} value={form.name} onChange={(e) => set('name', e.target.value)} />
         <div>
           <label htmlFor="gs-desc" className="field-label block mb-1.5">
@@ -77,8 +79,8 @@ export const GroupSettings: React.FC<{ group: Group; reload: () => void }> = ({ 
             Quyền riêng tư
           </label>
           <select id="gs-privacy" value={form.privacy} disabled={!isOwner} onChange={(e) => set('privacy', e.target.value as Group['privacy'])} className="input">
-            <option value="public">Công khai — ai cũng xem và vào được</option>
-            <option value="private">Riêng tư — người mới phải được duyệt</option>
+            <option value="public">Công khai — ai cũng xem được bài viết</option>
+            <option value="private">Riêng tư — chỉ thành viên xem được bài viết</option>
           </select>
           {!isOwner && <p className="text-xs text-slate-400 mt-1">Chỉ chủ nhóm mới đổi được quyền riêng tư.</p>}
         </div>
@@ -88,14 +90,19 @@ export const GroupSettings: React.FC<{ group: Group; reload: () => void }> = ({ 
           </label>
           <textarea id="gs-rules" rows={4} value={form.rules} onChange={(e) => set('rules', e.target.value)} className="input resize-none" />
         </div>
-        <div>
-          <p className="field-label mb-1.5">Chủ đề của nhóm <span className="font-normal normal-case text-slate-400">(tối đa 3; bỏ trống thì tự gán)</span></p>
-          <TopicPicker value={form.topics} onChange={(ids) => set('topics', ids)} max={3} label="Chủ đề của nhóm" />
-        </div>
+        <TopicField label="Chủ đề của nhóm" value={form.topics} onChange={(ids) => set('topics', ids)} />
         <fieldset className="space-y-2">
-          <legend className="field-label mb-1.5">Câu hỏi khi xin vào nhóm riêng tư</legend>
+          <legend className="field-label mb-1.5">Câu hỏi khi xin vào nhóm (tối đa 3)</legend>
           {form.questions.map((q, i) => (
-            <input key={i} value={q} maxLength={150} aria-label={`Câu hỏi ${i + 1}`} onChange={(e) => set('questions', form.questions.map((x, j) => (j === i ? e.target.value : x)))} placeholder={`Câu hỏi ${i + 1} (không bắt buộc)`} className="input" />
+            <input
+              key={i}
+              value={q}
+              maxLength={150}
+              aria-label={`Câu hỏi ${i + 1}`}
+              onChange={(e) => setQuestion(i, e.target.value)}
+              placeholder={`Câu hỏi ${i + 1} (không bắt buộc)`}
+              className="input"
+            />
           ))}
         </fieldset>
         <label className="flex items-center gap-3 text-sm text-slate-700">
@@ -107,15 +114,7 @@ export const GroupSettings: React.FC<{ group: Group; reload: () => void }> = ({ 
             Lưu thay đổi
           </button>
           {isOwner && (
-            <button
-              type="button"
-              disabled={busy}
-              onClick={async () => {
-                if (!(await confirm(`Xoá nhóm "${group.name}"? Toàn bộ bài viết và thành viên sẽ bị xoá vĩnh viễn.`))) return;
-                if (await act(() => api.delete(`/groups/${group.id}`), 'Đã xoá nhóm.')) navigate('/groups');
-              }}
-              className="btn-secondary !text-rose-600 hover:!bg-rose-50"
-            >
+            <button type="button" disabled={busy} onClick={deleteGroup} className="btn-secondary !text-rose-600 hover:!bg-rose-50">
               <Trash2 className="w-4 h-4" /> Xoá nhóm
             </button>
           )}

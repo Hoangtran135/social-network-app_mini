@@ -6,17 +6,17 @@ import { ChatWindowsProvider } from './context/ChatWindowsContext';
 import { ConfirmDialogProvider } from './context/ConfirmDialogContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { MainLayout } from './layout/MainLayout';
-import { LoginPage } from './pages/LoginPage';
-import { RegisterPage } from './pages/RegisterPage';
-import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
-import { ResetPasswordPage } from './pages/ResetPasswordPage';
+import { LoginPage } from './pages/auth/LoginPage';
+import { RegisterPage } from './pages/auth/RegisterPage';
+import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
+import { ResetPasswordPage } from './pages/auth/ResetPasswordPage';
 import { FeedPage } from './pages/FeedPage';
 import { ProfilePage } from './pages/ProfilePage';
-import { EditProfilePage } from './pages/EditProfilePage';
+import { EditProfilePage } from './pages/settings/EditProfilePage';
 import { FriendsPage } from './pages/FriendsPage';
 import { NotificationsPage } from './pages/NotificationsPage';
-import { SettingsPage } from './pages/SettingsPage';
-import { BlockedUsersPage } from './pages/BlockedUsersPage';
+import { SettingsPage } from './pages/settings/SettingsPage';
+import { BlockedUsersPage } from './pages/settings/BlockedUsersPage';
 import { SavedPostsPage } from './pages/SavedPostsPage';
 import { MemoriesPage } from './pages/MemoriesPage';
 import { HashtagPage } from './pages/HashtagPage';
@@ -27,7 +27,7 @@ import { PagePage } from './pages/PagePage';
 import { ReelsPage } from './pages/ReelsPage';
 import { SearchPage } from './pages/SearchPage';
 import { PostPage } from './pages/PostPage';
-import { VerifyEmailPage } from './pages/VerifyEmailPage';
+import { VerifyEmailPage } from './pages/auth/VerifyEmailPage';
 import { AdminLayout } from './layout/AdminLayout';
 import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
 import { AdminUsersPage } from './pages/admin/AdminUsersPage';
@@ -65,6 +65,16 @@ const RequireLogin: React.FC<{ children: React.ReactNode }> = ({ children }) => 
   return currentUser ? <>{children}</> : <Navigate to="/login" replace />;
 };
 
+/**
+ * Trang dành cho người CHƯA đăng nhập (đăng nhập, đăng ký, quên mật khẩu): đã đăng nhập rồi thì về bảng tin.
+ * (Xác minh email và đặt lại mật khẩu KHÔNG dùng: người dùng hay bấm liên kết trong email khi đang đăng nhập.)
+ */
+const GuestOnly: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { currentUser, isLoading } = useAuth();
+  if (isLoading) return <div className="min-h-screen"><PageLoading /></div>;
+  return currentUser ? <Navigate to="/" replace /> : <>{children}</>;
+};
+
 /** Trang chỉ dành cho quản trị hệ thống (đặt TRONG RequireLogin): người dùng thường bị đưa về bảng tin. Quyền bị thu hồi lúc đang xem cũng bị đưa ra ngay. */
 const RequireAdmin: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { currentUser } = useAuth();
@@ -92,9 +102,9 @@ export const PageTitle: React.FC = () => {
 /** Khai báo đường dẫn → trang (tách riêng để bộ test dựng lại đúng cây Route mà không cần BrowserRouter). */
 export const AppRoutes: React.FC = () => (
   <Routes>
-    <Route path="/login" element={<LoginPage />} />
-    <Route path="/register" element={<RegisterPage />} />
-    <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+    <Route path="/login" element={<GuestOnly><LoginPage /></GuestOnly>} />
+    <Route path="/register" element={<GuestOnly><RegisterPage /></GuestOnly>} />
+    <Route path="/forgot-password" element={<GuestOnly><ForgotPasswordPage /></GuestOnly>} />
     <Route path="/reset-password" element={<ResetPasswordPage />} />
     <Route path="/verify-email" element={<VerifyEmailPage />} />
 

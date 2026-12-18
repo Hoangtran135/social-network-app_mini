@@ -76,7 +76,7 @@ export function friendsPart(store: SocialStore) {
         const request = friendRequests.find((r) => r.id === requestId);
         setFriendRequests((list) => list.filter((r) => r.id !== requestId));
         if (request) {
-          setFriends((list) => [request.sender, ...list]);
+          setFriends((list) => [request.sender, ...list.filter((f) => f.id !== request.sender.id)]);
           addToFollowing(request.sender); // kết bạn = tự động theo dõi nhau
         }
         showToast('Đã chấp nhận lời mời kết bạn!');

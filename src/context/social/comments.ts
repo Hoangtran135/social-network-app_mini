@@ -11,7 +11,7 @@ interface NewCommentData {
   taggedUserIds?: string[];
 }
 
-export function commentsPart({ comments, setComments, attempt, changeCommentsCount }: SocialStore) {
+export function commentsPart({ comments, setComments, attempt, changeCommentsCount, removeComment }: SocialStore) {
   /** Thay một bình luận trong danh sách bình luận của bài. */
   const replaceComment = (postId: string, comment: Comment) =>
     setComments((prev) => ({ ...prev, [postId]: prev[postId].map((c) => (c.id === comment.id ? comment : c)) }));
@@ -26,18 +26,20 @@ export function commentsPart({ comments, setComments, attempt, changeCommentsCou
       if (d) setComments((prev) => ({ ...prev, [postId]: d.comments }));
     },
 
+    /** Gửi bình luận / câu trả lời. Trả về true nếu thành công (nơi gọi dựa vào đó để giữ lại nội dung khi lỗi). */
     addComment: (postId: string, data: NewCommentData) =>
       attempt(async () => {
         const { comment } = await api.post<{ comment: Comment }>('/comments', { postId, ...data });
         setComments((prev) => ({ ...prev, [postId]: [...(prev[postId] || []), comment] }));
         changeCommentsCount(postId, 1);
+        return true;
       }, 'Không thể gửi bình luận.'),
 
+    /** Xoá bình luận; server xoá luôn các câu trả lời của nó và cho biết tổng số đã xoá. */
     deleteComment: (postId: string, commentId: string) =>
       attempt(async () => {
-        await api.delete(`/comments/${commentId}`);
-        setComments((prev) => ({ ...prev, [postId]: prev[postId].filter((c) => c.id !== commentId) }));
-        changeCommentsCount(postId, -1);
+        const { removedCount } = await api.delete<{ removedCount: number }>(`/comments/${commentId}`);
+        removeComment(postId, commentId, removedCount);
       }, 'Không thể xoá bình luận.'),
 
     /** Thả / đổi / bỏ cảm xúc bình luận (cùng loại với cảm xúc hiện tại thì bỏ). */

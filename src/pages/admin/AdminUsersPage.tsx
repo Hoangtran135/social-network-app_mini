@@ -68,16 +68,9 @@ export const AdminUsersPage: React.FC = () => {
               <Cell className="hidden md:table-cell text-slate-600 break-all">{user.email}</Cell>
               <Cell>{user.role === 'admin' ? <Pill tone="blue">Quản trị viên</Pill> : <Pill>Người dùng</Pill>}</Cell>
               <Cell>
-                {user.banned ? (
-                  <div>
-                    <Pill tone="red">Bị khoá</Pill>
-                    {user.banReason && <p className="text-xs text-slate-400 mt-1 max-w-48 truncate" title={user.banReason}>{user.banReason}</p>}
-                  </div>
-                ) : user.isOnline ? (
-                  <Pill tone="green">Online</Pill>
-                ) : (
-                  <Pill>Offline</Pill>
-                )}
+                {user.banned && <Pill tone="red">Bị khoá</Pill>}
+                {user.banned && user.banReason && <p className="text-xs text-slate-400 mt-1 max-w-48 truncate" title={user.banReason}>{user.banReason}</p>}
+                {!user.banned && <Pill tone={user.isOnline ? 'green' : undefined}>{user.isOnline ? 'Online' : 'Offline'}</Pill>}
               </Cell>
               <Cell className="hidden lg:table-cell text-slate-500 whitespace-nowrap">{formatDateTime(user.joinDate)}</Cell>
               <Cell>

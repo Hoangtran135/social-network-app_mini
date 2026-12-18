@@ -63,7 +63,8 @@ export const PollEditor: React.FC<{ value: PollDraft; onChange: (poll: PollDraft
 export const PollView: React.FC<{ postId: string; poll: Poll }> = ({ postId, poll }) => {
   const { votePoll } = useSocial();
   const ended = pollEnded(poll.endsAt);
-  const total = poll.options.reduce((sum, o) => sum + o.votes, 0);
+  let total = 0; // tổng số phiếu của mọi lựa chọn
+  for (const option of poll.options) total += option.votes;
   const left = pollTimeLeft(poll.endsAt);
 
   /** Chọn một: bấm lựa chọn đang chọn để rút phiếu. Chọn nhiều: bấm để bật / tắt từng lựa chọn. */
@@ -105,7 +106,7 @@ export const PollView: React.FC<{ postId: string; poll: Poll }> = ({ postId, pol
       })}
       <p className="text-xs text-slate-500">
         {poll.totalVoters} người đã bình chọn{poll.multiple ? ' · chọn nhiều đáp án' : ''}
-        {left && <span className={ended ? ' text-rose-500 font-semibold' : ''}> · {left}</span>}
+        {left && <span className={ended ? 'text-rose-600 font-semibold' : ''}> · {left}</span>}
       </p>
     </div>
   );

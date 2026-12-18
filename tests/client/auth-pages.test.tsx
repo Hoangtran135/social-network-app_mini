@@ -105,7 +105,7 @@ describe('Đăng ký', () => {
     const { user, location } = open();
     await fill(user, { name: 'A', username: 'abc', email: 'u1@test.vn', password: 'matkhau1' });
     await user.click(screen.getByRole('button', { name: /^Đăng ký tài khoản/ }));
-    expect((await screen.findByRole('alert')).textContent).toContain('Email hoặc tên người dùng đã tồn tại.');
+    expect((await screen.findByRole('alert')).textContent).toContain('Email hoặc username đã được sử dụng.'); // đúng câu của server
     expect(location()).toBe('/register');
   });
 
@@ -135,13 +135,14 @@ describe('Quên mật khẩu', () => {
     expect(screen.getByText('u1@test.vn')).toBeTruthy();
   });
 
-  it('vẫn báo "đã gửi" khi server lỗi (không lộ thông tin)', async () => {
+  it('mất mạng → báo lỗi và ở lại form (không nói "đã gửi" để người dùng chờ email không bao giờ tới)', async () => {
     const { user } = open();
     const original = apiModule.api.post;
     apiModule.api.post = () => Promise.reject(new Error('mạng lỗi'));
     await user.type(screen.getByLabelText('Email tài khoản'), 'ai.do@test.vn');
     await user.click(screen.getByRole('button', { name: 'Gửi yêu cầu khôi phục' }));
-    expect(await screen.findByText('Đã gửi hướng dẫn!')).toBeTruthy();
+    expect((await screen.findByRole('alert')).textContent).toContain('Không kết nối được tới máy chủ');
+    expect(screen.queryByText('Đã gửi hướng dẫn!')).toBeNull();
     apiModule.api.post = original;
   });
 

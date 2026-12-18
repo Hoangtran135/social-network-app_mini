@@ -69,7 +69,7 @@ describe('Hashtag trong bài viết', () => {
     expect(await screen.findByRole('heading', { name: '#vui', level: 1 })).toBeTruthy();
     expect(await screen.findByText('2 bài viết')).toBeTruthy();
     expect(screen.queryByText('Bài của người lạ')).toBeNull();
-    expect(calls.some((c) => c.path === '/posts?tag=vui&limit=50')).toBe(true);
+    expect(calls.some((c) => c.path === '/posts?tag=vui&limit=20&skip=0')).toBe(true);
   });
 
   it('trang hashtag: tag không có bài → màn hình trống', async () => {
@@ -85,14 +85,23 @@ describe('Hashtag trong bài viết', () => {
     renderApp('/hashtag/vui', { seed: withTags });
     expect(await screen.findByRole('status', { name: 'Đang tải bài viết' })).toBeTruthy();
     expect(screen.getByText('Đang tải...')).toBeTruthy();
+    // Khung xương có thể hiện trước khi trang kịp gửi yêu cầu (máy bận) → đợi yêu cầu được gửi rồi mới cho trả kết quả
+    await waitFor(() => expect(typeof release).toBe('function'));
     release();
     expect(await screen.findByText(/Cuối tuần/)).toBeTruthy();
     apiModule.api.get = original;
   });
 
-  it('trang hashtag: lỗi tải → coi như không có bài, không sập', async () => {
-    renderApp('/hashtag/vui', { seed: () => void db.failNext.add('GET /posts') });
-    expect(await screen.findByText('Chưa có bài viết nào')).toBeTruthy();
+  it('trang hashtag: lỗi tải → màn hình lỗi, "Thử lại" tải lại được', async () => {
+    const original = apiModule.api.get;
+    apiModule.api.get = (p: string) => (p.startsWith('/posts?tag=') ? Promise.reject(new Error('mạng')) : original(p));
+    const { user } = renderApp('/hashtag/vui', { seed: withTags });
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toContain('Không tải được bài viết');
+    apiModule.api.get = original;
+    await user.click(within(alert).getByRole('button', { name: 'Thử lại' }));
+    expect(await screen.findByText(/Cuối tuần/)).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('trang hashtag: thả cảm xúc vẫn cập nhật bài ngay trên trang', async () => {
@@ -386,7 +395,7 @@ describe('Ẩn bài viết', () => {
     expect(screen.getByText('Bài của người lạ')).toBeTruthy();
   });
 
-  it('Hoàn tác khi server lỗi vẫn đưa bài về (không mất bài)', async () => {
+  it('Hoàn tác khi server lỗi → báo lỗi, bài vẫn ẩn (hiện lại thì tải lại trang bài sẽ biến mất, gây hiểu nhầm)', async () => {
     const { user } = renderApp('/');
     await feedLoaded();
     await menu(user, 'p3');
@@ -394,6 +403,7 @@ describe('Ẩn bài viết', () => {
     const button = await screen.findByRole('button', { name: 'Hoàn tác' });
     db.failNext.add('DELETE /posts/p3/hide');
     await user.click(button);
-    await waitFor(() => expect(screen.getByText('Bài của người lạ')).toBeTruthy());
+    expect(await screen.findByText('Lỗi máy chủ giả lập')).toBeTruthy();
+    expect(screen.queryByText('Bài của người lạ')).toBeNull();
   });
 });

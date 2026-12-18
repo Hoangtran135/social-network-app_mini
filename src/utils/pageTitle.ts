@@ -42,10 +42,13 @@ const PREFIX_TITLES: [prefix: string, title: string][] = [
 ];
 
 export function titleForPath(pathname: string): string {
-  const exact = EXACT_TITLES[pathname];
+  // "/friends/" và "/friends" là cùng một trang → bỏ dấu "/" thừa ở cuối (trừ trang chủ "/").
+  const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
+
+  const exact = EXACT_TITLES[path];
   if (exact) return `${exact} · ${APP_NAME}`;
 
-  const byPrefix = PREFIX_TITLES.find(([prefix]) => pathname.startsWith(prefix));
+  const byPrefix = PREFIX_TITLES.find(([prefix]) => path.startsWith(prefix));
   if (byPrefix) return `${byPrefix[1]} · ${APP_NAME}`;
 
   return APP_NAME;

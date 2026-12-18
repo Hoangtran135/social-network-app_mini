@@ -1,32 +1,29 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { Link } from 'react-router-dom';
 import { UserPlus } from 'lucide-react';
 import { api } from '../../../utils/api';
 import { Group, GroupMember } from '../../../types';
 import { useManageAction } from '../../../hooks/useManageAction';
+import { usePagedList } from '../../../hooks/usePagedList';
 import { timeAgo } from '../../../utils/format';
-import { AdminSection, Avatar, MutedText } from '../../ui';
+import { AdminSection, Avatar, ErrorState, LoadMoreButton, MutedText } from '../../ui';
 
 // Mục "Yêu cầu tham gia" của tab Quản trị nhóm: danh sách người xin vào (kèm câu trả lời), Chấp nhận / Từ chối.
 
 export const JoinRequests: React.FC<{ group: Group; reload: () => void }> = ({ group, reload }) => {
-  const [requests, setRequests] = useState<GroupMember[] | null>(null);
-  const load = () =>
-    api
-      .get<{ members: GroupMember[] }>(`/groups/${group.id}/members?status=pending&limit=100`)
-      .then((d) => setRequests(d.members))
-      .catch(() => setRequests([]));
-  useEffect(() => {
-    load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- tải lại khi đổi nhóm hoặc số yêu cầu chờ thay đổi; hàm load được tạo mới mỗi lần render
-  }, [group.id, group.pendingMembersCount]);
+  // Tự tải lại khi số yêu cầu chờ thay đổi (có người vừa xin vào)
+  const list = usePagedList<GroupMember>(`/groups/${group.id}/members?status=pending`, 'members', group.pendingMembersCount);
   const { act, busy } = useManageAction(() => {
-    load();
+    void list.reload();
     reload();
   });
+  const requests = list.items;
+  // Đã tải hết thì đếm danh sách; còn trang sau thì dùng tổng số của server
+  const count = requests && !list.hasMore ? requests.length : group.pendingMembersCount;
 
   return (
-    <AdminSection id="group-join-requests" icon={UserPlus} title="Yêu cầu tham gia" count={requests?.length ?? group.pendingMembersCount ?? 0}>
+    <AdminSection id="group-join-requests" icon={UserPlus} title="Yêu cầu tham gia" count={count ?? 0}>
+      {list.failed && <ErrorState title="Không tải được yêu cầu tham gia" onRetry={list.reload} />}
       {requests?.length === 0 && <MutedText>Không có yêu cầu nào đang chờ.</MutedText>}
       <ul className="divide-y divide-slate-100">
         {requests?.map((r) => (
@@ -61,6 +58,11 @@ export const JoinRequests: React.FC<{ group: Group; reload: () => void }> = ({ g
           </li>
         ))}
       </ul>
+      {list.hasMore && (
+        <LoadMoreButton loading={list.isLoadingMore} onClick={list.loadMore}>
+          Xem thêm yêu cầu
+        </LoadMoreButton>
+      )}
     </AdminSection>
   );
 };

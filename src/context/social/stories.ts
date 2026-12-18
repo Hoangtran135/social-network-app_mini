@@ -3,7 +3,7 @@ import { api } from '../../utils/api';
 import { SocialStore } from './store';
 
 // PHẦN STORY: đăng, xem (ghi nhận người đã xem), thả cảm xúc nhanh, xoá.
-// Thứ tự story do server xếp sẵn (của mình → chưa xem → người thân thiết → mới), xem server/routes/stories.routes.ts.
+// Thứ tự story do server xếp sẵn (của mình → chưa xem → người thân thiết → mới), xem server/routes/stories/sortStories.ts.
 
 interface NewStoryData {
   type: 'image' | 'text';
@@ -19,11 +19,13 @@ export function storiesPart({ stories, setStories, attempt, showToast }: SocialS
   return {
     stories,
 
+    /** Trả về true khi đăng được, undefined khi lỗi (đã có toast). */
     createStory: (data: NewStoryData) =>
       attempt(async () => {
         const { story } = await api.post<{ story: Story }>('/stories', data);
         setStories((list) => [story, ...list]);
         showToast('Đã đăng Story mới!');
+        return true;
       }, 'Không thể đăng Story.'),
 
     viewStory: (storyId: string) =>

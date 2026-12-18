@@ -1,13 +1,13 @@
 import { api } from './api';
 
-// Thu thập CỬ CHỈ của người dùng với các bài trong bảng tin để server hiểu sở thích thật (xem server/recommend.ts):
+// Thu thập CỬ CHỈ của người dùng với các bài trong bảng tin để server hiểu sở thích thật (xem thư mục server/recommend/):
 // bài nằm trong màn hình ≥ 1 giây = "view", dừng lại ≥ 3 giây = "dwell" (kèm thời lượng), mở bình luận = "click", bấm "không quan tâm" = "not_interested".
 // Sự kiện được gom thành lô và gửi mỗi 8 giây, khi chuyển tab / rời trang, hoặc khi đủ 20 sự kiện — không gửi từng cái để không tốn mạng.
 
 export type SignalEvent = { postId: string; type: 'view' | 'dwell' | 'click' | 'not_interested'; ms?: number };
 
-export const VIEW_MS = 1000;
-export const DWELL_MS = 3000;
+const VIEW_MS = 1000;
+const DWELL_MS = 3000;
 const FLUSH_EVERY = 8000;
 const BATCH = 20;
 

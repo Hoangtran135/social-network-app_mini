@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useRef, useState } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { AlertTriangle } from 'lucide-react';
 
 // Hộp thoại xác nhận "Đồng ý / Huỷ" dùng chung, thay cho window.confirm() của trình duyệt.
@@ -14,6 +14,7 @@ export const ConfirmDialogProvider: React.FC<{ children: React.ReactNode }> = ({
   const resolveRef = useRef<(ok: boolean) => void>(() => {});
 
   const confirm: ConfirmFn = (text) => {
+    resolveRef.current(false); // còn câu hỏi cũ chưa trả lời thì coi như Huỷ
     setMessage(text);
     return new Promise((resolve) => (resolveRef.current = resolve));
   };
@@ -23,11 +24,24 @@ export const ConfirmDialogProvider: React.FC<{ children: React.ReactNode }> = ({
     setMessage(null);
   };
 
+  // Phím Esc = Huỷ. Nghe ở pha "capture" (chạy trước các trình nghe khác) rồi chặn lại, để hộp thoại nằm bên dưới không bị đóng theo.
+  useEffect(() => {
+    if (message === null) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.stopPropagation();
+      resolveRef.current(false);
+      setMessage(null);
+    };
+    document.addEventListener('keydown', onKeyDown, true);
+    return () => document.removeEventListener('keydown', onKeyDown, true);
+  }, [message]);
+
   return (
     <ConfirmDialogContext.Provider value={confirm}>
       {children}
       {message && (
-        <div className="fixed inset-0 z-[60] bg-slate-900/60 flex items-center justify-center p-4" onClick={() => close(false)} onKeyDown={(e) => e.key === 'Escape' && close(false)}>
+        <div className="fixed inset-0 z-[60] bg-slate-900/60 flex items-center justify-center p-4" onClick={() => close(false)}>
           <div role="alertdialog" aria-modal="true" className="animate-pop bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center gap-2.5 text-rose-600">
               <AlertTriangle className="w-5 h-5" />

@@ -63,7 +63,7 @@ describe('Trang cá nhân — của mình', () => {
 
   it('tab Hình ảnh có ảnh', async () => {
     const { user } = renderApp('/profile/u1', { seed: () => void (db.posts[1].images = ['/a.png', '/b.png']) });
-    await user.click(await screen.findByRole('button', { name: 'Hình ảnh (2)' }));
+    await user.click(await screen.findByRole('button', { name: 'Hình ảnh' }));
     expect(main().querySelectorAll('a[href$=".png"]')).toHaveLength(2);
   });
 
@@ -390,7 +390,7 @@ describe('Trang Cài đặt', () => {
     await screen.findByText('Đổi mật khẩu', { selector: 'h2' });
     await fill(user, 'secret123', 'matkhaumoi', 'matkhaumoi');
     await user.click(screen.getByRole('button', { name: 'Cập nhật mật khẩu' }));
-    expect(await screen.findByText('Đã đổi mật khẩu thành công!')).toBeTruthy();
+    expect(await screen.findByText('Đã đổi mật khẩu! Các thiết bị khác đã được đăng xuất.')).toBeTruthy();
     expect((screen.getByLabelText('Mật khẩu hiện tại') as HTMLInputElement).value).toBe('');
   });
 
@@ -447,7 +447,7 @@ describe('Trang Sửa hồ sơ', () => {
     await screen.findByLabelText('Họ và tên');
     db.failNext.add('PATCH /users/me');
     await user.click(screen.getByRole('button', { name: /Lưu thay đổi/ }));
-    expect((await screen.findByRole('alert')).textContent).toContain('Không thể lưu thông tin');
+    expect((await screen.findByRole('alert')).textContent).toContain('Lỗi máy chủ giả lập'); // câu báo lỗi của server
     expect(location()).toBe('/settings/profile');
     expect((screen.getByRole('button', { name: /Lưu thay đổi/ }) as HTMLButtonElement).disabled).toBe(false);
   });
@@ -491,8 +491,11 @@ describe('Trang Danh sách chặn', () => {
     expect(calls.some((c) => c.method === 'DELETE' && c.path === '/users/s1/block')).toBe(true);
   });
 
-  it('API lỗi → coi như danh sách rỗng', async () => {
-    renderApp('/settings/blocked', { seed: () => void db.failNext.add('GET /users/me/blocked') });
+  it('API lỗi → màn hình lỗi có nút Thử lại (không nói nhầm là "chưa chặn ai")', async () => {
+    const { user } = renderApp('/settings/blocked', { seed: () => void db.failNext.add('GET /users/me/blocked') });
+    expect(await screen.findByText('Không tải được danh sách chặn')).toBeTruthy();
+    expect(screen.queryByText('Bạn chưa chặn ai')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Thử lại' }));
     expect(await screen.findByText('Bạn chưa chặn ai')).toBeTruthy();
   });
 

@@ -2,21 +2,23 @@ import React, { useState } from 'react';
 import { Plus } from 'lucide-react';
 import { useSocial } from '../../context/SocialContext';
 import { useAuth } from '../../context/AuthContext';
-import { CreateStoryModal } from './CreateStoryModal';
 import { StoryViewer } from './StoryViewer';
 
 // Thanh story ngang ở đầu bảng tin: thẻ "Tạo tin" + mỗi story một thẻ.
 // Bấm vào một story để mở trình xem; viền xanh = chưa xem, viền xám = đã xem.
+// Chưa có story nào → không hiện thanh (nút "Tạo tin" nằm trong ô đăng bài, xem FeedPage) cho đầu bảng tin gọn.
+// onCreate: mở hộp thoại tạo tin (hộp thoại do FeedPage giữ, dùng chung với nút trong ô đăng bài).
 
-export const StoryBar: React.FC = () => {
+export const StoryBar: React.FC<{ onCreate: () => void }> = ({ onCreate }) => {
   const { stories } = useSocial();
   const { currentUser } = useAuth();
-  const [isCreating, setIsCreating] = useState(false);
   const [viewingIndex, setViewingIndex] = useState<number | null>(null);
 
+  if (stories.length === 0) return null;
+
   return (
-    <div className="mb-5 flex gap-2.5 overflow-x-auto no-scrollbar pb-1 -mx-3 px-3 sm:mx-0 sm:px-0">
-      <button onClick={() => setIsCreating(true)} className="card w-28 h-44 shrink-0 flex flex-col items-center justify-center gap-3 hover:shadow-md hover:border-blue-300 transition">
+    <div className="mb-4 flex gap-2.5 overflow-x-auto no-scrollbar pb-1 -mx-3 px-3 sm:mx-0 sm:px-0">
+      <button onClick={onCreate} className="card w-28 h-44 shrink-0 flex flex-col items-center justify-center gap-3 hover:shadow-md transition">
         <span className="relative">
           <img src={currentUser?.avatar} alt="" className="size-14 rounded-full object-cover bg-slate-100 border border-slate-200" />
           <span className="absolute -bottom-1 -right-1 size-6 rounded-full bg-blue-600 text-white border-2 border-white flex items-center justify-center">
@@ -29,7 +31,7 @@ export const StoryBar: React.FC = () => {
       {stories.map((story, index) => {
         const viewed = story.viewers.some((v) => v.userId === currentUser?.id);
         return (
-          <button key={story.id} type="button" aria-label={`Xem tin của ${story.user.name}`} onClick={() => setViewingIndex(index)} className="relative w-28 h-44 rounded-2xl overflow-hidden shrink-0 text-left hover:brightness-95 transition">
+          <button key={story.id} type="button" aria-label={`Xem tin của ${story.user.name}`} onClick={() => setViewingIndex(index)} className="relative w-28 h-44 rounded-xl overflow-hidden shrink-0 text-left hover:brightness-95 transition">
             {story.type === 'text' ? (
               <div className={`w-full h-full bg-gradient-to-br ${story.backgroundGradient} flex items-center justify-center p-3 text-center text-white text-xs font-semibold`}>
                 {story.textContent}
@@ -44,7 +46,6 @@ export const StoryBar: React.FC = () => {
         );
       })}
 
-      {isCreating && <CreateStoryModal onClose={() => setIsCreating(false)} />}
       {viewingIndex !== null && <StoryViewer startIndex={viewingIndex} onClose={() => setViewingIndex(null)} />}
     </div>
   );

@@ -82,13 +82,10 @@ export const AdminAnnouncementsPage: React.FC = () => {
 
         <div>
           <h2 className="section-title mb-3">Đã gửi gần đây</h2>
-          {status === 'loading' ? (
-            <ListSkeleton count={3} />
-          ) : status === 'error' ? (
-            <ErrorState onRetry={() => void reload()} />
-          ) : items.length === 0 ? (
-            <EmptyState icon={Megaphone} title="Chưa có thông báo nào" description="Các thông báo bạn gửi sẽ hiện ở đây." />
-          ) : (
+          {status === 'loading' && <ListSkeleton count={3} />}
+          {status === 'error' && <ErrorState onRetry={() => reload()} />}
+          {status === 'ready' && items.length === 0 && <EmptyState icon={Megaphone} title="Chưa có thông báo nào" description="Các thông báo bạn gửi sẽ hiện ở đây." />}
+          {status === 'ready' && items.length > 0 && (
             <div className="space-y-3">
               {items.map((item) => (
                 <article key={item.id} className="card p-4">

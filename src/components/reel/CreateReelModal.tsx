@@ -46,7 +46,12 @@ export const CreateReelModal: React.FC<{ onClose: () => void; onCreated: (reel: 
             </button>
           </div>
         ) : (
-          <button type="button" onClick={upload.open} disabled={upload.isUploading} className="w-full h-40 rounded-xl border-2 border-dashed border-slate-300 hover:border-blue-400 hover:bg-blue-50/50 flex flex-col items-center justify-center gap-2 text-slate-500">
+          <button
+            type="button"
+            onClick={upload.open}
+            disabled={upload.isUploading}
+            className="w-full h-40 rounded-xl border-2 border-dashed border-slate-300 hover:border-blue-400 hover:bg-blue-50/50 flex flex-col items-center justify-center gap-2 text-slate-500"
+          >
             {upload.isUploading ? <Loader2 className="w-7 h-7 animate-spin" /> : <VideoIcon className="w-7 h-7" />}
             <span className="text-sm font-semibold">{upload.isUploading ? 'Đang tải video lên...' : 'Chọn video'}</span>
           </button>

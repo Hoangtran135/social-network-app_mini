@@ -1,10 +1,9 @@
 // @vitest-environment jsdom
-import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, renderHook, act } from '@testing-library/react';
 import { timeAgo, fileSize, feelingText } from '../../src/utils/format';
 import { detectMention, insertMention } from '../../src/utils/mention';
-import { toggleId } from '../../src/components/FriendPicker';
+import { toggleId } from '../../src/utils/toggleId';
 import { CountBadge } from '../../src/components/ui';
 import { api, ApiError, getToken, setToken } from '../../src/utils/api';
 import { pageParams } from '../../server/utils/pagination';
