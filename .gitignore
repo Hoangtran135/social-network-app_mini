@@ -24,8 +24,5 @@ uploads/
 .DS_Store
 Thumbs.db
 
-# Tài liệu riêng (sơ đồ, file bảo vệ...) không lên git — trừ 2 tài liệu giải thích code bên dưới
-/docs/*
-!/docs/THUAT-TOAN.md
-!/docs/CAU-TRUC-FRONTEND.md
+# Báo cáo độ phủ test
 coverage/
