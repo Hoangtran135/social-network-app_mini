@@ -40,7 +40,7 @@ if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
     exit 1
 }
 $nodeMajor = [int]((node -v).TrimStart('v').Split('.')[0])
-if ($nodeMajor -lt 20) {
+if ($nodeMajor -lt 22) {
     Write-Host "Node.js $(node -v) is too old. Install Node.js 22 LTS from https://nodejs.org/ and re-run." -ForegroundColor Yellow
     exit 1
 }
@@ -166,4 +166,4 @@ Write-Host "  1. DNS: create A records for $Domain and www.$Domain pointing to t
 Write-Host "  2. Test: open http://$Domain in a browser."
 Write-Host "  3. HTTPS: .\deploy\enable-https-windows.ps1 -Domain $Domain -Email you@example.com"
 Write-Host "  4. (Optional) Demo data: npx tsx db/import-json.ts"
-Write-Host "  5. (Optional) Auto-deploy from GitHub: see deploy\setup-github-runner.md"
+Write-Host "  5. (Optional) Auto-deploy from GitHub: install a self-hosted GitHub Actions runner (labels: windows, vps)."

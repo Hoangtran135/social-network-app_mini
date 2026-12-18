@@ -21,10 +21,12 @@ export default tseslint.config(
       ...reactHooks.configs.recommended.rules,
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
       'no-empty': ['error', { allowEmptyCatch: true }],
+      'no-nested-ternary': 'error', // a ? b : c ? d : e rất khó đọc → dùng if hoặc tách thành hàm
       'react-refresh/only-export-components': [
         'warn',
         { allowConstantExport: true },
       ],
     },
   },
+  { files: ['tests/**'], rules: { 'no-nested-ternary': 'off' } },
 )
