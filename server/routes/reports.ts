@@ -73,6 +73,7 @@ reportsRouter.post('/', validate(createReportSchema), async (req, res) => {
     res.status(201).json({ ok: true });
     await emitToAdmins('report:new', { id: report.id, targetType, targetName: target.name });
   } catch (error) {
+    // Chỉ bắt lỗi trùng khoá (đã báo cáo nội dung này rồi); lỗi khác ném tiếp cho bộ xử lý lỗi chung.
     if ((error as Doc).code !== DUPLICATE_KEY) throw error;
     res.status(409).json({ error: 'Bạn đã báo cáo nội dung này rồi. Quản trị viên sẽ xem xét sớm.' });
   }

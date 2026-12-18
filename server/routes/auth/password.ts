@@ -22,6 +22,7 @@ passwordRouter.post('/forgot-password', validate(forgotPasswordSchema), async (r
     user.resetTokenExpires = expires;
     await user.save();
     const resetUrl = `${siteOrigin(req)}/reset-password?token=${secret}&email=${encodeURIComponent(user.email)}`;
+    // Gửi mail lỗi thì chỉ ghi log: vẫn trả ok như mọi trường hợp khác, để không lộ email nào có tài khoản.
     try {
       await sendPasswordResetEmail(user.email, resetUrl);
     } catch (error) {

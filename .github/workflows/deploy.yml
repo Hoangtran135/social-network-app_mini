@@ -1,7 +1,7 @@
 name: Deploy to production
 
-# Runs whenever a PR is merged into main (a merge produces a push event on main).
-# Requires a self-hosted GitHub Actions runner installed on the Windows VPS.
+# Chạy mỗi lần có code mới trên nhánh main (push thẳng hoặc gộp pull request).
+# Cần một GitHub Actions runner tự cài (self-hosted) trên VPS Windows.
 on:
   push:
     branches: [main]
@@ -13,9 +13,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          clean: false # keep .env, uploads/, node_modules/ between runs — they're gitignored, not part of the repo
+          clean: false # giữ lại .env, uploads/, node_modules/ giữa các lần chạy (các thư mục này không nằm trong git)
 
-      # Same script as a manual deploy: stop app (release file locks) -> npm ci -> build -> pm2 restart -> health check
+      # Dùng chung script với khi deploy bằng tay: dừng app (nhả khoá file) -> npm ci -> build -> pm2 restart -> kiểm tra /api/health
       - name: Deploy
         shell: powershell
         run: .\deploy\deploy-windows.ps1 -SkipPull
