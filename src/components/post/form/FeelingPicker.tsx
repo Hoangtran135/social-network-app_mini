@@ -1,8 +1,13 @@
 import React from 'react';
 import { FEELINGS } from './formTexts';
 
+interface FeelingPickerProps {
+  value: string;
+  onChange: (feeling: string) => void;
+}
+
 /** Các nút cảm xúc. Bấm lại cảm xúc đang chọn thì bỏ chọn (trả về chuỗi rỗng). */
-export const FeelingPicker: React.FC<{ value: string; onChange: (feeling: string) => void }> = ({ value, onChange }) => (
+export const FeelingPicker: React.FC<FeelingPickerProps> = ({ value, onChange }) => (
   <div className="flex flex-wrap gap-1.5">
     {FEELINGS.map((feeling) => {
       const isSelected = value === feeling;

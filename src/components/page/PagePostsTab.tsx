@@ -8,8 +8,12 @@ import { PostPageList } from '../post/PostPageList';
 import { PostFormModal } from '../post/PostFormModal';
 import { CreatePostBox } from '../post/CreatePostBox';
 
+interface PagePostsTabProps {
+  page: Page;
+}
+
 /** Tab "Bài viết" của Trang: quản trị viên có ô đăng bài (đăng với tư cách Trang); bên dưới là các bài (tải theo trang). */
-export const PagePostsTab: React.FC<{ page: Page }> = ({ page }) => {
+export const PagePostsTab: React.FC<PagePostsTabProps> = ({ page }) => {
   const [composing, setComposing] = useState(false);
   const isAdmin = !!page.myRole;
   const pages = usePostPages(`/pages/${page.id}/posts`, (post) => post.pageId === page.id, byPinnedThenNewest);

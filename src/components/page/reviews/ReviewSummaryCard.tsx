@@ -4,8 +4,12 @@ import { Stars } from '../../common/CommunityUi';
 
 const STARS_HIGH_TO_LOW = [5, 4, 3, 2, 1];
 
+interface ReviewSummaryCardProps {
+  summary: ReviewSummary;
+}
+
 /** Thẻ tổng quan: điểm trung bình, số đánh giá và thanh phân bố số sao (bao nhiêu người chấm 5 sao, 4 sao...). */
-export const ReviewSummaryCard: React.FC<{ summary: ReviewSummary }> = ({ summary }) => {
+export const ReviewSummaryCard: React.FC<ReviewSummaryCardProps> = ({ summary }) => {
   /** Độ dài thanh của mức sao: tỉ lệ số người chấm mức đó trên tổng số đánh giá. */
   const barPercent = (count: number) => (summary.count ? (count / summary.count) * 100 : 0);
 

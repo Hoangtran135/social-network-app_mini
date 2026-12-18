@@ -1,8 +1,15 @@
 import React from 'react';
 import { frameClass } from '../../utils/avatarFrames';
 
+interface AvatarProps {
+  src?: string;
+  size?: string;
+  online?: boolean;
+  className?: string;
+}
+
 /** Ảnh đại diện tròn; online = true thì có chấm xanh ở góc. */
-export const Avatar: React.FC<{ src?: string; size?: string; online?: boolean; className?: string }> = ({
+export const Avatar: React.FC<AvatarProps> = ({
   src,
   size = 'w-10 h-10',
   online,
@@ -19,8 +26,14 @@ export const Avatar: React.FC<{ src?: string; size?: string; online?: boolean; c
   </div>
 );
 
+interface AvatarFrameProps {
+  frame?: string;
+  className?: string;
+  children: React.ReactNode;
+}
+
 /** Khung quanh ảnh đại diện (vòng màu / dải màu). Không có khung thì trả nguyên ảnh, không thêm thẻ nào. */
-export const AvatarFrame: React.FC<{ frame?: string; className?: string; children: React.ReactNode }> = ({
+export const AvatarFrame: React.FC<AvatarFrameProps> = ({
   frame,
   className = '',
   children,
@@ -34,8 +47,14 @@ export const AvatarFrame: React.FC<{ frame?: string; className?: string; childre
   );
 };
 
+interface SquareAvatarProps {
+  item: { name: string; avatar?: string };
+  size?: string;
+  className?: string;
+}
+
 /** Ảnh vuông bo góc của một nhóm hoặc trang: có ảnh thì hiện ảnh, không thì ô màu kèm chữ cái đầu của tên. */
-export const SquareAvatar: React.FC<{ item: { name: string; avatar?: string }; size?: string; className?: string }> = ({
+export const SquareAvatar: React.FC<SquareAvatarProps> = ({
   item,
   size = 'size-12',
   className = '',

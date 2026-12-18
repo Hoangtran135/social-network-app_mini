@@ -5,7 +5,13 @@ import { User } from '../../types';
 // Danh sách bạn bè có ô tích chọn. Dùng khi gắn thẻ bạn bè (bài viết, bình luận) và khi tạo nhóm chat.
 // Nơi dùng tự giữ danh sách id đã chọn, thường cập nhật bằng toggleId (utils/toggleId.ts).
 
-export const FriendPicker: React.FC<{ friends: User[]; selectedIds: string[]; onToggle: (id: string) => void }> = ({ friends, selectedIds, onToggle }) => (
+interface FriendPickerProps {
+  friends: User[];
+  selectedIds: string[];
+  onToggle: (id: string) => void;
+}
+
+export const FriendPicker: React.FC<FriendPickerProps> = ({ friends, selectedIds, onToggle }) => (
   <div className="max-h-56 overflow-y-auto rounded-xl border border-slate-200 divide-y divide-slate-100">
     {friends.length === 0 && <p className="text-xs text-slate-400 text-center py-4">Bạn chưa có bạn bè nào.</p>}
     {friends.map((f) => {

@@ -14,8 +14,13 @@ function imageCellClass(total: number, index: number) {
   return 'aspect-square';
 }
 
+interface ImageGridProps {
+  images: string[];
+  onOpen: (image: string) => void;
+}
+
 /** Lưới ảnh: 1 ảnh = ảnh lớn; 2 ảnh = 2 cột; 3 ảnh = 1 ảnh lớn bên trái + 2 ảnh nhỏ; từ 4 ảnh = lưới 2x2 (ô thứ 4 hiện "+N" nếu còn nữa). */
-const ImageGrid: React.FC<{ images: string[]; onOpen: (image: string) => void }> = ({ images, onOpen }) => {
+const ImageGrid: React.FC<ImageGridProps> = ({ images, onOpen }) => {
   const shown = images.slice(0, 4);
   const hiddenCount = images.length - shown.length;
   const isSingle = images.length === 1;
@@ -41,8 +46,12 @@ const ImageGrid: React.FC<{ images: string[]; onOpen: (image: string) => void }>
   );
 };
 
+interface TopicTagsProps {
+  topics: string[];
+}
+
 /** Nhãn chủ đề của bài; bấm vào thì tìm các bài cùng chủ đề. */
-const TopicTags: React.FC<{ topics: string[] }> = ({ topics }) => (
+const TopicTags: React.FC<TopicTagsProps> = ({ topics }) => (
   <div className="px-5 pb-3 flex flex-wrap gap-1.5" aria-label="Nhãn chủ đề">
     {topics.map((id) => (
       <Link
@@ -56,7 +65,12 @@ const TopicTags: React.FC<{ topics: string[] }> = ({ topics }) => (
   </div>
 );
 
-export const PostBody: React.FC<{ post: Post; onOpenImage: (image: string) => void }> = ({ post, onOpenImage }) => (
+interface PostBodyProps {
+  post: Post;
+  onOpenImage: (image: string) => void;
+}
+
+export const PostBody: React.FC<PostBodyProps> = ({ post, onOpenImage }) => (
   <>
     {post.content && <PostContent text={post.content} collapsible className="px-5 pb-3 text-slate-800" />}
     {post.poll && <PollView postId={post.id} poll={post.poll} />}

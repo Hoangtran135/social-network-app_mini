@@ -8,8 +8,14 @@ import { DialogShell } from '../ui';
 // Báo cáo vi phạm tới QUẢN TRỊ HỆ THỐNG (khác báo cáo bài trong nhóm — gửi cho quản trị viên nhóm).
 // Dùng cho: bài viết, reel, bình luận, người dùng, nhóm, trang. Server chặn báo cáo trùng và tự báo cáo nội dung của chính mình.
 
+interface SystemReportDialogProps {
+  targetType: ReportTarget;
+  targetId: string;
+  onClose: () => void;
+}
+
 /** Hộp thoại chọn lý do (+ mô tả) rồi gửi. Gửi xong (hoặc đã báo cáo rồi) thì toast và đóng. */
-export const SystemReportDialog: React.FC<{ targetType: ReportTarget; targetId: string; onClose: () => void }> = ({ targetType, targetId, onClose }) => {
+export const SystemReportDialog: React.FC<SystemReportDialogProps> = ({ targetType, targetId, onClose }) => {
   const [reason, setReason] = useState<ReportReason>('spam');
   const [description, setDescription] = useState('');
   const { act, busy } = useManageAction();
@@ -39,8 +45,16 @@ export const SystemReportDialog: React.FC<{ targetType: ReportTarget; targetId: 
   );
 };
 
+interface ReportButtonProps {
+  targetType: ReportTarget;
+  targetId: string;
+  className?: string;
+  label?: string;
+  children: React.ReactNode;
+}
+
 /** Nút bấm mở hộp thoại báo cáo. className/children do nơi dùng quyết định để hợp với từng bố cục. */
-export const ReportButton: React.FC<{ targetType: ReportTarget; targetId: string; className?: string; label?: string; children: React.ReactNode }> = ({ targetType, targetId, className, label = 'Báo cáo vi phạm', children }) => {
+export const ReportButton: React.FC<ReportButtonProps> = ({ targetType, targetId, className, label = 'Báo cáo vi phạm', children }) => {
   const [open, setOpen] = useState(false);
   return (
     <>

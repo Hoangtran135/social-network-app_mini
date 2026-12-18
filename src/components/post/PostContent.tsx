@@ -17,7 +17,13 @@ function shortenPost(text: string) {
   return `${isFarBack ? head : head.slice(0, lastSpace)}…`;
 }
 
-export const PostContent: React.FC<{ text: string; className?: string; collapsible?: boolean }> = ({ text, className = '', collapsible = false }) => {
+interface PostContentProps {
+  text: string;
+  className?: string;
+  collapsible?: boolean;
+}
+
+export const PostContent: React.FC<PostContentProps> = ({ text, className = '', collapsible = false }) => {
   const [expanded, setExpanded] = useState(false);
   const shortText = collapsible ? shortenPost(text) : text;
   const isLong = shortText !== text;

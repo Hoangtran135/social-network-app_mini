@@ -3,13 +3,21 @@ import React from 'react';
 // "Skeleton" = khung xám nhấp nháy có hình dáng giống nội dung thật, hiện lúc dữ liệu đang tải
 // để người dùng biết sắp có gì và trang không bị nhảy khi dữ liệu về.
 
+interface SkeletonProps {
+  className?: string;
+}
+
 /** Một khối xám nhấp nháy; className quyết định kích thước và hình dáng. */
-export const Skeleton: React.FC<{ className?: string }> = ({ className = '' }) => (
+export const Skeleton: React.FC<SkeletonProps> = ({ className = '' }) => (
   <div aria-hidden="true" className={`animate-pulse rounded-lg bg-slate-200 ${className}`} />
 );
 
+interface PostSkeletonProps {
+  count?: number;
+}
+
 /** Khung bài viết giả hiện lúc đang tải bảng tin / trang theo hashtag. */
-export const PostSkeleton: React.FC<{ count?: number }> = ({ count = 3 }) => (
+export const PostSkeleton: React.FC<PostSkeletonProps> = ({ count = 3 }) => (
   <div role="status" aria-label="Đang tải bài viết">
     {Array.from({ length: count }, (_, index) => (
       <div key={index} className="card mb-5 p-5 space-y-3">
@@ -28,8 +36,12 @@ export const PostSkeleton: React.FC<{ count?: number }> = ({ count = 3 }) => (
   </div>
 );
 
+interface ListSkeletonProps {
+  count?: number;
+}
+
 /** Danh sách dòng giả (thông báo, bạn bè...) lúc đang tải. */
-export const ListSkeleton: React.FC<{ count?: number }> = ({ count = 5 }) => (
+export const ListSkeleton: React.FC<ListSkeletonProps> = ({ count = 5 }) => (
   <div role="status" aria-label="Đang tải danh sách" className="card rounded-2xl divide-y divide-slate-100">
     {Array.from({ length: count }, (_, index) => (
       <div key={index} className="p-4 flex items-center gap-3.5">

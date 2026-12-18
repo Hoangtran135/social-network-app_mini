@@ -8,8 +8,12 @@ import { PostCard } from './PostCard';
 // Bảng tin "Dành cho bạn": bài được server xếp theo độ hợp với SỞ THÍCH của bạn (chủ đề đã chọn, bài bạn hay thích / bình luận),
 // quan hệ với tác giả, độ mới và tương tác. Mỗi bài trùng sở thích có dòng "Vì bạn quan tâm …".
 
+interface WhyButtonProps {
+  reasons: string[];
+}
+
 /** "Vì sao tôi thấy bài này?": bấm để xem các lý do server dùng để gợi ý bài. */
-const WhyButton: React.FC<{ reasons: string[] }> = ({ reasons }) => {
+const WhyButton: React.FC<WhyButtonProps> = ({ reasons }) => {
   const [open, setOpen] = useState(false);
   return (
     <span className="relative inline-block ml-auto">

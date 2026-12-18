@@ -6,11 +6,16 @@ import { Story } from '../../../types';
 
 const STORY_EMOJIS = ['❤️', '🔥', '👏', '😮', '😂'];
 
+interface StoryReplyPanelProps {
+  story: Story;
+  onTypingChange: (typing: boolean) => void;
+}
+
 /**
  * Phần dưới story CỦA NGƯỜI KHÁC: thả cảm xúc, hoặc gõ trả lời (gửi thành tin nhắn cho người đăng).
  * onTypingChange(true) khi đang gõ để trình xem tạm dừng, không tự chuyển story.
  */
-export const StoryReplyPanel: React.FC<{ story: Story; onTypingChange: (typing: boolean) => void }> = ({ story, onTypingChange }) => {
+export const StoryReplyPanel: React.FC<StoryReplyPanelProps> = ({ story, onTypingChange }) => {
   const { reactToStory, sendMessage, getOrCreateConversation, showToast } = useSocial();
   const { currentUser } = useAuth();
   const [reply, setReply] = useState('');

@@ -11,11 +11,15 @@ import { PostPageList } from '../post/PostPageList';
 import { PostFormModal } from '../post/PostFormModal';
 import { CreatePostBox } from '../post/CreatePostBox';
 
+interface GroupPostsTabProps {
+  group: Group;
+}
+
 /**
  * Tab "Bài viết" của nhóm: ô đăng bài (thành viên), bài của mình đang chờ duyệt, rồi các bài đã duyệt (tải theo trang).
  * Nhóm riêng tư mà chưa tham gia thì chỉ hiện lời mời tham gia (không tải bài).
  */
-export const GroupPostsTab: React.FC<{ group: Group }> = ({ group }) => {
+export const GroupPostsTab: React.FC<GroupPostsTabProps> = ({ group }) => {
   const { currentUser } = useAuth();
   const { posts, loadPendingGroupPosts } = useSocial();
   const [composing, setComposing] = useState(false);

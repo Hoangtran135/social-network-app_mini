@@ -4,8 +4,12 @@ import { Users } from 'lucide-react';
 import { User } from '../../types';
 import { EmptyState } from '../ui';
 
+interface ProfileFriendsTabProps {
+  friends: User[];
+}
+
 /** Tab "Bạn bè": lưới thẻ bạn bè, bấm vào để mở trang cá nhân của họ. */
-export const ProfileFriendsTab: React.FC<{ friends: User[] }> = ({ friends }) => {
+export const ProfileFriendsTab: React.FC<ProfileFriendsTabProps> = ({ friends }) => {
   if (friends.length === 0) return <EmptyState icon={Users} title="Chưa có bạn bè nào" />;
   return (
     <div className="card p-4 sm:p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">

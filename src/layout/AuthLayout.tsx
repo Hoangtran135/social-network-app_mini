@@ -6,7 +6,12 @@ import { useTheme } from '../context/ThemeContext';
 // Khung chung cho 4 trang chưa đăng nhập (đăng nhập, đăng ký, quên / đặt lại mật khẩu):
 // logo SocialNet ở trên, một thẻ trắng ở giữa chứa nội dung. Kèm vài mảnh giao diện mà cả 4 trang cùng dùng.
 
-export const AuthLayout: React.FC<{ subtitle: string; children: React.ReactNode }> = ({ subtitle, children }) => {
+interface AuthLayoutProps {
+  subtitle: string;
+  children: React.ReactNode;
+}
+
+export const AuthLayout: React.FC<AuthLayoutProps> = ({ subtitle, children }) => {
   const { resolved, toggle } = useTheme();
   return (
   <div className="bg-auth min-h-screen flex items-center justify-center px-4 py-8 relative">
@@ -27,17 +32,31 @@ export const AuthLayout: React.FC<{ subtitle: string; children: React.ReactNode 
   );
 };
 
-export const SubmitButton: React.FC<{ loading: boolean; children: React.ReactNode }> = ({ loading, children }) => (
+interface SubmitButtonProps {
+  loading: boolean;
+  children: React.ReactNode;
+}
+
+export const SubmitButton: React.FC<SubmitButtonProps> = ({ loading, children }) => (
   <button type="submit" disabled={loading} className="btn-primary w-full">
     {loading && <Loader2 className="w-4 h-4 animate-spin" />}
     {children}
   </button>
 );
 
-export const ErrorBox: React.FC<{ message: string }> = ({ message }) =>
+interface ErrorBoxProps {
+  message: string;
+}
+
+export const ErrorBox: React.FC<ErrorBoxProps> = ({ message }) =>
   message ? <div role="alert" className="p-3 mb-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">{message}</div> : null;
 
-export const SuccessMessage: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
+interface SuccessMessageProps {
+  title: string;
+  children: React.ReactNode;
+}
+
+export const SuccessMessage: React.FC<SuccessMessageProps> = ({ title, children }) => (
   <div className="text-center py-4 space-y-3">
     <CheckCircle2 className="w-12 h-12 text-emerald-600 mx-auto" />
     <h3 className="page-title">{title}</h3>

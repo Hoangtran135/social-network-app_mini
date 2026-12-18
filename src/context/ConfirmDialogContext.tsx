@@ -8,7 +8,11 @@ type ConfirmFn = (message: string) => Promise<boolean>;
 
 const ConfirmDialogContext = createContext<ConfirmFn | null>(null);
 
-export const ConfirmDialogProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+interface ConfirmDialogProviderProps {
+  children: React.ReactNode;
+}
+
+export const ConfirmDialogProvider: React.FC<ConfirmDialogProviderProps> = ({ children }) => {
   const [message, setMessage] = useState<string | null>(null);
   // Giữ hàm "resolve" của Promise đang chờ, để khi người dùng bấm nút thì trả kết quả true / false
   const resolveRef = useRef<(ok: boolean) => void>(() => {});

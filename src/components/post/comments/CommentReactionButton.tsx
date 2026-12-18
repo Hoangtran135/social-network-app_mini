@@ -7,8 +7,13 @@ import { Comment } from '../../../types';
 import { REACTIONS, REACTION_TYPES } from '../../../utils/reactions';
 import { reactionsOf } from './sortComments';
 
+interface CommentReactionButtonProps {
+  postId: string;
+  comment: Comment;
+}
+
 /** Nút "Thích" của bình luận: bấm nhanh để thích / bỏ thích; rê chuột hoặc nhấn giữ để chọn cảm xúc khác. */
-export const CommentReactionButton: React.FC<{ postId: string; comment: Comment }> = ({ postId, comment }) => {
+export const CommentReactionButton: React.FC<CommentReactionButtonProps> = ({ postId, comment }) => {
   const { currentUser } = useAuth();
   const { reactToComment } = useSocial();
   const picker = useReactionPicker();

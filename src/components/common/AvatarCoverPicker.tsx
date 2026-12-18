@@ -8,8 +8,13 @@ import { SquareAvatar } from '../ui';
 
 type Upload = ReturnType<typeof useFileUpload>;
 
+interface UploadButtonProps {
+  upload: Upload;
+  text: string;
+}
+
 /** Nút chọn ảnh: đang tải lên thì hiện vòng xoay và tạm khoá nút. */
-const UploadButton: React.FC<{ upload: Upload; text: string }> = ({ upload, text }) => (
+const UploadButton: React.FC<UploadButtonProps> = ({ upload, text }) => (
   <>
     <input ref={upload.inputRef} type="file" accept="image/*" className="hidden" onChange={upload.onChange} />
     <button type="button" onClick={upload.open} disabled={upload.isUploading} className="btn-secondary btn-sm">
@@ -18,13 +23,15 @@ const UploadButton: React.FC<{ upload: Upload; text: string }> = ({ upload, text
   </>
 );
 
-export const AvatarCoverPicker: React.FC<{
+interface AvatarCoverPickerProps {
   name: string;
   avatar: string;
   avatarButtonText: string; // vd "Đổi ảnh nhóm"
   onAvatarChange: (url: string) => void;
   onCoverChange: (url: string) => void;
-}> = ({ name, avatar, avatarButtonText, onAvatarChange, onCoverChange }) => {
+}
+
+export const AvatarCoverPicker: React.FC<AvatarCoverPickerProps> = ({ name, avatar, avatarButtonText, onAvatarChange, onCoverChange }) => {
   const avatarUpload = useFileUpload((files) => onAvatarChange(files[0].url));
   const coverUpload = useFileUpload((files) => onCoverChange(files[0].url));
   return (

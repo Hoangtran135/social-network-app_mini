@@ -8,8 +8,13 @@ function fullUrl(website: string) {
   return `https://${website}`;
 }
 
+interface ProfileAboutTabProps {
+  user: User;
+  isMe: boolean;
+}
+
 /** Tab "Giới thiệu": bảng đầy đủ các thông tin; mục nào trống thì ghi "Chưa cập nhật". */
-export const ProfileAboutTab: React.FC<{ user: User; isMe: boolean }> = ({ user, isMe }) => {
+export const ProfileAboutTab: React.FC<ProfileAboutTabProps> = ({ user, isMe }) => {
   const websiteLink = user.website && (
     <a href={fullUrl(user.website)} target="_blank" rel="noreferrer noopener" className="text-blue-600 hover:underline break-all">
       {user.website}

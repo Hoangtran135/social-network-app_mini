@@ -14,7 +14,12 @@ import { StoryReplyPanel } from './viewer/StoryReplyPanel';
 // bấm nửa trái / phải để lùi / tiến. Story của mình: xem ai đã xem, xoá. Story người khác: thả cảm xúc hoặc trả lời
 // (gửi thành tin nhắn cho người đăng). Các phần con nằm trong thư mục viewer/.
 
-export const StoryViewer: React.FC<{ startIndex: number; onClose: () => void }> = ({ startIndex, onClose }) => {
+interface StoryViewerProps {
+  startIndex: number;
+  onClose: () => void;
+}
+
+export const StoryViewer: React.FC<StoryViewerProps> = ({ startIndex, onClose }) => {
   const { stories: allStories, viewStory, deleteStory } = useSocial();
   const { currentUser } = useAuth();
   const confirm = useConfirm();

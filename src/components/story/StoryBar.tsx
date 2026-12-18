@@ -9,7 +9,11 @@ import { StoryViewer } from './StoryViewer';
 // Chưa có story nào → không hiện thanh (nút "Tạo tin" nằm trong ô đăng bài, xem FeedPage) cho đầu bảng tin gọn.
 // onCreate: mở hộp thoại tạo tin (hộp thoại do FeedPage giữ, dùng chung với nút trong ô đăng bài).
 
-export const StoryBar: React.FC<{ onCreate: () => void }> = ({ onCreate }) => {
+interface StoryBarProps {
+  onCreate: () => void;
+}
+
+export const StoryBar: React.FC<StoryBarProps> = ({ onCreate }) => {
   const { stories } = useSocial();
   const { currentUser } = useAuth();
   const [viewingIndex, setViewingIndex] = useState<number | null>(null);

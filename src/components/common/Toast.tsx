@@ -16,8 +16,12 @@ const STYLES = {
 
 type ToastData = NonNullable<ReturnType<typeof useSocial>['toast']>;
 
+interface OpenableTextProps {
+  toast: ToastData;
+}
+
 /** Chữ của toast bấm được (thông báo / tin nhắn mới): bấm vào mở đúng nội dung (bài viết, bình luận, nhóm, cửa sổ chat...) rồi tắt toast. Tách riêng để toast thường không cần Router. */
-const OpenableText: React.FC<{ toast: ToastData }> = ({ toast }) => {
+const OpenableText: React.FC<OpenableTextProps> = ({ toast }) => {
   const { dismissToast } = useSocial();
   const openNotification = useOpenNotification();
   const { openChat } = useChatWindows();

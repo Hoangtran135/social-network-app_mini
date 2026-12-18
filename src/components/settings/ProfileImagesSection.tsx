@@ -5,8 +5,14 @@ import { AvatarFrame } from '../ui';
 
 type Upload = ReturnType<typeof useFileUpload>;
 
+interface PickImageButtonProps {
+  upload: Upload;
+  label: string;
+  className?: string;
+}
+
 /** Nút chọn ảnh kèm ô chọn tệp ẩn; hiện vòng xoay khi đang upload. */
-const PickImageButton: React.FC<{ upload: Upload; label: string; className?: string }> = ({ upload, label, className = '' }) => (
+const PickImageButton: React.FC<PickImageButtonProps> = ({ upload, label, className = '' }) => (
   <>
     <input ref={upload.inputRef} type="file" accept="image/*" className="hidden" onChange={upload.onChange} />
     <button

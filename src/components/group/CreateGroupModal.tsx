@@ -12,7 +12,11 @@ import { TopicField } from '../common/TopicPicker';
 // Hộp thoại tạo nhóm mới: tên, mô tả, quyền riêng tư (công khai / riêng tư), nội quy (mỗi dòng một điều),
 // câu hỏi khi xin vào (tối đa 3) và bật / tắt duyệt bài. Tạo xong chuyển tới trang nhóm.
 
-export const CreateGroupModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
+interface CreateGroupModalProps {
+  onClose: () => void;
+}
+
+export const CreateGroupModal: React.FC<CreateGroupModalProps> = ({ onClose }) => {
   const { showToast } = useSocial();
   const navigate = useNavigate();
   const [name, setName] = useState('');

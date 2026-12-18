@@ -1,8 +1,15 @@
 import React from 'react';
 import { LucideIcon } from 'lucide-react';
 
+interface MenuItemProps {
+  icon: LucideIcon;
+  label: string;
+  onClick: () => void;
+  danger?: boolean;
+}
+
 /** Một dòng trong menu thả xuống của bài viết. danger = chữ đỏ (dùng cho các nút xoá). */
-export const MenuItem: React.FC<{ icon: LucideIcon; label: string; onClick: () => void; danger?: boolean }> = ({
+export const MenuItem: React.FC<MenuItemProps> = ({
   icon: Icon,
   label,
   onClick,

@@ -3,8 +3,13 @@ import { Image as ImageIcon, Loader2, Paperclip, Send, Smile, Video as VideoIcon
 import { MessageDraft } from './useMessageDraft';
 import { QUICK_EMOJIS } from './chatHelpers';
 
+interface MessageInputProps {
+  draft: MessageDraft;
+  color: string;
+}
+
 /** Phần dưới cùng của cửa sổ chat: tệp chờ gửi, hàng emoji nhanh, ô nhập và các nút. */
-export const MessageInput: React.FC<{ draft: MessageDraft; color: string }> = ({ draft, color }) => {
+export const MessageInput: React.FC<MessageInputProps> = ({ draft, color }) => {
   const [panel, setPanel] = useState<'emoji' | 'attach' | null>(null);
   const { imageUpload, videoUpload } = draft;
   const isUploading = imageUpload.isUploading || videoUpload.isUploading;

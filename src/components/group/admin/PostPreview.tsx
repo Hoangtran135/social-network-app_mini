@@ -6,7 +6,11 @@ import { PostContent } from '../../post/PostContent';
 // Bản xem trước một bài viết trong tab Quản trị nhóm (bài chờ duyệt, bài bị báo cáo):
 // hiện đủ chữ, ảnh, video và các lựa chọn thăm dò để quản trị viên xem rồi mới quyết định duyệt hay xoá.
 
-export const PostPreview: React.FC<{ post: Post }> = ({ post }) => (
+interface PostPreviewProps {
+  post: Post;
+}
+
+export const PostPreview: React.FC<PostPreviewProps> = ({ post }) => (
   <div className="mt-2 space-y-2">
     {post.content ? <PostContent text={post.content} collapsible className="text-sm text-slate-800" /> : <MutedText>(bài viết không có chữ)</MutedText>}
 

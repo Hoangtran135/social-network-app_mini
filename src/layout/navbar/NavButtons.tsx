@@ -9,15 +9,17 @@ const NAV_TAB =
 const NAV_TAB_ACTIVE = 'text-blue-600 after:bg-blue-600';
 const NAV_TAB_IDLE = 'text-slate-500 hover:bg-slate-100 after:bg-transparent';
 
-/** Một tab ở giữa thanh điều hướng (Trang chủ, Bạn bè...): icon + huy hiệu đếm số; đang mở thì có gạch xanh bên dưới. */
-export const NavIconLink: React.FC<{
+interface NavIconLinkProps {
   to: string;
   title: string;
   icon: LucideIcon;
   active: boolean;
   badge?: number;
   className?: string;
-}> = ({ to, title, icon: Icon, active, badge = 0, className = 'flex' }) => (
+}
+
+/** Một tab ở giữa thanh điều hướng (Trang chủ, Bạn bè...): icon + huy hiệu đếm số; đang mở thì có gạch xanh bên dưới. */
+export const NavIconLink: React.FC<NavIconLinkProps> = ({ to, title, icon: Icon, active, badge = 0, className = 'flex' }) => (
   <Link
     to={to}
     title={title}
@@ -33,14 +35,16 @@ export const NavIconLink: React.FC<{
   </Link>
 );
 
-/** Nút tròn có icon và huy hiệu đỏ đếm số chưa đọc (mở menu tin nhắn / thông báo). */
-export const BadgeButton: React.FC<{
+interface BadgeButtonProps {
   icon: LucideIcon;
   label: string;
   count: number;
   active?: boolean;
   onClick: () => void;
-}> = ({ icon: Icon, label, count, active, onClick }) => (
+}
+
+/** Nút tròn có icon và huy hiệu đỏ đếm số chưa đọc (mở menu tin nhắn / thông báo). */
+export const BadgeButton: React.FC<BadgeButtonProps> = ({ icon: Icon, label, count, active, onClick }) => (
   <button onClick={onClick} aria-label={label} aria-expanded={active} className={`icon-btn ${active ? 'icon-btn--active' : ''}`}>
     <Icon className="w-5 h-5" />
     <CountBadge count={count} className="absolute -top-1 -right-1 ring-2 ring-white" />

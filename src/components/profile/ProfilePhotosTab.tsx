@@ -3,11 +3,15 @@ import { Image as ImageIcon } from 'lucide-react';
 import { PostPages } from '../../hooks/usePostPages';
 import { EmptyState, LoadMoreButton } from '../ui';
 
+interface ProfilePhotosTabProps {
+  pages: PostPages;
+}
+
 /**
  * Tab "Hình ảnh": ảnh lấy từ các bài đã tải. Còn bài cũ hơn thì có nút tải thêm để thấy ảnh trong đó.
  * Dùng Set để bỏ ảnh trùng (một ảnh có thể nằm ở nhiều bài, vd bài chia sẻ lại).
  */
-export const ProfilePhotosTab: React.FC<{ pages: PostPages }> = ({ pages }) => {
+export const ProfilePhotosTab: React.FC<ProfilePhotosTabProps> = ({ pages }) => {
   const photos = [...new Set(pages.list.flatMap((post) => post.images || []))];
   const emptyTitle = pages.hasMore ? 'Các bài gần đây không có hình ảnh' : 'Chưa có hình ảnh nào';
 

@@ -3,8 +3,14 @@ import { Eye } from 'lucide-react';
 import { Story } from '../../../types';
 import { timeAgo } from '../../../utils/format';
 
+interface StoryOwnerPanelProps {
+  story: Story;
+  showViewers: boolean;
+  onToggleViewers: () => void;
+}
+
 /** Phần dưới story CỦA MÌNH: số người đã xem (bấm để xem danh sách) và các cảm xúc nhận được. */
-export const StoryOwnerPanel: React.FC<{ story: Story; showViewers: boolean; onToggleViewers: () => void }> = ({
+export const StoryOwnerPanel: React.FC<StoryOwnerPanelProps> = ({
   story,
   showViewers,
   onToggleViewers,

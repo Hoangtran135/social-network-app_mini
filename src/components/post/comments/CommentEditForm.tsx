@@ -2,8 +2,14 @@ import React, { useState } from 'react';
 import { useSocial } from '../../../context/SocialContext';
 import { Comment } from '../../../types';
 
+interface CommentEditFormProps {
+  postId: string;
+  comment: Comment;
+  onDone: () => void;
+}
+
 /** Ô sửa nội dung một bình luận. Bình luận có ảnh thì được để trống chữ. */
-export const CommentEditForm: React.FC<{ postId: string; comment: Comment; onDone: () => void }> = ({
+export const CommentEditForm: React.FC<CommentEditFormProps> = ({
   postId,
   comment,
   onDone,

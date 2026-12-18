@@ -22,8 +22,14 @@ interface CommentItemProps {
   children?: React.ReactNode; // các câu trả lời (chỉ bình luận gốc mới có)
 }
 
+interface ReplyFormProps {
+  postId: string;
+  comment: Comment;
+  onDone: () => void;
+}
+
 /** Ô trả lời một bình luận. Gửi lỗi thì giữ nguyên nội dung để không phải gõ lại. */
-const ReplyForm: React.FC<{ postId: string; comment: Comment; onDone: () => void }> = ({ postId, comment, onDone }) => {
+const ReplyForm: React.FC<ReplyFormProps> = ({ postId, comment, onDone }) => {
   const { addComment } = useSocial();
   const [reply, setReply] = useState('');
   const submit = async (e: React.FormEvent) => {
@@ -47,8 +53,12 @@ const ReplyForm: React.FC<{ postId: string; comment: Comment; onDone: () => void
   );
 };
 
+interface CommentBubbleProps {
+  comment: Comment;
+}
+
 /** Bong bóng nội dung: tên người viết, chữ, người được gắn thẻ, ảnh. */
-const CommentBubble: React.FC<{ comment: Comment }> = ({ comment }) => (
+const CommentBubble: React.FC<CommentBubbleProps> = ({ comment }) => (
   <div className="bg-white rounded-2xl p-2.5 border border-slate-200 inline-block max-w-full text-xs">
     <Link to={`/profile/${comment.author.id}`} className="font-semibold text-slate-900 hover:underline">
       {comment.author.name}

@@ -5,8 +5,12 @@ import { timeAgo } from '../../../utils/format';
 import { Avatar, EmptyState } from '../../ui';
 import { Stars } from '../../common/CommunityUi';
 
+interface ReviewListProps {
+  reviews: PageReview[];
+}
+
 /** Danh sách các đánh giá: ảnh, tên, thời gian, số sao, nhận xét. Đánh giá của mình có nhãn "Của bạn". */
-export const ReviewList: React.FC<{ reviews: PageReview[] }> = ({ reviews }) => {
+export const ReviewList: React.FC<ReviewListProps> = ({ reviews }) => {
   if (reviews.length === 0) {
     return <EmptyState icon={Star} title="Chưa có đánh giá nào" description="Hãy là người đầu tiên chia sẻ cảm nhận về trang này." />;
   }

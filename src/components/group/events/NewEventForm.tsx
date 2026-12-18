@@ -13,8 +13,14 @@ export interface NewEventData {
 
 const EMPTY_FORM = { title: '', startsAt: '', endsAt: '', location: '', description: '' };
 
+interface NewEventFormProps {
+  busy: boolean;
+  onSubmit: (data: NewEventData) => void;
+  onCancel: () => void;
+}
+
 /** Form "Sự kiện mới" (chỉ quản trị viên nhóm thấy): tên, giờ bắt đầu / kết thúc, địa điểm, mô tả. */
-export const NewEventForm: React.FC<{ busy: boolean; onSubmit: (data: NewEventData) => void; onCancel: () => void }> = ({
+export const NewEventForm: React.FC<NewEventFormProps> = ({
   busy,
   onSubmit,
   onCancel,

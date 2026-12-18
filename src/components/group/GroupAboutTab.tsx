@@ -6,8 +6,12 @@ const PRIVACY_TEXT = {
   private: 'Riêng tư — chỉ thành viên xem được bài viết; người mới phải được quản trị viên duyệt.',
 };
 
+interface GroupAboutTabProps {
+  group: Group;
+}
+
 /** Tab "Giới thiệu" của nhóm: mô tả, quyền riêng tư, nội quy, ngày tạo. (Cũng hiện bên trái tab Bài viết trên màn hình lớn.) */
-export const GroupAboutTab: React.FC<{ group: Group }> = ({ group }) => (
+export const GroupAboutTab: React.FC<GroupAboutTabProps> = ({ group }) => (
   <div className="card p-5 sm:p-6 space-y-5">
     <section>
       <h3 className="section-title mb-1">Giới thiệu</h3>

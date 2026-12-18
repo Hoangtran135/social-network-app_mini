@@ -9,11 +9,16 @@ import { ReportButton } from '../common/SystemReport';
 import { Stars, TopicBadges } from '../common/CommunityUi';
 import { categoryLabel } from './pageUi';
 
+interface PageInfoHeaderProps {
+  page: Page;
+  reload: () => Promise<void>;
+}
+
 /**
  * Phần đầu trang của một Trang: ảnh bìa, ảnh, tên, danh mục, số người theo dõi, điểm đánh giá, vai trò của mình,
  * nút báo cáo, nút hành động (vd "Đặt hàng") và nút Theo dõi.
  */
-export const PageInfoHeader: React.FC<{ page: Page; reload: () => Promise<void> }> = ({ page, reload }) => {
+export const PageInfoHeader: React.FC<PageInfoHeaderProps> = ({ page, reload }) => {
   const { act, busy } = useManageAction(reload);
 
   const toggleFollow = () => {

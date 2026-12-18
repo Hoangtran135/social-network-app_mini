@@ -56,7 +56,11 @@ function useChatWindowsState() {
 
 const ChatWindowsContext = createContext<ReturnType<typeof useChatWindowsState> | null>(null);
 
-export const ChatWindowsProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+interface ChatWindowsProviderProps {
+  children: React.ReactNode;
+}
+
+export const ChatWindowsProvider: React.FC<ChatWindowsProviderProps> = ({ children }) => (
   <ChatWindowsContext.Provider value={useChatWindowsState()}>{children}</ChatWindowsContext.Provider>
 );
 

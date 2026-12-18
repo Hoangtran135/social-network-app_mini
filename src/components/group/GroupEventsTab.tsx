@@ -20,7 +20,11 @@ function rsvpMessage(isUndo: boolean, status: RsvpStatus) {
   return 'Đã đánh dấu quan tâm.';
 }
 
-export const GroupEventsTab: React.FC<{ group: Group }> = ({ group }) => {
+interface GroupEventsTabProps {
+  group: Group;
+}
+
+export const GroupEventsTab: React.FC<GroupEventsTabProps> = ({ group }) => {
   const { currentUser } = useAuth();
   const confirm = useConfirm();
   const [scope, setScope] = useState<EventScope>('upcoming');

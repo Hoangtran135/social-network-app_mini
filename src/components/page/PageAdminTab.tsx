@@ -13,7 +13,12 @@ import { PageInsightsSection } from './admin/PageInsightsSection';
 // Tab "Quản trị" của Trang (chủ trang + quản trị viên): thông tin trang, quản trị viên, người theo dõi, xoá trang.
 // Mỗi mục là một file riêng trong thư mục admin/.
 
-export const PageAdminTab: React.FC<{ page: Page; reload: () => void }> = ({ page, reload }) => {
+interface PageAdminTabProps {
+  page: Page;
+  reload: () => void;
+}
+
+export const PageAdminTab: React.FC<PageAdminTabProps> = ({ page, reload }) => {
   const navigate = useNavigate();
   const confirm = useConfirm();
   const { act, busy } = useManageAction();

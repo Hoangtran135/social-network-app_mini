@@ -13,7 +13,11 @@ import { categoryLabel } from '../../components/page/pageUi';
 
 // Kiểm duyệt nhóm và trang (/admin/groups): hai tab, tìm theo tên, gỡ nhóm / trang vi phạm (xoá kèm bài viết, bình luận).
 
-const GroupsTable: React.FC<{ search: string }> = ({ search }) => {
+interface GroupsTableProps {
+  search: string;
+}
+
+const GroupsTable: React.FC<GroupsTableProps> = ({ search }) => {
   const confirm = useConfirm();
   const list = useAdminList<AdminGroup>('/admin/groups', 'groups', { q: search });
   const { act, busy } = useManageAction(list.reload);
@@ -66,7 +70,11 @@ const GroupsTable: React.FC<{ search: string }> = ({ search }) => {
   );
 };
 
-const PagesTable: React.FC<{ search: string }> = ({ search }) => {
+interface PagesTableProps {
+  search: string;
+}
+
+const PagesTable: React.FC<PagesTableProps> = ({ search }) => {
   const confirm = useConfirm();
   const list = useAdminList<AdminPage>('/admin/pages', 'pages', { q: search });
   const { act, busy } = useManageAction(list.reload);

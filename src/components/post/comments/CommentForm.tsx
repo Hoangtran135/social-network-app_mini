@@ -9,8 +9,12 @@ import { UserLinks } from '../../ui';
 import { FriendPicker } from '../../common/FriendPicker';
 import { MentionSuggestions } from '../MentionSuggestions';
 
+interface CommentFormProps {
+  postId: string;
+}
+
 /** Ô viết bình luận mới: chữ, một ảnh đính kèm, gắn thẻ bạn bè (gõ @ hoặc chọn từ danh sách). */
-export const CommentForm: React.FC<{ postId: string }> = ({ postId }) => {
+export const CommentForm: React.FC<CommentFormProps> = ({ postId }) => {
   const { currentUser } = useAuth();
   const { addComment, friends } = useSocial();
   const [text, setText] = useState('');

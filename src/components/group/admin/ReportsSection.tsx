@@ -10,7 +10,12 @@ import { PostPreview } from './PostPreview';
 
 // Mục "Báo cáo từ thành viên" của tab Quản trị nhóm: bỏ qua báo cáo hoặc xoá bài bị báo cáo.
 
-export const Reports: React.FC<{ group: Group; reload: () => void }> = ({ group, reload }) => {
+interface ReportsProps {
+  group: Group;
+  reload: () => void;
+}
+
+export const Reports: React.FC<ReportsProps> = ({ group, reload }) => {
   const confirm = useConfirm();
   const [reports, setReports] = useState<GroupReport[] | null>(null);
   const [failed, setFailed] = useState(false);

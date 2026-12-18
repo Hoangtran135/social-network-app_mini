@@ -14,8 +14,12 @@ import { PostCardDialog } from './PostCardDialogs';
 
 const ACTION_BUTTON = 'py-2 rounded-xl flex items-center justify-center gap-1.5 sm:gap-2 hover:bg-slate-100';
 
+interface ReactionButtonProps {
+  post: Post;
+}
+
 /** Nút Thích kèm bảng chọn cảm xúc. Bấm nhanh: chưa thả thì thả "Thích", đã thả thì bấm lại để bỏ (server tự xử lý). */
-const ReactionButton: React.FC<{ post: Post }> = ({ post }) => {
+const ReactionButton: React.FC<ReactionButtonProps> = ({ post }) => {
   const { currentUser } = useAuth();
   const { toggleReaction } = useSocial();
   const picker = useReactionPicker();
@@ -64,8 +68,12 @@ const ReactionButton: React.FC<{ post: Post }> = ({ post }) => {
   );
 };
 
+interface ShareButtonProps {
+  onOpenDialog: (dialog: PostCardDialog) => void;
+}
+
 /** Nút Chia sẻ: mở menu chọn chia sẻ lên trang cá nhân hoặc gửi qua tin nhắn. */
-const ShareButton: React.FC<{ onOpenDialog: (dialog: PostCardDialog) => void }> = ({ onOpenDialog }) => {
+const ShareButton: React.FC<ShareButtonProps> = ({ onOpenDialog }) => {
   const [open, setOpen] = useState(false);
   const menuRef = useClickOutside(() => setOpen(false));
   const choose = (dialog: PostCardDialog) => () => {
@@ -87,12 +95,14 @@ const ShareButton: React.FC<{ onOpenDialog: (dialog: PostCardDialog) => void }> 
   );
 };
 
-export const PostActions: React.FC<{
+interface PostActionsProps {
   post: Post;
   commentsOpen: boolean;
   onToggleComments: () => void;
   onOpenDialog: (dialog: PostCardDialog) => void;
-}> = ({ post, commentsOpen, onToggleComments, onOpenDialog }) => {
+}
+
+export const PostActions: React.FC<PostActionsProps> = ({ post, commentsOpen, onToggleComments, onOpenDialog }) => {
   const { toggleSavePost } = useSocial();
   const isGroupPost = !!post.groupId;
   const hasStats = post.reactions.length > 0 || post.commentsCount > 0 || post.sharesCount > 0;

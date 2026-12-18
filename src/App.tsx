@@ -57,26 +57,38 @@ const ConnectionError: React.FC = () => {
   );
 };
 
+interface RequireLoginProps {
+  children: React.ReactNode;
+}
+
 /** Trang cần đăng nhập: đang kiểm tra token thì hiện vòng xoay, lỗi kết nối thì cho thử lại, chưa đăng nhập thì chuyển về /login. */
-const RequireLogin: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+const RequireLogin: React.FC<RequireLoginProps> = ({ children }) => {
   const { currentUser, isLoading, connectionFailed } = useAuth();
   if (isLoading) return <div className="min-h-screen"><PageLoading /></div>;
   if (connectionFailed) return <ConnectionError />;
   return currentUser ? <>{children}</> : <Navigate to="/login" replace />;
 };
 
+interface GuestOnlyProps {
+  children: React.ReactNode;
+}
+
 /**
  * Trang dành cho người CHƯA đăng nhập (đăng nhập, đăng ký, quên mật khẩu): đã đăng nhập rồi thì về bảng tin.
  * (Xác minh email và đặt lại mật khẩu KHÔNG dùng: người dùng hay bấm liên kết trong email khi đang đăng nhập.)
  */
-const GuestOnly: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+const GuestOnly: React.FC<GuestOnlyProps> = ({ children }) => {
   const { currentUser, isLoading } = useAuth();
   if (isLoading) return <div className="min-h-screen"><PageLoading /></div>;
   return currentUser ? <Navigate to="/" replace /> : <>{children}</>;
 };
 
+interface RequireAdminProps {
+  children: React.ReactNode;
+}
+
 /** Trang chỉ dành cho quản trị hệ thống (đặt TRONG RequireLogin): người dùng thường bị đưa về bảng tin. Quyền bị thu hồi lúc đang xem cũng bị đưa ra ngay. */
-const RequireAdmin: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+const RequireAdmin: React.FC<RequireAdminProps> = ({ children }) => {
   const { currentUser } = useAuth();
   return currentUser?.role === 'admin' ? <>{children}</> : <Navigate to="/" replace />;
 };
@@ -145,8 +157,12 @@ export const AppRoutes: React.FC = () => (
   </Routes>
 );
 
+interface AppProvidersProps {
+  children: React.ReactNode;
+}
+
 /** Các Provider dùng chung. Thứ tự lồng quan trọng: SocialProvider cần biết ai đang đăng nhập nên phải nằm TRONG AuthProvider. */
-export const AppProviders: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+export const AppProviders: React.FC<AppProvidersProps> = ({ children }) => (
   <ThemeProvider>
     <ConfirmDialogProvider>
       <AuthProvider>

@@ -8,7 +8,14 @@ import { PageHeader, FormField } from '../../components/ui';
 
 // Trang cài đặt (/settings): lối vào Chỉnh sửa hồ sơ và Danh sách chặn, và form đổi mật khẩu (phải nhập đúng mật khẩu hiện tại).
 
-const SettingsLink: React.FC<{ to: string; icon: LucideIcon; title: string; description: string }> = ({ to, icon: Icon, title, description }) => (
+interface SettingsLinkProps {
+  to: string;
+  icon: LucideIcon;
+  title: string;
+  description: string;
+}
+
+const SettingsLink: React.FC<SettingsLinkProps> = ({ to, icon: Icon, title, description }) => (
   <Link to={to} className="flex items-center justify-between gap-3 p-4 sm:p-5 hover:bg-slate-50 transition-colors">
     <div className="flex items-center gap-3 min-w-0">
       <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">

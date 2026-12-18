@@ -14,13 +14,26 @@ import { RoleBadge } from './groupUi';
 // Tab "Thành viên" của trang nhóm: danh sách thành viên (chủ nhóm → quản trị viên → thành viên) và menu quản lý.
 // Chủ nhóm: bổ nhiệm / gỡ quản trị viên, chuyển quyền chủ nhóm, xoá thành viên. Quản trị viên: chỉ xoá thành viên thường.
 
-const MenuButton: React.FC<{ icon: typeof Crown; label: string; onClick: () => void; danger?: boolean }> = ({ icon: Icon, label, onClick, danger }) => (
+interface MenuButtonProps {
+  icon: typeof Crown;
+  label: string;
+  onClick: () => void;
+  danger?: boolean;
+}
+
+const MenuButton: React.FC<MenuButtonProps> = ({ icon: Icon, label, onClick, danger }) => (
   <button onClick={onClick} className={`w-full px-3.5 py-2.5 text-left flex items-center gap-2.5 hover:bg-slate-50 whitespace-nowrap ${danger ? 'text-rose-600' : 'text-slate-700'}`}>
     <Icon className="w-4 h-4" /> {label}
   </button>
 );
 
-const MemberRow: React.FC<{ group: Group; member: GroupMember; reload: () => void }> = ({ group, member, reload }) => {
+interface MemberRowProps {
+  group: Group;
+  member: GroupMember;
+  reload: () => void;
+}
+
+const MemberRow: React.FC<MemberRowProps> = ({ group, member, reload }) => {
   const { currentUser } = useAuth();
   const confirm = useConfirm();
   const { act, busy } = useManageAction(reload);
@@ -92,7 +105,12 @@ const MemberRow: React.FC<{ group: Group; member: GroupMember; reload: () => voi
   );
 };
 
-export const GroupMembersTab: React.FC<{ group: Group; reload: () => void }> = ({ group, reload }) => {
+interface GroupMembersTabProps {
+  group: Group;
+  reload: () => void;
+}
+
+export const GroupMembersTab: React.FC<GroupMembersTabProps> = ({ group, reload }) => {
   const locked = group.privacy === 'private' && group.myStatus !== 'active';
   // Tự tải lại khi số thành viên đổi (có người vào / rời / bị xoá) hoặc vai trò của mình đổi
   const list = usePagedList<GroupMember>(locked ? null : `/groups/${group.id}/members`, 'members', `${group.membersCount} ${group.myRole}`);

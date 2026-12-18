@@ -16,7 +16,12 @@ import { ReviewList } from './reviews/ReviewList';
 const PAGE_SIZE = 10;
 type ReviewsData = { reviews: PageReview[]; mine: PageReview | null; summary: ReviewSummary };
 
-export const PageReviews: React.FC<{ page: Page; reload: () => void }> = ({ page, reload }) => {
+interface PageReviewsProps {
+  page: Page;
+  reload: () => void;
+}
+
+export const PageReviews: React.FC<PageReviewsProps> = ({ page, reload }) => {
   const confirm = useConfirm();
   const { showToast } = useSocial();
   const [data, setData] = useState<ReviewsData | null>(null);

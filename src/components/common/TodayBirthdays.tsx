@@ -8,7 +8,12 @@ import { Avatar } from '../ui';
 // Thẻ "Sinh nhật hôm nay" ở cột phải: bạn bè có sinh nhật hôm nay + nút "Chúc mừng" (mở cửa sổ chat với người đó).
 // Không có ai sinh nhật hôm nay thì không hiện gì.
 
-export const TodayBirthdays: React.FC<{ friends: User[]; onWish: (friend: User) => void }> = ({ friends, onWish }) => {
+interface TodayBirthdaysProps {
+  friends: User[];
+  onWish: (friend: User) => void;
+}
+
+export const TodayBirthdays: React.FC<TodayBirthdaysProps> = ({ friends, onWish }) => {
   const today = todayMonthDay();
   const birthdayFriends = friends.filter((friend) => friend.birthday === today);
   if (birthdayFriends.length === 0) return null;

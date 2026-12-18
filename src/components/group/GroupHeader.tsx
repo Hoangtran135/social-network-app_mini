@@ -7,8 +7,14 @@ import { TopicBadges } from '../common/CommunityUi';
 import { GroupPrivacyBadge, RoleBadge } from './groupUi';
 import { GroupJoinButtons } from './GroupJoinButtons';
 
+interface GroupHeaderProps {
+  group: Group;
+  reload: () => Promise<void>;
+  onLeft: () => void;
+}
+
 /** Phần đầu trang nhóm: ảnh bìa, ảnh nhóm, tên, quyền riêng tư, số thành viên, vai trò của mình, các nút. */
-export const GroupHeader: React.FC<{ group: Group; reload: () => Promise<void>; onLeft: () => void }> = ({
+export const GroupHeader: React.FC<GroupHeaderProps> = ({
   group,
   reload,
   onLeft,

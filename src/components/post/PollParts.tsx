@@ -14,7 +14,13 @@ const DURATIONS = [
   { hours: 168, label: '1 tuần' },
 ];
 
-export const PollEditor: React.FC<{ value: PollDraft; onChange: (poll: PollDraft) => void; onRemove: () => void }> = ({ value, onChange, onRemove }) => {
+interface PollEditorProps {
+  value: PollDraft;
+  onChange: (poll: PollDraft) => void;
+  onRemove: () => void;
+}
+
+export const PollEditor: React.FC<PollEditorProps> = ({ value, onChange, onRemove }) => {
   const setOption = (i: number, text: string) => onChange({ ...value, options: value.options.map((o, j) => (j === i ? text : o)) });
   return (
     <div className="p-3 rounded-xl border border-slate-200 bg-slate-50 space-y-2.5" role="group" aria-label="Thăm dò ý kiến">
@@ -60,7 +66,12 @@ export const PollEditor: React.FC<{ value: PollDraft; onChange: (poll: PollDraft
   );
 };
 
-export const PollView: React.FC<{ postId: string; poll: Poll }> = ({ postId, poll }) => {
+interface PollViewProps {
+  postId: string;
+  poll: Poll;
+}
+
+export const PollView: React.FC<PollViewProps> = ({ postId, poll }) => {
   const { votePoll } = useSocial();
   const ended = pollEnded(poll.endsAt);
   let total = 0; // tổng số phiếu của mọi lựa chọn

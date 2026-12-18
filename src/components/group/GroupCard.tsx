@@ -7,7 +7,11 @@ import { GroupPrivacyBadge } from './groupUi';
 
 // Thẻ giới thiệu một nhóm (ảnh bìa, tên, số thành viên, chủ đề...) và lưới các thẻ, dùng ở trang danh sách nhóm (/groups).
 
-export const GroupCard: React.FC<{ group: Group }> = ({ group }) => (
+interface GroupCardProps {
+  group: Group;
+}
+
+export const GroupCard: React.FC<GroupCardProps> = ({ group }) => (
   <Link to={`/groups/${group.id}`} className="card w-full overflow-hidden flex flex-col hover:border-blue-300 hover:shadow-md transition">
     <div className="h-20 bg-gradient-to-r from-blue-600 to-violet-600">
       {group.cover && <img src={group.cover} alt="" loading="lazy" className="w-full h-full object-cover" />}
@@ -29,8 +33,12 @@ export const GroupCard: React.FC<{ group: Group }> = ({ group }) => (
   </Link>
 );
 
+interface GroupGridProps {
+  groups: Group[];
+}
+
 /** Lưới thẻ nhóm: 1 cột trên điện thoại, 2 cột màn vừa, 3 cột màn lớn. */
-export const GroupGrid: React.FC<{ groups: Group[] }> = ({ groups }) => (
+export const GroupGrid: React.FC<GroupGridProps> = ({ groups }) => (
   <ul className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
     {groups.map((group) => (
       <li key={group.id} className="flex">

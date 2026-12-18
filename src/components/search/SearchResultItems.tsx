@@ -10,8 +10,13 @@ import { categoryLabel } from '../page/pageUi';
 // Các dòng kết quả tìm kiếm, dùng chung cho ô tìm kiếm trên Navbar (dạng gọn) và trang /search (dạng đầy đủ).
 // Mỗi dòng kèm "lý do" (vd "Bạn bè", "3 bạn chung") để người dùng hiểu vì sao kết quả này xuất hiện.
 
+interface ReasonChipsProps {
+  reasons: string[];
+  className?: string;
+}
+
 /** Các chip lý do hiển thị. */
-const ReasonChips: React.FC<{ reasons: string[]; className?: string }> = ({ reasons, className = '' }) =>
+const ReasonChips: React.FC<ReasonChipsProps> = ({ reasons, className = '' }) =>
   reasons.length === 0 ? null : (
     <span className={`flex flex-wrap gap-1 ${className}`}>
       {reasons.map((r) => (
@@ -22,10 +27,36 @@ const ReasonChips: React.FC<{ reasons: string[]; className?: string }> = ({ reas
     </span>
   );
 
-type RowProps = { onClick?: () => void; dense?: boolean };
+/** Thuộc tính chung của mọi dòng kết quả tìm kiếm. dense = dòng gọn (dùng trong ô gợi ý). */
+interface RowProps {
+  onClick?: () => void;
+  dense?: boolean;
+}
+
+interface PersonResultProps extends RowProps {
+  user: User;
+  reasons: string[];
+}
+
+interface GroupResultProps extends RowProps {
+  group: Group;
+  reasons: string[];
+}
+
+interface PageResultProps extends RowProps {
+  page: Page;
+  reasons: string[];
+}
+
+interface PostResultProps extends RowProps {
+  post: Post;
+  reasons: string[];
+  query: string;
+}
+
 const rowClass = (dense?: boolean) => `flex items-center gap-3 hover:bg-slate-50 ${dense ? 'px-4 py-2.5' : 'p-3'}`;
 
-export const PersonResult: React.FC<RowProps & { user: User; reasons: string[] }> = ({ user, reasons, onClick, dense }) => (
+export const PersonResult: React.FC<PersonResultProps> = ({ user, reasons, onClick, dense }) => (
   <Link to={`/profile/${user.id}`} onClick={onClick} className={rowClass(dense)}>
     <Avatar src={user.avatar} size="w-10 h-10" online={user.isOnline} />
     <div className="min-w-0 flex-1">
@@ -36,7 +67,7 @@ export const PersonResult: React.FC<RowProps & { user: User; reasons: string[] }
   </Link>
 );
 
-export const GroupResult: React.FC<RowProps & { group: Group; reasons: string[] }> = ({ group, reasons, onClick, dense }) => (
+export const GroupResult: React.FC<GroupResultProps> = ({ group, reasons, onClick, dense }) => (
   <Link to={`/groups/${group.id}`} onClick={onClick} className={rowClass(dense)}>
     <SquareAvatar item={group} size="size-10" />
     <div className="min-w-0 flex-1">
@@ -50,7 +81,7 @@ export const GroupResult: React.FC<RowProps & { group: Group; reasons: string[] 
   </Link>
 );
 
-export const PageResult: React.FC<RowProps & { page: Page; reasons: string[] }> = ({ page, reasons, onClick, dense }) => (
+export const PageResult: React.FC<PageResultProps> = ({ page, reasons, onClick, dense }) => (
   <Link to={`/pages/${page.id}`} onClick={onClick} className={rowClass(dense)}>
     <SquareAvatar item={page} size="size-10" />
     <div className="min-w-0 flex-1">
@@ -63,7 +94,7 @@ export const PageResult: React.FC<RowProps & { page: Page; reasons: string[] }> 
   </Link>
 );
 
-export const PostResult: React.FC<RowProps & { post: Post; reasons: string[]; query: string }> = ({ post, reasons, query, onClick, dense }) => {
+export const PostResult: React.FC<PostResultProps> = ({ post, reasons, query, onClick, dense }) => {
   const Icon = post.kind === 'reel' ? Clapperboard : FileText;
   const by = post.pageName || post.author.name;
   return (

@@ -7,7 +7,12 @@ import { Post } from '../../types';
 
 // Hộp thoại đăng Reel (video ngắn): chọn video (bắt buộc), chú thích tối đa 300 ký tự (gõ #hashtag), quyền riêng tư công khai / bạn bè.
 
-export const CreateReelModal: React.FC<{ onClose: () => void; onCreated: (reel: Post) => void }> = ({ onClose, onCreated }) => {
+interface CreateReelModalProps {
+  onClose: () => void;
+  onCreated: (reel: Post) => void;
+}
+
+export const CreateReelModal: React.FC<CreateReelModalProps> = ({ onClose, onCreated }) => {
   const { createReel } = useSocial();
   const [video, setVideo] = useState('');
   const [caption, setCaption] = useState('');

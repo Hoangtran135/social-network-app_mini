@@ -15,7 +15,11 @@ const GRADIENTS = [
   'from-slate-900 via-purple-900 to-slate-900',
 ];
 
-export const CreateStoryModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
+interface CreateStoryModalProps {
+  onClose: () => void;
+}
+
+export const CreateStoryModal: React.FC<CreateStoryModalProps> = ({ onClose }) => {
   const { createStory } = useSocial();
   const [type, setType] = useState<'text' | 'image'>('text');
   const [text, setText] = useState('');

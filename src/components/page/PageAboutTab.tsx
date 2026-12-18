@@ -44,8 +44,12 @@ function infoRows(page: Page): InfoRow[] {
   return rows;
 }
 
+interface PageAboutTabProps {
+  page: Page;
+}
+
 /** Tab "Giới thiệu" của Trang (cũng hiện bên trái tab Bài viết trên màn hình lớn). */
-export const PageAboutTab: React.FC<{ page: Page }> = ({ page }) => (
+export const PageAboutTab: React.FC<PageAboutTabProps> = ({ page }) => (
   <div className="card p-5 sm:p-6 space-y-5">
     <section>
       <h3 className="section-title mb-1">Giới thiệu</h3>

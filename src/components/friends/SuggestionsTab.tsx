@@ -12,8 +12,12 @@ function suggestionNote(user: User) {
   return user.workplace;
 }
 
+interface SuggestionsTabProps {
+  suggestions: FriendSuggestions;
+}
+
 /** Tab "Gợi ý": những người có thể quen, mỗi thẻ có nút gửi lời mời kết bạn. */
-export const SuggestionsTab: React.FC<{ suggestions: FriendSuggestions }> = ({ suggestions }) => {
+export const SuggestionsTab: React.FC<SuggestionsTabProps> = ({ suggestions }) => {
   const { sendFriendRequest } = useSocial();
   const { users, failed, reload } = suggestions;
 

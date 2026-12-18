@@ -4,7 +4,12 @@ import { User } from '../../types';
 // Danh sách gợi ý bạn bè hiện ngay dưới ô nhập khi đang gõ "@" (dùng với hook useMention).
 // Đặt bên trong một thẻ có class "relative" để danh sách hiện đúng vị trí.
 
-export const MentionSuggestions: React.FC<{ matches: User[]; onSelect: (friend: User) => void }> = ({ matches, onSelect }) =>
+interface MentionSuggestionsProps {
+  matches: User[];
+  onSelect: (friend: User) => void;
+}
+
+export const MentionSuggestions: React.FC<MentionSuggestionsProps> = ({ matches, onSelect }) =>
   matches.length === 0 ? null : (
     <div className="absolute left-0 right-0 top-full mt-1 max-h-56 overflow-y-auto bg-white rounded-xl shadow-2xl border border-slate-200 py-1.5 z-20">
       {matches.map((f) => (

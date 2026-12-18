@@ -11,7 +11,12 @@ import { CTA_LABELS } from '../../../utils/community';
 
 // Mục "Thông tin trang" của tab Quản trị: tên, danh mục, giới thiệu, website, địa chỉ, ảnh đại diện và ảnh bìa.
 
-export const PageSettings: React.FC<{ page: Page; reload: () => void }> = ({ page, reload }) => {
+interface PageSettingsProps {
+  page: Page;
+  reload: () => void;
+}
+
+export const PageSettings: React.FC<PageSettingsProps> = ({ page, reload }) => {
   const [form, setForm] = useState({
     name: page.name,
     category: page.category,

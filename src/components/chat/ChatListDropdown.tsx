@@ -14,7 +14,11 @@ import { textMatches } from '../../utils/textMatch';
 // Menu "Đoạn chat" thả xuống từ nút tin nhắn trên Navbar: tìm hội thoại, bấm vào để mở cửa sổ chat,
 // nút "+" để tạo tin nhắn mới (chọn 1 người = chat 1-1, chọn từ 2 người = tạo nhóm chat, bắt buộc đặt tên nhóm).
 
-export const ChatListDropdown: React.FC<{ onClose: () => void }> = ({ onClose }) => {
+interface ChatListDropdownProps {
+  onClose: () => void;
+}
+
+export const ChatListDropdown: React.FC<ChatListDropdownProps> = ({ onClose }) => {
   const { conversations, friends, getOrCreateConversation, createGroupChat } = useSocial();
   const { currentUser } = useAuth();
   const { openChat } = useChatWindows();

@@ -8,12 +8,18 @@ import { DROPDOWN } from '../dropdown';
 const MENU_ITEM = 'w-full px-4 py-2.5 text-sm hover:bg-slate-50 flex items-center gap-2.5 font-medium';
 const ICON = 'w-4 h-4 text-slate-400';
 
+interface AccountMenuProps {
+  open: boolean;
+  onToggle: () => void;
+  onClose: () => void;
+}
+
 /**
  * Nút ảnh đại diện góc phải và menu tài khoản: trang cá nhân, các lối tắt (chỉ trên màn hình nhỏ),
  * quản trị hệ thống (chỉ admin), cài đặt, đổi giao diện sáng / tối, đăng xuất.
  * Bấm bất kỳ mục nào thì menu đóng lại.
  */
-export const AccountMenu: React.FC<{ open: boolean; onToggle: () => void; onClose: () => void }> = ({ open, onToggle, onClose }) => {
+export const AccountMenu: React.FC<AccountMenuProps> = ({ open, onToggle, onClose }) => {
   const { currentUser, logout } = useAuth();
   const { resolved, toggle: toggleTheme } = useTheme();
   const navigate = useNavigate();

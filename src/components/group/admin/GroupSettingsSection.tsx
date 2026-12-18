@@ -11,7 +11,12 @@ import { AvatarCoverPicker } from '../../common/AvatarCoverPicker';
 
 // Mục "Cài đặt nhóm" của tab Quản trị nhóm: tên, mô tả, ảnh, quyền riêng tư (chỉ chủ nhóm), nội quy, câu hỏi, duyệt bài; xoá nhóm (chỉ chủ nhóm).
 
-export const GroupSettings: React.FC<{ group: Group; reload: () => void }> = ({ group, reload }) => {
+interface GroupSettingsProps {
+  group: Group;
+  reload: () => void;
+}
+
+export const GroupSettings: React.FC<GroupSettingsProps> = ({ group, reload }) => {
   const navigate = useNavigate();
   const confirm = useConfirm();
   const isOwner = group.myRole === 'owner';

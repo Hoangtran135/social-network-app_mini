@@ -10,8 +10,13 @@ import { AvatarFrame, SquareAvatar, UserLinks } from '../../ui';
 const PRIVACY_ICONS = { public: Globe, friends: Users, only_me: Lock };
 const PRIVACY_LABELS = { public: 'Công khai', friends: 'Bạn bè', only_me: 'Chỉ mình tôi' };
 
+interface AuthorAvatarProps {
+  post: Post;
+  link: string;
+}
+
 /** Ảnh và tên người đăng. Bài của Trang thì hiện ảnh vuông và tên của Trang. */
-const AuthorAvatar: React.FC<{ post: Post; link: string }> = ({ post, link }) => {
+const AuthorAvatar: React.FC<AuthorAvatarProps> = ({ post, link }) => {
   const label = post.pageId ? `Trang ${post.pageName}` : `Trang cá nhân của ${post.author.name}`;
   return (
     <Link to={link} aria-label={label}>
@@ -26,8 +31,14 @@ const AuthorAvatar: React.FC<{ post: Post; link: string }> = ({ post, link }) =>
   );
 };
 
+interface AuthorLineProps {
+  post: Post;
+  link: string;
+  pageAdmin: boolean;
+}
+
 /** Dòng tên: "A ➜ B" (đăng lên tường của B), "cùng với C, D" (gắn thẻ), cảm xúc / hoạt động. */
-const AuthorLine: React.FC<{ post: Post; link: string; pageAdmin: boolean }> = ({ post, link, pageAdmin }) => (
+const AuthorLine: React.FC<AuthorLineProps> = ({ post, link, pageAdmin }) => (
   <div>
     <Link to={link} className="tap-area font-semibold text-slate-900 hover:text-blue-600 break-words">
       {post.pageId ? post.pageName : post.author.name}
@@ -49,8 +60,13 @@ const AuthorLine: React.FC<{ post: Post; link: string; pageAdmin: boolean }> = (
   </div>
 );
 
+interface MetaLineProps {
+  post: Post;
+  onShowHistory: () => void;
+}
+
 /** Dòng nhỏ bên dưới tên: thông báo / đã ghim, thời gian, (đã chỉnh sửa), quyền riêng tư, chờ duyệt, địa điểm. */
-const MetaLine: React.FC<{ post: Post; onShowHistory: () => void }> = ({ post, onShowHistory }) => {
+const MetaLine: React.FC<MetaLineProps> = ({ post, onShowHistory }) => {
   const isGroupPost = !!post.groupId;
   const PrivacyIcon = isGroupPost ? Users : PRIVACY_ICONS[post.privacy];
   const privacyLabel = isGroupPost ? `Bài viết trong nhóm ${post.groupName || ''}`.trim() : PRIVACY_LABELS[post.privacy];
@@ -74,12 +90,14 @@ const MetaLine: React.FC<{ post: Post; onShowHistory: () => void }> = ({ post, o
   );
 };
 
-export const PostHeader: React.FC<{
+interface PostHeaderProps {
   post: Post;
   pageAdmin: boolean;
   onShowHistory: () => void;
   children: React.ReactNode;
-}> = ({ post, pageAdmin, onShowHistory, children }) => {
+}
+
+export const PostHeader: React.FC<PostHeaderProps> = ({ post, pageAdmin, onShowHistory, children }) => {
   const link = post.pageId ? `/pages/${post.pageId}` : `/profile/${post.author.id}`;
   return (
     <div className="p-5 pb-3 flex items-start justify-between">

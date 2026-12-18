@@ -54,7 +54,11 @@ function useThemeState() {
 
 const ThemeContext = createContext<ReturnType<typeof useThemeState> | null>(null);
 
-export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => <ThemeContext.Provider value={useThemeState()}>{children}</ThemeContext.Provider>;
+interface ThemeProviderProps {
+  children: React.ReactNode;
+}
+
+export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => <ThemeContext.Provider value={useThemeState()}>{children}</ThemeContext.Provider>;
 
 // eslint-disable-next-line react-refresh/only-export-components -- hook dùng context đặt chung file với Provider cho dễ tìm
 export const useTheme = () => useContext(ThemeContext)!;

@@ -100,7 +100,11 @@ function useAuthState() {
 
 const AuthContext = createContext<ReturnType<typeof useAuthState> | null>(null);
 
-export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+interface AuthProviderProps {
+  children: React.ReactNode;
+}
+
+export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => (
   <AuthContext.Provider value={useAuthState()}>{children}</AuthContext.Provider>
 );
 

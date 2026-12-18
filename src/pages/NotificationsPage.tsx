@@ -17,8 +17,12 @@ const FILTERS: { key: string; label: string; match: (n: NotificationItem) => boo
   { key: 'friends', label: 'Bạn bè', match: (n) => n.type === 'friend_request' || n.type === 'friend_accept' },
 ];
 
+interface NoNotificationsProps {
+  isFiltered: boolean;
+}
+
 /** Màn hình khi không có thông báo nào để hiện (khác nhau tuỳ đang xem "Tất cả" hay một bộ lọc). */
-const NoNotifications: React.FC<{ isFiltered: boolean }> = ({ isFiltered }) =>
+const NoNotifications: React.FC<NoNotificationsProps> = ({ isFiltered }) =>
   isFiltered ? (
     <EmptyState icon={Sparkles} title="Không có thông báo phù hợp" description="Thử chọn bộ lọc khác để xem thêm." />
   ) : (

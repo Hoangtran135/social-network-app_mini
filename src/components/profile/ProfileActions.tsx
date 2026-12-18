@@ -10,8 +10,13 @@ import { FriendButton } from './FriendButton';
 
 const DANGER_ICON_BUTTON = 'btn-secondary px-3 hover:!bg-rose-50 hover:!text-rose-600';
 
+interface ProfileActionsProps {
+  user: User;
+  onFollowersChange: (count: number) => void;
+}
+
 /** Các nút trên trang cá nhân của người khác: kết bạn, theo dõi, nhắn tin, chặn, báo cáo. */
-export const ProfileActions: React.FC<{ user: User; onFollowersChange: (count: number) => void }> = ({
+export const ProfileActions: React.FC<ProfileActionsProps> = ({
   user,
   onFollowersChange,
 }) => {

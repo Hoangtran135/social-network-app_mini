@@ -5,6 +5,12 @@ import { Group } from '../../types';
 import { api } from '../../utils/api';
 import { JoinGroupModal } from './JoinGroupModal';
 
+interface GroupJoinButtonsProps {
+  group: Group;
+  reload: () => Promise<void>;
+  onLeft: () => void;
+}
+
 /**
  * Nút theo trạng thái thành viên của mình trong nhóm:
  *   chưa tham gia → "Xin tham gia" (nhóm có câu hỏi thì mở hộp thoại trả lời trước)
@@ -12,7 +18,7 @@ import { JoinGroupModal } from './JoinGroupModal';
  *   đã là thành viên (không phải chủ nhóm) → "Rời nhóm"
  * Làm xong thì tải lại nhóm (reload). Rời nhóm thành công thì gọi onLeft (trang chuyển về tab Bài viết).
  */
-export const GroupJoinButtons: React.FC<{ group: Group; reload: () => Promise<void>; onLeft: () => void }> = ({
+export const GroupJoinButtons: React.FC<GroupJoinButtonsProps> = ({
   group,
   reload,
   onLeft,

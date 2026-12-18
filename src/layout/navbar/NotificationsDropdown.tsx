@@ -8,8 +8,12 @@ import { DROPDOWN } from '../dropdown';
 
 const SHOWN_COUNT = 5;
 
+interface NotificationsDropdownProps {
+  onClose: () => void;
+}
+
 /** Menu thông báo trên Navbar: 5 thông báo mới nhất (chưa đọc có nền xanh nhạt và chấm xanh), link "Xem tất cả". */
-export const NotificationsDropdown: React.FC<{ onClose: () => void }> = ({ onClose }) => {
+export const NotificationsDropdown: React.FC<NotificationsDropdownProps> = ({ onClose }) => {
   const { notifications } = useSocial();
   const openNotification = useOpenNotification();
 

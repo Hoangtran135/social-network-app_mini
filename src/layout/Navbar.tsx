@@ -16,7 +16,11 @@ import { AccountMenu } from './navbar/AccountMenu';
 
 type Menu = 'messages' | 'notifications' | 'account';
 
-export const Navbar: React.FC<{ onOpenCreatePost: () => void }> = ({ onOpenCreatePost }) => {
+interface NavbarProps {
+  onOpenCreatePost: () => void;
+}
+
+export const Navbar: React.FC<NavbarProps> = ({ onOpenCreatePost }) => {
   const { notifications, conversations, friendRequests } = useSocial();
   const { pathname } = useLocation();
 

@@ -4,8 +4,14 @@ import { useAuth } from '../../context/AuthContext';
 
 // Ô "Bạn đang nghĩ gì?" ở đầu bảng tin / trang cá nhân. Chỉ là nút giả làm ô nhập — bấm vào thì mở hộp thoại đăng bài.
 
+interface CreatePostBoxProps {
+  onClick: () => void;
+  placeholder?: string;
+  onCreateStory?: () => void;
+}
+
 /** onCreateStory: có thì thêm nút "Tạo tin" (bảng tin dùng khi chưa có tin nào để khỏi phải có thêm một thẻ riêng). */
-export const CreatePostBox: React.FC<{ onClick: () => void; placeholder?: string; onCreateStory?: () => void }> = ({ onClick, placeholder, onCreateStory }) => {
+export const CreatePostBox: React.FC<CreatePostBoxProps> = ({ onClick, placeholder, onCreateStory }) => {
   const { currentUser } = useAuth();
   return (
     <div className="card p-4 mb-4">

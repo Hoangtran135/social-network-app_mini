@@ -7,7 +7,11 @@ import { categoryLabel } from './pageUi';
 
 // Thẻ giới thiệu một Trang (ảnh bìa, tên, danh mục, số người theo dõi, điểm đánh giá...) và lưới các thẻ, dùng ở /pages.
 
-export const PageCard: React.FC<{ page: Page }> = ({ page }) => (
+interface PageCardProps {
+  page: Page;
+}
+
+export const PageCard: React.FC<PageCardProps> = ({ page }) => (
   <Link to={`/pages/${page.id}`} className="card w-full overflow-hidden flex flex-col hover:border-blue-300 hover:shadow-md transition">
     <div className="h-20 bg-gradient-to-r from-rose-500 to-orange-400">
       {page.cover && <img src={page.cover} alt="" loading="lazy" className="w-full h-full object-cover" />}
@@ -32,8 +36,12 @@ export const PageCard: React.FC<{ page: Page }> = ({ page }) => (
   </Link>
 );
 
+interface PageGridProps {
+  pages: Page[];
+}
+
 /** Lưới thẻ Trang: 1 cột trên điện thoại, 2 cột màn vừa, 3 cột màn lớn. */
-export const PageGrid: React.FC<{ pages: Page[] }> = ({ pages }) => (
+export const PageGrid: React.FC<PageGridProps> = ({ pages }) => (
   <ul className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
     {pages.map((page) => (
       <li key={page.id} className="flex">

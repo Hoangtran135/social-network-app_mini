@@ -14,7 +14,11 @@ const KPI: { key: keyof PageInsights['totals']; label: string }[] = [
   { key: 'shares', label: 'Chia sẻ' },
 ];
 
-export const PageInsightsSection: React.FC<{ page: Page }> = ({ page }) => {
+interface PageInsightsSectionProps {
+  page: Page;
+}
+
+export const PageInsightsSection: React.FC<PageInsightsSectionProps> = ({ page }) => {
   const [data, setData] = useState<PageInsights | null>(null);
   const [failed, setFailed] = useState(false);
   const load = () => {

@@ -2,8 +2,13 @@ import React from 'react';
 import { Post } from '../../../types';
 import { REACTIONS } from '../../../utils/reactions';
 
+interface PostStatsProps {
+  post: Post;
+  onToggleComments: () => void;
+}
+
 /** Dòng số liệu dưới nội dung bài: "👍❤️ 12" bên trái, "5 bình luận · 2 lượt chia sẻ" bên phải. Không có gì thì không hiện. */
-export const PostStats: React.FC<{ post: Post; onToggleComments: () => void }> = ({ post, onToggleComments }) => {
+export const PostStats: React.FC<PostStatsProps> = ({ post, onToggleComments }) => {
   const reactionCount = post.reactions.length;
   const { commentsCount, sharesCount } = post;
   if (reactionCount === 0 && commentsCount === 0 && sharesCount === 0) return null;

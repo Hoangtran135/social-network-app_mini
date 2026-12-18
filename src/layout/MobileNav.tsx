@@ -8,7 +8,15 @@ import { CountBadge } from '../components/ui';
 // Thanh điều hướng cố định ở đáy màn hình điện thoại (ẩn từ màn hình sm trở lên):
 // Trang chủ, Bạn bè, nút Đăng bài ở giữa, Thông báo, Trang cá nhân.
 
-const Item: React.FC<{ to: string; label: string; icon: LucideIcon; active: boolean; badge?: number }> = ({ to, label, icon: Icon, active, badge = 0 }) => (
+interface ItemProps {
+  to: string;
+  label: string;
+  icon: LucideIcon;
+  active: boolean;
+  badge?: number;
+}
+
+const Item: React.FC<ItemProps> = ({ to, label, icon: Icon, active, badge = 0 }) => (
   <Link
     to={to}
     aria-label={label}
@@ -23,7 +31,11 @@ const Item: React.FC<{ to: string; label: string; icon: LucideIcon; active: bool
   </Link>
 );
 
-export const MobileNav: React.FC<{ onOpenCreatePost: () => void }> = ({ onOpenCreatePost }) => {
+interface MobileNavProps {
+  onOpenCreatePost: () => void;
+}
+
+export const MobileNav: React.FC<MobileNavProps> = ({ onOpenCreatePost }) => {
   const { currentUser } = useAuth();
   const { notifications, friendRequests } = useSocial();
   const { pathname } = useLocation();

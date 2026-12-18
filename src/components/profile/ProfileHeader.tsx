@@ -20,8 +20,12 @@ interface ProfileHeaderProps {
   onChangeTab: (tab: ProfileTab) => void;
 }
 
+interface SocialLinksProps {
+  user: User;
+}
+
 /** Các nút tròn dẫn tới mạng xã hội khác (Facebook, GitHub...) mà người dùng đã điền. */
-const SocialLinks: React.FC<{ user: User }> = ({ user }) => {
+const SocialLinks: React.FC<SocialLinksProps> = ({ user }) => {
   const links = SOCIAL_PLATFORMS.filter((platform) => user.socialLinks?.[platform.key]);
   if (links.length === 0) return null;
   return (
@@ -44,8 +48,15 @@ const SocialLinks: React.FC<{ user: User }> = ({ user }) => {
   );
 };
 
+interface CountsLineProps {
+  isMe: boolean;
+  friendsCount: number;
+  postsCount: number;
+  stats: FollowStats | null;
+}
+
 /** Dòng "12 bạn bè · 30 bài viết · 5 đang theo dõi · 8 người theo dõi". */
-const CountsLine: React.FC<{ isMe: boolean; friendsCount: number; postsCount: number; stats: FollowStats | null }> = ({
+const CountsLine: React.FC<CountsLineProps> = ({
   isMe,
   friendsCount,
   postsCount,

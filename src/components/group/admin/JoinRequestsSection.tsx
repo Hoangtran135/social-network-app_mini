@@ -10,7 +10,12 @@ import { AdminSection, Avatar, ErrorState, LoadMoreButton, MutedText } from '../
 
 // Mục "Yêu cầu tham gia" của tab Quản trị nhóm: danh sách người xin vào (kèm câu trả lời), Chấp nhận / Từ chối.
 
-export const JoinRequests: React.FC<{ group: Group; reload: () => void }> = ({ group, reload }) => {
+interface JoinRequestsProps {
+  group: Group;
+  reload: () => void;
+}
+
+export const JoinRequests: React.FC<JoinRequestsProps> = ({ group, reload }) => {
   // Tự tải lại khi số yêu cầu chờ thay đổi (có người vừa xin vào)
   const list = usePagedList<GroupMember>(`/groups/${group.id}/members?status=pending`, 'members', group.pendingMembersCount);
   const { act, busy } = useManageAction(() => {

@@ -1,11 +1,11 @@
 import React, { useId, useState } from 'react';
 import { Eye, EyeOff, LucideIcon } from 'lucide-react';
 
-type FormFieldProps = {
+interface FormFieldProps extends React.InputHTMLAttributes<HTMLInputElement> {
   label: string;
   icon?: LucideIcon;
   labelRight?: React.ReactNode; // thứ đặt bên phải nhãn (vd link "Quên mật khẩu?")
-} & React.InputHTMLAttributes<HTMLInputElement>;
+}
 
 /**
  * Ô nhập có nhãn phía trên (và icon bên trái nếu có). Các thuộc tính khác (value, onChange...) truyền thẳng vào <input>.

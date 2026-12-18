@@ -8,8 +8,12 @@ import { textMatches } from '../../utils/textMatch';
 import { EmptyState } from '../ui';
 import { CardGrid, UserCard } from './UserCard';
 
+interface FriendActionsProps {
+  friend: User;
+}
+
 /** Hai nút dưới thẻ một người bạn: Nhắn tin và Huỷ kết bạn. */
-const FriendActions: React.FC<{ friend: User }> = ({ friend }) => {
+const FriendActions: React.FC<FriendActionsProps> = ({ friend }) => {
   const { removeFriend, getOrCreateConversation } = useSocial();
   const { openChat } = useChatWindows();
   const confirm = useConfirm();
@@ -34,8 +38,13 @@ const FriendActions: React.FC<{ friend: User }> = ({ friend }) => {
   );
 };
 
+interface FriendsListTabProps {
+  search: string;
+  onShowSuggestions: () => void;
+}
+
 /** Tab "Bạn bè": danh sách bạn bè, lọc theo ô tìm kiếm (tên hoặc @username). */
-export const FriendsListTab: React.FC<{ search: string; onShowSuggestions: () => void }> = ({ search, onShowSuggestions }) => {
+export const FriendsListTab: React.FC<FriendsListTabProps> = ({ search, onShowSuggestions }) => {
   const { friends } = useSocial();
   const shownFriends = friends.filter((friend) => textMatches(`${friend.name} ${friend.username}`, search));
 

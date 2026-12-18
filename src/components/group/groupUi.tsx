@@ -4,15 +4,23 @@ import { Group, GroupRole } from '../../types';
 
 // Mảnh giao diện nhỏ dùng chung cho các màn hình nhóm: nhãn quyền riêng tư và nhãn vai trò.
 
-export const GroupPrivacyBadge: React.FC<{ privacy: Group['privacy'] }> = ({ privacy }) => (
+interface GroupPrivacyBadgeProps {
+  privacy: Group['privacy'];
+}
+
+export const GroupPrivacyBadge: React.FC<GroupPrivacyBadgeProps> = ({ privacy }) => (
   <span className="inline-flex items-center gap-1 text-xs text-slate-500">
     {privacy === 'public' ? <Globe className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
     {privacy === 'public' ? 'Nhóm công khai' : 'Nhóm riêng tư'}
   </span>
 );
 
+interface RoleBadgeProps {
+  role?: GroupRole | null;
+}
+
 /** Nhãn vai trò (chỉ hiện cho chủ nhóm / quản trị viên). */
-export const RoleBadge: React.FC<{ role?: GroupRole | null }> = ({ role }) => {
+export const RoleBadge: React.FC<RoleBadgeProps> = ({ role }) => {
   if (role === 'owner')
     return (
       <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700 bg-amber-50 rounded-full px-2 py-0.5">

@@ -17,12 +17,14 @@ export interface PersonalInfo {
 
 const LABEL = 'block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5';
 
-/** Khối "Thông tin cá nhân": họ tên, nơi làm việc, học vấn, nơi sống, website, ngày sinh, mối quan hệ, tiểu sử. */
-export const PersonalInfoFields: React.FC<{
+interface PersonalInfoFieldsProps {
   username?: string;
   value: PersonalInfo;
   onChange: (update: (old: PersonalInfo) => PersonalInfo) => void;
-}> = ({ username, value, onChange }) => {
+}
+
+/** Khối "Thông tin cá nhân": họ tên, nơi làm việc, học vấn, nơi sống, website, ngày sinh, mối quan hệ, tiểu sử. */
+export const PersonalInfoFields: React.FC<PersonalInfoFieldsProps> = ({ username, value, onChange }) => {
   const bioId = useId();
   const relationshipId = useId();
   const today = new Date().toISOString().slice(0, 10); // không cho chọn ngày sinh trong tương lai

@@ -2,8 +2,14 @@ import React, { useEffect, useRef } from 'react';
 import { Loader2, LucideIcon } from 'lucide-react';
 import { scrollTabIntoView } from '../../utils/scrollTab';
 
+interface LoadMoreButtonProps {
+  onClick: () => void;
+  loading?: boolean;
+  children: React.ReactNode;
+}
+
 /** Nút "Xem thêm ..." ở cuối danh sách: đang tải thì khoá lại và hiện vòng xoay (bấm đúp không tải hai lần). */
-export const LoadMoreButton: React.FC<{ onClick: () => void; loading?: boolean; children: React.ReactNode }> = ({
+export const LoadMoreButton: React.FC<LoadMoreButtonProps> = ({
   onClick,
   loading = false,
   children,
@@ -14,8 +20,15 @@ export const LoadMoreButton: React.FC<{ onClick: () => void; loading?: boolean; 
   </button>
 );
 
+interface TabButtonProps {
+  active: boolean;
+  onClick: () => void;
+  icon?: LucideIcon;
+  children: React.ReactNode;
+}
+
 /** Nút tab / bộ lọc: đang chọn thì nền xanh; bấm vào thì thanh tab tự cuộn ngang cho thấy trọn nút (xem utils/scrollTab.ts). */
-export const TabButton: React.FC<{ active: boolean; onClick: () => void; icon?: LucideIcon; children: React.ReactNode }> = ({
+export const TabButton: React.FC<TabButtonProps> = ({
   active,
   onClick,
   icon: Icon,
@@ -47,13 +60,15 @@ const CHIP_SELECTED = 'bg-blue-600 border-blue-600 text-white';
 const CHIP_NORMAL =
   'bg-white border-slate-200 text-slate-700 hover:border-blue-300 disabled:opacity-40 disabled:hover:border-slate-200';
 
-/** Nút "viên thuốc" bật / tắt để chọn nhiều thứ (chủ đề, mục đích sử dụng...): đang chọn thì nền xanh chữ trắng. */
-export const ChipButton: React.FC<{
+interface ChipButtonProps {
   selected: boolean;
   disabled?: boolean;
   onClick: () => void;
   children: React.ReactNode;
-}> = ({ selected, disabled, onClick, children }) => {
+}
+
+/** Nút "viên thuốc" bật / tắt để chọn nhiều thứ (chủ đề, mục đích sử dụng...): đang chọn thì nền xanh chữ trắng. */
+export const ChipButton: React.FC<ChipButtonProps> = ({ selected, disabled, onClick, children }) => {
   const look = selected ? CHIP_SELECTED : CHIP_NORMAL;
   return (
     <button

@@ -3,7 +3,7 @@ import { DialogShell } from '../ui';
 
 // Hộp thoại nhập một đoạn ghi chú / lý do rồi xác nhận (khoá tài khoản, xử lý báo cáo...). Ghi chú không bắt buộc, tối đa 500 ký tự.
 
-export const ReasonDialog: React.FC<{
+interface ReasonDialogProps {
   title: string;
   description?: string;
   label: string;
@@ -12,7 +12,9 @@ export const ReasonDialog: React.FC<{
   busy?: boolean;
   onSubmit: (text: string) => void;
   onClose: () => void;
-}> = ({ title, description, label, submitLabel, danger, busy, onSubmit, onClose }) => {
+}
+
+export const ReasonDialog: React.FC<ReasonDialogProps> = ({ title, description, label, submitLabel, danger, busy, onSubmit, onClose }) => {
   const [text, setText] = useState('');
   return (
     <DialogShell label={title} title={title} onClose={onClose}>

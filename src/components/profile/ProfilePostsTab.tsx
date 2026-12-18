@@ -9,8 +9,13 @@ import { CreatePostBox } from '../post/CreatePostBox';
 import { PostPageList } from '../post/PostPageList';
 import { PostFormModal } from '../post/PostFormModal';
 
+interface InfoRowProps {
+  icon: React.ElementType;
+  children?: React.ReactNode;
+}
+
 /** Một dòng thông tin có icon (nơi làm việc, học vấn...). Không có giá trị thì không hiện. */
-const InfoRow: React.FC<{ icon: React.ElementType; children?: React.ReactNode }> = ({ icon: Icon, children }) => {
+const InfoRow: React.FC<InfoRowProps> = ({ icon: Icon, children }) => {
   if (!children) return null;
   return (
     <li className="flex items-start gap-2.5 text-sm text-slate-700">
@@ -20,8 +25,13 @@ const InfoRow: React.FC<{ icon: React.ElementType; children?: React.ReactNode }>
   );
 };
 
+interface IntroCardProps {
+  user: User;
+  isMe: boolean;
+}
+
 /** Thẻ giới thiệu nhanh bên trái danh sách bài (dính lại khi cuộn trên màn hình lớn). */
-const IntroCard: React.FC<{ user: User; isMe: boolean }> = ({ user, isMe }) => {
+const IntroCard: React.FC<IntroCardProps> = ({ user, isMe }) => {
   const joined = new Date(user.joinDate).toLocaleDateString('vi-VN');
   const introFields = [user.workplace, user.education, user.location, user.website, user.birthday, user.relationship];
   const hasIntro = introFields.some(Boolean); // có ít nhất một dòng giới thiệu (không thì hiện câu nhắc)
@@ -43,8 +53,14 @@ const IntroCard: React.FC<{ user: User; isMe: boolean }> = ({ user, isMe }) => {
   );
 };
 
+interface ProfilePostsTabProps {
+  user: User;
+  isMe: boolean;
+  pages: PostPages;
+}
+
 /** Tab "Bài viết": 2 cột trên màn hình lớn — thẻ giới thiệu bên trái, ô đăng bài và danh sách bài bên phải. */
-export const ProfilePostsTab: React.FC<{ user: User; isMe: boolean; pages: PostPages }> = ({ user, isMe, pages }) => {
+export const ProfilePostsTab: React.FC<ProfilePostsTabProps> = ({ user, isMe, pages }) => {
   const { friends } = useSocial();
   const [isPosting, setIsPosting] = useState(false);
   const isFriend = friends.some((friend) => friend.id === user.id);

@@ -8,7 +8,12 @@ import { PostPreview } from './PostPreview';
 
 // Mục "Bài viết chờ duyệt" của tab Quản trị nhóm: xem từng bài (chữ, ảnh, video, thăm dò) rồi Duyệt / Từ chối.
 
-export const PendingPosts: React.FC<{ group: Group; reload: () => void }> = ({ group, reload }) => {
+interface PendingPostsProps {
+  group: Group;
+  reload: () => void;
+}
+
+export const PendingPosts: React.FC<PendingPostsProps> = ({ group, reload }) => {
   const { posts, loadPendingGroupPosts, moderateGroupPost } = useSocial();
   const pending = posts.filter((p) => p.groupId === group.id && p.groupStatus === 'pending');
   useEffect(() => {

@@ -6,7 +6,14 @@ import { ChipButton } from '../ui';
 // Bộ chọn nhiều chủ đề dạng chip (đăng ký, sửa hồ sơ, đăng bài). `max` = số chủ đề tối đa được chọn.
 // TopicField = TopicPicker kèm tiêu đề, dùng trong các form tạo / sửa nhóm và trang.
 
-export const TopicPicker: React.FC<{ value: string[]; onChange: (ids: string[]) => void; max?: number; label?: string }> = ({ value, onChange, max = 8, label = 'Chủ đề' }) => (
+interface TopicPickerProps {
+  value: string[];
+  onChange: (ids: string[]) => void;
+  max?: number;
+  label?: string;
+}
+
+export const TopicPicker: React.FC<TopicPickerProps> = ({ value, onChange, max = 8, label = 'Chủ đề' }) => (
   <div role="group" aria-label={label} className="flex flex-wrap gap-2">
     {TOPICS.map((t) => {
       const selected = value.includes(t.id);
@@ -20,8 +27,15 @@ export const TopicPicker: React.FC<{ value: string[]; onChange: (ids: string[]) 
   </div>
 );
 
+interface TopicFieldProps {
+  label: string;
+  value: string[];
+  onChange: (ids: string[]) => void;
+  hint?: string;
+}
+
 /** Ô chọn chủ đề cho nhóm / trang: tiêu đề + gợi ý nhỏ trong ngoặc + bộ chọn (tối đa 3 chủ đề). */
-export const TopicField: React.FC<{ label: string; value: string[]; onChange: (ids: string[]) => void; hint?: string }> = ({
+export const TopicField: React.FC<TopicFieldProps> = ({
   label,
   value,
   onChange,

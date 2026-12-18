@@ -5,7 +5,13 @@ import { useEscapeKey } from '../../hooks/useEscapeKey';
 
 // Hộp thoại xin vào nhóm riêng tư có câu hỏi: phải trả lời tất cả câu hỏi rồi mới gửi yêu cầu.
 
-export const JoinGroupModal: React.FC<{ group: Group; onSubmit: (answers: string[]) => void; onClose: () => void }> = ({ group, onSubmit, onClose }) => {
+interface JoinGroupModalProps {
+  group: Group;
+  onSubmit: (answers: string[]) => void;
+  onClose: () => void;
+}
+
+export const JoinGroupModal: React.FC<JoinGroupModalProps> = ({ group, onSubmit, onClose }) => {
   const [answers, setAnswers] = useState<string[]>(group.joinQuestions.map(() => ''));
   useEscapeKey(onClose);
   const complete = answers.every((a) => a.trim());

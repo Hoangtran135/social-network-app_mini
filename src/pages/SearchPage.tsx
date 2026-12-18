@@ -18,7 +18,12 @@ const TABS: { key: Tab; label: string }[] = [
   { key: 'posts', label: 'Bài viết' },
 ];
 
-const Section: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
+interface SectionProps {
+  title: string;
+  children: React.ReactNode;
+}
+
+const Section: React.FC<SectionProps> = ({ title, children }) => (
   <section className="card overflow-hidden mb-5">
     <h2 className="px-4 pt-4 pb-1 field-label">{title}</h2>
     <div className="divide-y divide-slate-100">{children}</div>

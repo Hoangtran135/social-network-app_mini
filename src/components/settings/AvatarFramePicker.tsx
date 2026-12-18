@@ -2,8 +2,14 @@ import React from 'react';
 import { AvatarFrame as FrameKey } from '../../types';
 import { AVATAR_FRAMES } from '../../utils/avatarFrames';
 
+interface AvatarFramePickerProps {
+  avatar: string;
+  value: FrameKey;
+  onChange: (frame: FrameKey) => void;
+}
+
 /** Khối "Khung ảnh đại diện": mỗi khung là một nút có ảnh đại diện xem trước bên trong; khung đang chọn có viền xanh. */
-export const AvatarFramePicker: React.FC<{ avatar: string; value: FrameKey; onChange: (frame: FrameKey) => void }> = ({
+export const AvatarFramePicker: React.FC<AvatarFramePickerProps> = ({
   avatar,
   value,
   onChange,

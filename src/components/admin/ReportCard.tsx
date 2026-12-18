@@ -31,12 +31,14 @@ function targetLink(report: AdminReport) {
   }
 }
 
-/** Các nút xử lý một báo cáo đang chờ. Báo cáo người dùng thì không "gỡ" được (muốn khoá tài khoản thì sang trang Người dùng). */
-const PendingActions: React.FC<{
+interface PendingActionsProps {
   report: AdminReport;
   busy: boolean;
   onDecide: (status: 'resolved' | 'dismissed', removeContent: boolean) => void;
-}> = ({ report, busy, onDecide }) => {
+}
+
+/** Các nút xử lý một báo cáo đang chờ. Báo cáo người dùng thì không "gỡ" được (muốn khoá tài khoản thì sang trang Người dùng). */
+const PendingActions: React.FC<PendingActionsProps> = ({ report, busy, onDecide }) => {
   const isUserReport = report.targetType === 'user';
   return (
     <div className="mt-3 pt-3 border-t border-slate-100 flex flex-wrap gap-2">
@@ -60,8 +62,12 @@ const PendingActions: React.FC<{
   );
 };
 
+interface HandledResultProps {
+  report: AdminReport;
+}
+
 /** Kết quả của một báo cáo đã xử lý: ai xử lý, lúc nào, ghi chú gì. */
-const HandledResult: React.FC<{ report: AdminReport }> = ({ report }) => (
+const HandledResult: React.FC<HandledResultProps> = ({ report }) => (
   <p className="mt-3 pt-3 border-t border-slate-100 text-xs text-slate-500 flex items-center gap-1.5">
     {report.status === 'resolved' ? <CheckCircle2 className="w-4 h-4 text-emerald-500" /> : <XCircle className="w-4 h-4 text-slate-400" />}
     {report.handledBy?.name ?? 'Quản trị viên đã xoá'} · {timeAgo(report.handledAt)}
@@ -69,11 +75,13 @@ const HandledResult: React.FC<{ report: AdminReport }> = ({ report }) => (
   </p>
 );
 
-export const ReportCard: React.FC<{
+interface ReportCardProps {
   report: AdminReport;
   busy: boolean;
   onDecide: (status: 'resolved' | 'dismissed', removeContent: boolean) => void;
-}> = ({ report, busy, onDecide }) => {
+}
+
+export const ReportCard: React.FC<ReportCardProps> = ({ report, busy, onDecide }) => {
   const link = targetLink(report);
   const targetLabel = REPORT_TARGET_LABELS[report.targetType];
   return (

@@ -7,7 +7,11 @@ import { AdminSection, Avatar, ErrorState, LoadMoreButton } from '../../ui';
 
 // Mục "Người theo dõi" của tab Quản trị: danh sách người theo dõi trang.
 
-export const PageFollowers: React.FC<{ page: Page }> = ({ page }) => {
+interface PageFollowersProps {
+  page: Page;
+}
+
+export const PageFollowers: React.FC<PageFollowersProps> = ({ page }) => {
   const list = usePagedList<User>(`/pages/${page.id}/followers`, 'users', page.followersCount);
 
   return (

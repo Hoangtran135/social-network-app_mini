@@ -1,15 +1,17 @@
 import React from 'react';
 import { AlertTriangle, Loader2, LucideIcon } from 'lucide-react';
 
-/** Khung tiêu đề đầu trang: icon + tiêu đề + mô tả; children đặt bên phải (vd một nút). */
-export const PageHeader: React.FC<{
+interface PageHeaderProps {
   icon: LucideIcon;
   title: string;
   subtitle?: React.ReactNode;
   iconColor?: string;
   before?: React.ReactNode;
   children?: React.ReactNode;
-}> = ({ icon: Icon, title, subtitle, iconColor = 'bg-blue-50 text-blue-600', before, children }) => (
+}
+
+/** Khung tiêu đề đầu trang: icon + tiêu đề + mô tả; children đặt bên phải (vd một nút). */
+export const PageHeader: React.FC<PageHeaderProps> = ({ icon: Icon, title, subtitle, iconColor = 'bg-blue-50 text-blue-600', before, children }) => (
   <div className="card p-4 sm:p-5 mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
     <div className="flex items-center gap-3 min-w-0">
       {before}
@@ -25,13 +27,15 @@ export const PageHeader: React.FC<{
   </div>
 );
 
-/** Màn hình khi danh sách trống. */
-export const EmptyState: React.FC<{
+interface EmptyStateProps {
   icon: LucideIcon;
   title: string;
   description?: string;
   children?: React.ReactNode;
-}> = ({ icon: Icon, title, description, children }) => (
+}
+
+/** Màn hình khi danh sách trống. */
+export const EmptyState: React.FC<EmptyStateProps> = ({ icon: Icon, title, description, children }) => (
   <div className="card--empty">
     <div className="empty-icon">
       <Icon className="w-8 h-8" />
@@ -42,8 +46,14 @@ export const EmptyState: React.FC<{
   </div>
 );
 
+interface ErrorStateProps {
+  title?: string;
+  description?: string;
+  onRetry?: () => void;
+}
+
 /** Màn hình lỗi thân thiện khi tải dữ liệu thất bại, kèm nút "Thử lại". */
-export const ErrorState: React.FC<{ title?: string; description?: string; onRetry?: () => void }> = ({
+export const ErrorState: React.FC<ErrorStateProps> = ({
   title = 'Không tải được dữ liệu',
   description = 'Có thể mạng đang chập chờn hoặc máy chủ đang bận. Bạn thử lại nhé.',
   onRetry,
@@ -62,8 +72,12 @@ export const ErrorState: React.FC<{ title?: string; description?: string; onRetr
   </div>
 );
 
+interface PageLoadingProps {
+  text?: string;
+}
+
 /** Vòng xoay "đang tải" ở giữa vùng nội dung. */
-export const PageLoading: React.FC<{ text?: string }> = ({ text = 'Đang tải...' }) => (
+export const PageLoading: React.FC<PageLoadingProps> = ({ text = 'Đang tải...' }) => (
   <div role="status" className="flex items-center justify-center gap-2 py-16 text-sm text-slate-400">
     <Loader2 className="w-5 h-5 animate-spin" /> {text}
   </div>

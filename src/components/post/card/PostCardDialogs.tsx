@@ -9,10 +9,16 @@ import { EditHistoryDialog, ReportDialog, SendToFriendDialog, ShareDialog } from
 /** Các hộp thoại mở được từ thẻ bài viết. Mỗi lúc chỉ mở một cái. */
 export type PostCardDialog = 'edit' | 'history' | 'share' | 'sendToFriend' | 'groupReport' | 'systemReport';
 
+interface PostCardDialogsProps {
+  post: Post;
+  dialog: PostCardDialog | null;
+  onClose: () => void;
+}
+
 /**
  * Hiện hộp thoại đang mở. Khi gửi lỗi thì giữ hộp thoại lại (không gọi onClose) để người dùng không mất những gì vừa viết.
  */
-export const PostCardDialogs: React.FC<{ post: Post; dialog: PostCardDialog | null; onClose: () => void }> = ({
+export const PostCardDialogs: React.FC<PostCardDialogsProps> = ({
   post,
   dialog,
   onClose,

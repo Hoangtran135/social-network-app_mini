@@ -1,7 +1,12 @@
 import React from 'react';
 
+interface CountBadgeProps {
+  count: number;
+  className?: string;
+}
+
 /** Huy hiệu đếm số (thông báo, tin nhắn): bằng 0 thì không hiện; quá 99 thì hiện "99+". */
-export const CountBadge: React.FC<{ count: number; className?: string }> = ({ count, className = '' }) => {
+export const CountBadge: React.FC<CountBadgeProps> = ({ count, className = '' }) => {
   if (count <= 0) return null;
   const text = count > 99 ? '99+' : count;
   return (

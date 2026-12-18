@@ -17,8 +17,14 @@ interface MessageBubbleProps {
 
 const SMALL_BUTTON = 'p-1 rounded-full bg-white border border-slate-200 text-slate-500';
 
+interface MessageContentProps {
+  message: Message;
+  isMine: boolean;
+  onOpenLink: () => void;
+}
+
 /** Nội dung bên trong bong bóng: chữ, bài viết được chia sẻ, ảnh / video, giờ gửi. */
-const MessageContent: React.FC<{ message: Message; isMine: boolean; onOpenLink: () => void }> = ({ message, isMine, onOpenLink }) => (
+const MessageContent: React.FC<MessageContentProps> = ({ message, isMine, onOpenLink }) => (
   <>
     {message.content && <p className="whitespace-pre-wrap break-words">{message.content}</p>}
     {message.sharedPostId && (

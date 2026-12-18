@@ -50,7 +50,11 @@ function useSocialState() {
 
 const SocialContext = createContext<ReturnType<typeof useSocialState> | null>(null);
 
-export const SocialProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+interface SocialProviderProps {
+  children: React.ReactNode;
+}
+
+export const SocialProvider: React.FC<SocialProviderProps> = ({ children }) => (
   <SocialContext.Provider value={useSocialState()}>{children}</SocialContext.Provider>
 );
 

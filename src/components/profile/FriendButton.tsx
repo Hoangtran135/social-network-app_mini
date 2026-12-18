@@ -4,8 +4,12 @@ import { useSocial } from '../../context/SocialContext';
 import { useConfirm } from '../../context/ConfirmDialogContext';
 import { User } from '../../types';
 
+interface FriendButtonProps {
+  user: User;
+}
+
 /** Nút kết bạn có 4 trạng thái: đã là bạn / họ đã mời mình (Chấp nhận + Từ chối) / mình đã mời họ / chưa có gì. */
-export const FriendButton: React.FC<{ user: User }> = ({ user }) => {
+export const FriendButton: React.FC<FriendButtonProps> = ({ user }) => {
   const { friends, friendRequests, sentFriendRequests, removeFriend } = useSocial();
   const { sendFriendRequest, acceptFriendRequest, rejectFriendRequest, cancelFriendRequest } = useSocial();
   const confirm = useConfirm();

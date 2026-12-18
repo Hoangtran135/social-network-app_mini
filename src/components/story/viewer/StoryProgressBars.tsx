@@ -7,8 +7,14 @@ function barWidth(i: number, current: number, progress: number) {
   return '0%';
 }
 
+interface StoryProgressBarsProps {
+  ids: string[];
+  current: number;
+  progress: number;
+}
+
 /** Hàng thanh tiến trình trên đầu trình xem story, mỗi story một thanh. */
-export const StoryProgressBars: React.FC<{ ids: string[]; current: number; progress: number }> = ({ ids, current, progress }) => (
+export const StoryProgressBars: React.FC<StoryProgressBarsProps> = ({ ids, current, progress }) => (
   <div className="absolute top-3 inset-x-3 z-30 flex gap-1.5">
     {ids.map((id, i) => (
       <div key={id} className="flex-1 h-1 bg-white/30 rounded-full overflow-hidden">

@@ -10,7 +10,12 @@ import { AdminSection, Avatar } from '../../ui';
 
 // Mục "Quản trị viên" của tab Quản trị: danh sách, chủ trang thêm (tìm người) / gỡ, quản trị viên tự rời.
 
-export const PageAdmins: React.FC<{ page: Page; reload: () => void }> = ({ page, reload }) => {
+interface PageAdminsProps {
+  page: Page;
+  reload: () => void;
+}
+
+export const PageAdmins: React.FC<PageAdminsProps> = ({ page, reload }) => {
   const { currentUser } = useAuth();
   const confirm = useConfirm();
   const { act, busy } = useManageAction(reload);

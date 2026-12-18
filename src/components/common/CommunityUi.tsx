@@ -5,8 +5,13 @@ import { TabButton } from '../ui';
 
 // Mảnh giao diện dùng chung cho trang Nhóm / Trang: bộ lọc chủ đề, nhãn chủ đề, lý do gợi ý, hiển thị sao, thanh tab + ô tìm kiếm.
 
+interface TopicFilterBarProps {
+  value: string;
+  onChange: (id: string) => void;
+}
+
 /** Hàng nút lọc theo chủ đề ("Tất cả chủ đề" + 15 chủ đề), cuộn ngang trên điện thoại. value rỗng = tất cả. */
-export const TopicFilterBar: React.FC<{ value: string; onChange: (id: string) => void }> = ({ value, onChange }) => (
+export const TopicFilterBar: React.FC<TopicFilterBarProps> = ({ value, onChange }) => (
   <div className="flex gap-1 overflow-x-auto no-scrollbar scroll-fade-x mb-5" role="group" aria-label="Lọc theo chủ đề">
     <TabButton active={value === ''} onClick={() => onChange('')}>
       Tất cả chủ đề
@@ -19,8 +24,13 @@ export const TopicFilterBar: React.FC<{ value: string; onChange: (id: string) =>
   </div>
 );
 
+interface TopicBadgesProps {
+  topics?: string[];
+  limit?: number;
+}
+
 /** Các nhãn chủ đề nhỏ (tối đa `limit`). */
-export const TopicBadges: React.FC<{ topics?: string[]; limit?: number }> = ({ topics, limit = 3 }) =>
+export const TopicBadges: React.FC<TopicBadgesProps> = ({ topics, limit = 3 }) =>
   topics?.length ? (
     <span className="inline-flex flex-wrap gap-1" aria-label="Chủ đề">
       {topics.slice(0, limit).map((id) => (
@@ -31,8 +41,12 @@ export const TopicBadges: React.FC<{ topics?: string[]; limit?: number }> = ({ t
     </span>
   ) : null;
 
+interface ReasonLineProps {
+  reasons?: string[];
+}
+
 /** Lý do gợi ý ("Cùng quan tâm: Du lịch · 2 bạn bè đã tham gia"). */
-export const ReasonLine: React.FC<{ reasons?: string[] }> = ({ reasons }) =>
+export const ReasonLine: React.FC<ReasonLineProps> = ({ reasons }) =>
   reasons?.length ? (
     <p className="mt-2 flex items-start gap-1.5 text-[11px] font-semibold text-amber-700">
       <Lightbulb className="w-3.5 h-3.5 shrink-0 mt-px" /> <span>{reasons.join(' · ')}</span>
@@ -46,8 +60,13 @@ function starClass(value: number, i: number) {
   return 'text-slate-300';
 }
 
+interface StarsProps {
+  value: number;
+  className?: string;
+}
+
 /** Hiển thị điểm sao (0–5, làm tròn nửa sao) kèm số liệu. */
-export const Stars: React.FC<{ value: number; className?: string }> = ({ value, className = 'w-4 h-4' }) => (
+export const Stars: React.FC<StarsProps> = ({ value, className = 'w-4 h-4' }) => (
   <span className="inline-flex" role="img" aria-label={`${value} trên 5 sao`}>
     {[1, 2, 3, 4, 5].map((i) => (
       <Star key={i} className={`${className} ${starClass(value, i)}`} />

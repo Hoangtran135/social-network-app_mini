@@ -12,7 +12,11 @@ import { PAGE_CATEGORIES } from './pageUi';
 
 // Hộp thoại tạo Trang (fanpage): tên, danh mục, mô tả, website, địa chỉ. Tạo xong chuyển tới trang vừa tạo.
 
-export const CreatePageModal: React.FC<{ onClose: () => void }> = ({ onClose }) => {
+interface CreatePageModalProps {
+  onClose: () => void;
+}
+
+export const CreatePageModal: React.FC<CreatePageModalProps> = ({ onClose }) => {
   const { showToast } = useSocial();
   const navigate = useNavigate();
   const [name, setName] = useState('');

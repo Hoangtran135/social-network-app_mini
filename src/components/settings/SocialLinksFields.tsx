@@ -5,8 +5,13 @@ import { FormField } from '../ui';
 
 type Links = Record<SocialPlatform, string>;
 
+interface SocialLinksFieldsProps {
+  links: Links;
+  onChange: (update: (old: Links) => Links) => void;
+}
+
 /** Khối "Liên kết mạng xã hội": mỗi mạng xã hội một ô nhập địa chỉ. */
-export const SocialLinksFields: React.FC<{ links: Links; onChange: (update: (old: Links) => Links) => void }> = ({ links, onChange }) => (
+export const SocialLinksFields: React.FC<SocialLinksFieldsProps> = ({ links, onChange }) => (
   <div className="card rounded-2xl p-5 sm:p-6 space-y-4">
     <h3 className="section-title">Liên kết mạng xã hội</h3>
     <div className="grid sm:grid-cols-2 gap-4">

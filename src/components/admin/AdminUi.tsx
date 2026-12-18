@@ -6,15 +6,17 @@ import { useAdminList } from '../../hooks/useAdminList';
 
 // Các mảnh giao diện dùng chung cho các trang quản trị: thanh tìm kiếm + bộ lọc, bảng dữ liệu có phân trang, ô người dùng, nhãn trạng thái.
 
-/** Thanh công cụ: ô tìm kiếm và (tuỳ chọn) các nút lọc. */
-export const AdminToolbar: React.FC<{
+interface AdminToolbarProps {
   search: string;
   onSearch: (value: string) => void;
   placeholder: string;
   filters?: { key: string; label: string }[];
   filter?: string;
   onFilter?: (key: string) => void;
-}> = ({ search, onSearch, placeholder, filters, filter, onFilter }) => (
+}
+
+/** Thanh công cụ: ô tìm kiếm và (tuỳ chọn) các nút lọc. */
+export const AdminToolbar: React.FC<AdminToolbarProps> = ({ search, onSearch, placeholder, filters, filter, onFilter }) => (
   <div className="card p-3 mb-4 flex flex-col lg:flex-row lg:items-center gap-3">
     <div className="relative flex-1 min-w-0">
       <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -32,8 +34,12 @@ export const AdminToolbar: React.FC<{
   </div>
 );
 
+interface PersonProps {
+  person: AdminPerson | null;
+}
+
 /** Người dùng rút gọn: ảnh + tên + @username (đã bị xoá thì hiện chữ mờ). */
-export const Person: React.FC<{ person: AdminPerson | null }> = ({ person }) =>
+export const Person: React.FC<PersonProps> = ({ person }) =>
   person ? (
     <div className="flex items-center gap-2.5 min-w-0">
       <Avatar src={person.avatar} size="size-9" />
@@ -54,8 +60,13 @@ const TONES = {
   red: 'bg-rose-50 text-rose-700',
 };
 
+interface PillProps {
+  tone?: keyof typeof TONES;
+  children: React.ReactNode;
+}
+
 /** Nhãn nhỏ có màu (vai trò, trạng thái...). */
-export const Pill: React.FC<{ tone?: keyof typeof TONES; children: React.ReactNode }> = ({ tone = 'gray', children }) => (
+export const Pill: React.FC<PillProps> = ({ tone = 'gray', children }) => (
   <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap ${TONES[tone]}`}>{children}</span>
 );
 
@@ -119,5 +130,10 @@ export function AdminTable<T extends { id: string }>({
   );
 }
 
+interface CellProps {
+  className?: string;
+  children?: React.ReactNode;
+}
+
 /** Ô của bảng: padding thống nhất. */
-export const Cell: React.FC<{ className?: string; children?: React.ReactNode }> = ({ className = '', children }) => <td className={`px-4 py-3 align-middle ${className}`}>{children}</td>;
+export const Cell: React.FC<CellProps> = ({ className = '', children }) => <td className={`px-4 py-3 align-middle ${className}`}>{children}</td>;

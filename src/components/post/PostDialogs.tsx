@@ -18,8 +18,14 @@ function useSending() {
   return { isSending, send };
 }
 
+interface SendToFriendDialogProps {
+  friends: User[];
+  onPick: (friendId: string) => void;
+  onClose: () => void;
+}
+
 /** Chọn một người bạn để gửi bài viết qua tin nhắn. */
-export const SendToFriendDialog: React.FC<{ friends: User[]; onPick: (friendId: string) => void; onClose: () => void }> = ({ friends, onPick, onClose }) => (
+export const SendToFriendDialog: React.FC<SendToFriendDialogProps> = ({ friends, onPick, onClose }) => (
   <DialogShell label="Gửi bài viết cho bạn bè" title="Gửi bài viết cho bạn bè" size="sm" scroll onClose={onClose}>
     <div className="overflow-y-auto -mx-1 px-1">
       {friends.length === 0 && <p className="py-6 text-center text-xs text-slate-400">Bạn chưa có bạn bè nào để gửi.</p>}
@@ -33,8 +39,14 @@ export const SendToFriendDialog: React.FC<{ friends: User[]; onPick: (friendId: 
   </DialogShell>
 );
 
+interface ShareDialogProps {
+  post: Post;
+  onShare: (message: string | undefined) => Promise<unknown>;
+  onClose: () => void;
+}
+
 /** Chia sẻ bài lên trang cá nhân, kèm lời bình tuỳ chọn và bản xem trước bài gốc. onShare nhận lời bình đã cắt khoảng trắng (hoặc undefined nếu để trống). */
-export const ShareDialog: React.FC<{ post: Post; onShare: (message: string | undefined) => Promise<unknown>; onClose: () => void }> = ({ post, onShare, onClose }) => {
+export const ShareDialog: React.FC<ShareDialogProps> = ({ post, onShare, onClose }) => {
   const [message, setMessage] = useState('');
   const { isSending, send } = useSending();
   return (
@@ -51,8 +63,13 @@ export const ShareDialog: React.FC<{ post: Post; onShare: (message: string | und
   );
 };
 
+interface ReportDialogProps {
+  onSubmit: (reason: string) => Promise<unknown>;
+  onClose: () => void;
+}
+
 /** Báo cáo một bài trong nhóm cho quản trị viên (lý do tuỳ chọn). */
-export const ReportDialog: React.FC<{ onSubmit: (reason: string) => Promise<unknown>; onClose: () => void }> = ({ onSubmit, onClose }) => {
+export const ReportDialog: React.FC<ReportDialogProps> = ({ onSubmit, onClose }) => {
   const [reason, setReason] = useState('');
   const { isSending, send } = useSending();
   return (
@@ -66,8 +83,13 @@ export const ReportDialog: React.FC<{ onSubmit: (reason: string) => Promise<unkn
   );
 };
 
+interface EditHistoryDialogProps {
+  post: Post;
+  onClose: () => void;
+}
+
 /** Các phiên bản nội dung của bài: hiện tại ở trên, rồi từ mới tới cũ. */
-export const EditHistoryDialog: React.FC<{ post: Post; onClose: () => void }> = ({ post, onClose }) => (
+export const EditHistoryDialog: React.FC<EditHistoryDialogProps> = ({ post, onClose }) => (
   <DialogShell label="Lịch sử chỉnh sửa" title="Lịch sử chỉnh sửa" scroll onClose={onClose}>
     <div className="overflow-y-auto space-y-3 text-sm">
       <div className="p-3 rounded-xl bg-blue-50 border border-blue-100">
@@ -85,8 +107,13 @@ export const EditHistoryDialog: React.FC<{ post: Post; onClose: () => void }> = 
   </DialogShell>
 );
 
+interface ImagePreviewProps {
+  src: string;
+  onClose: () => void;
+}
+
 /** Xem ảnh lớn toàn màn hình (bấm bất kỳ đâu để đóng). */
-export const ImagePreview: React.FC<{ src: string; onClose: () => void }> = ({ src, onClose }) => (
+export const ImagePreview: React.FC<ImagePreviewProps> = ({ src, onClose }) => (
   <div onClick={onClose} className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4 cursor-zoom-out">
     <button onClick={onClose} aria-label="Đóng ảnh" className="absolute top-4 right-4 p-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white">
       <X className="w-6 h-6" />

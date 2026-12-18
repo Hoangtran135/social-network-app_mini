@@ -8,7 +8,11 @@ import { GroupResult, PageResult, PersonResult, PostResult } from './SearchResul
 /** Mỗi loại chỉ xem trước vài kết quả đầu; muốn xem hết thì bấm "Xem tất cả". */
 const PREVIEW_COUNT = { people: 4, groups: 2, pages: 2, posts: 3 };
 
-const SectionTitle: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+interface SectionTitleProps {
+  children: React.ReactNode;
+}
+
+const SectionTitle: React.FC<SectionTitleProps> = ({ children }) => (
   <p className="px-4 pt-2 pb-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">{children}</p>
 );
 
