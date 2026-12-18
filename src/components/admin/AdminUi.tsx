@@ -64,20 +64,25 @@ interface AdminColumn {
   className?: string; // vd 'hidden md:table-cell' để ẩn cột trên màn hình nhỏ
 }
 
-/** Bảng dữ liệu của một danh sách: đang tải / lỗi / trống / các dòng + nút "Xem thêm". renderRow trả về <tr>. */
+interface AdminTableProps<T extends { id: string }> {
+  list: ReturnType<typeof useAdminList<T>>;
+  columns: AdminColumn[];
+  renderRow: (item: T) => React.ReactNode;
+  emptyTitle: string;
+  emptyIcon?: LucideIcon;
+}
+
+/**
+ * Bảng dữ liệu của một danh sách: đang tải / lỗi / trống / các dòng + nút "Xem thêm". renderRow trả về <tr>.
+ * Viết bằng `function` (không dùng React.FC) vì bảng nhận kiểu dữ liệu tổng quát <T>, React.FC không khai báo được.
+ */
 export function AdminTable<T extends { id: string }>({
   list,
   columns,
   renderRow,
   emptyTitle,
   emptyIcon = Inbox,
-}: {
-  list: ReturnType<typeof useAdminList<T>>;
-  columns: AdminColumn[];
-  renderRow: (item: T) => React.ReactNode;
-  emptyTitle: string;
-  emptyIcon?: LucideIcon;
-}) {
+}: AdminTableProps<T>) {
   if (list.status === 'loading') return <ListSkeleton />;
   if (list.status === 'error') return <ErrorState onRetry={() => list.reload()} />;
   if (list.items.length === 0) return <EmptyState icon={emptyIcon} title={emptyTitle} description="Thử đổi từ khoá hoặc bộ lọc." />;

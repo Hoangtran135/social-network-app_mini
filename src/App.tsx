@@ -158,7 +158,7 @@ export const AppProviders: React.FC<{ children: React.ReactNode }> = ({ children
   </ThemeProvider>
 );
 
-export default function App() {
+export const App: React.FC = () => {
   return (
     <BrowserRouter>
       <ScrollToTop />
@@ -168,4 +168,4 @@ export default function App() {
       </AppProviders>
     </BrowserRouter>
   );
-}
+};

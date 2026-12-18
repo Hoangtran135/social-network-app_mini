@@ -73,7 +73,7 @@ describe('main.tsx', () => {
     const render = vi.fn();
     const createRoot = vi.fn(() => ({ render }));
     vi.doMock('react-dom/client', () => ({ default: { createRoot }, createRoot }));
-    vi.doMock('../../src/App', () => ({ default: () => null }));
+    vi.doMock('../../src/App', () => ({ App: () => null }));
     await import('../../src/main');
     expect(createRoot).toHaveBeenCalledWith(document.getElementById('root'));
     const tree = render.mock.calls[0][0] as React.ReactElement;

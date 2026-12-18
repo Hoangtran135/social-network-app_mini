@@ -7,7 +7,7 @@ vi.mock('../../src/utils/socket', async () => (await import('./fakeServer')).soc
 import { render } from '@testing-library/react';
 import { installBrowserStubs, renderApp, feedLoaded, post, triggerInfiniteScroll, screen, waitFor, within, fireEvent, act } from './harness';
 import { db, calls, makeUser, serverEmit, apiModule, resetDb, setLoggedIn } from './fakeServer';
-import App from '../../src/App';
+import { App } from '../../src/App';
 import type { Message, Post } from '../../src/types';
 
 // Lấp các nhánh còn lại của giao diện: App mặc định, cuộn vô hạn, lỗi không phải ApiError, realtime hiếm, đóng/mở lặp lại của menu...

@@ -61,15 +61,20 @@ export interface ScopeTab<S extends string> {
   label: string;
 }
 
-/** Thanh công cụ của trang Nhóm / Trang: các tab bên trái, ô tìm theo tên bên phải. */
-export function CommunityToolbar<S extends string>(props: {
+interface CommunityToolbarProps<S extends string> {
   tabs: ScopeTab<S>[];
   scope: S;
   onScopeChange: (scope: S) => void;
   query: string;
   onQueryChange: (query: string) => void;
   searchLabel: string; // vd "Tìm nhóm"
-}) {
+}
+
+/**
+ * Thanh công cụ của trang Nhóm / Trang: các tab bên trái, ô tìm theo tên bên phải.
+ * Viết bằng `function` (không dùng React.FC) vì nhận kiểu tổng quát <S> cho danh sách tab.
+ */
+export function CommunityToolbar<S extends string>(props: CommunityToolbarProps<S>) {
   const { tabs, scope, onScopeChange, query, onQueryChange, searchLabel } = props;
   return (
     <div className="card p-2 mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
