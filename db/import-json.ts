@@ -1,3 +1,5 @@
+// Nạp biến môi trường từ .env để dùng đúng database của app (MONGODB_URI)
+import 'dotenv/config';
 import mongoose from 'mongoose';
 import { EJSON } from 'bson';
 import fs from 'fs';
@@ -17,7 +19,7 @@ async function main() {
   }
 
   await mongoose.connect(MONGODB_URI);
-  console.log(`Connected to ${MONGODB_URI}`);
+  console.log(`Connected to database "${mongoose.connection.name}"`); // chỉ in tên database, không in tài khoản / mật khẩu
   console.log(DROP_EXISTING ? 'Chế độ: XOÁ dữ liệu cũ trước khi import' : 'Chế độ: GIỮ dữ liệu cũ, chỉ chèn thêm');
 
   const files = fs.readdirSync(IN_DIR).filter((f) => f.endsWith('.json'));

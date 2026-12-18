@@ -235,7 +235,7 @@ export const GENERAL_COMMENTS = ['Đồng ý hoàn toàn với bạn 😄', 'C�
 /** Bình luận cho bài đăng lên tường người khác (chúc mừng, hỏi thăm). */
 export const WALL_COMMENTS = ['Cảm ơn bạn nhiều nhé ❤️', 'Lâu quá không gặp, hẹn cuối tuần nhé!', 'Cảm ơn lời chúc của bạn!', 'Mình cũng nhớ bạn lắm.'];
 
-/** Ảnh thật theo từ khoá (db/seed-images.json, tạo bằng db/fetch-topic-images.ts từ Wikimedia Commons). */
+/** Ảnh thật theo từ khoá, lấy từ Wikimedia Commons và lưu sẵn trong db/seed-images.json. */
 const IMAGES: Record<string, string[]> = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'db', 'seed-images.json'), 'utf8'));
 
 /** URL ảnh đúng từ khoá; `n` chọn ảnh nào trong số ảnh của từ khoá đó (từ khoá chưa có ảnh thì lấy ảnh của từ khoá bất kỳ để không bao giờ vỡ). */

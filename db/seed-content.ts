@@ -102,7 +102,7 @@ export function pagePost(pageName: string) {
 }
 
 /** Ngữ cảnh để dựng một bài thường. */
-export interface PostContext {
+interface PostContext {
   authorId: string;
   userIds: string[];
   names: Map<string, string>;
@@ -151,6 +151,13 @@ function normalPostBody({ authorId, userIds, names }: PostContext): Built {
   }
 }
 
+/** Quyền riêng tư theo tỉ lệ: 70% công khai, 25% bạn bè, 5% chỉ mình tôi. roll = số ngẫu nhiên từ 0 tới 1. */
+function privacyFor(roll: number) {
+  if (roll < 0.7) return 'public';
+  if (roll < 0.95) return 'friends';
+  return 'only_me';
+}
+
 /** Một bài thường hoàn chỉnh: nội dung theo kiểu ngẫu nhiên + quyền riêng tư, vị trí / cảm xúc rải rác, một số bài đã sửa / ghim / tắt bình luận. */
 export function normalPost(ctx: PostContext) {
   const { fields: body, comments } = normalPostBody(ctx);
@@ -160,7 +167,7 @@ export function normalPost(ctx: PostContext) {
     ...body,
     author: ctx.authorId,
     createdAt,
-    privacy: body.wallOwner ? 'public' : roll < 0.7 ? 'public' : roll < 0.95 ? 'friends' : 'only_me',
+    privacy: body.wallOwner ? 'public' : privacyFor(roll),
     feeling: body.feeling ?? (chance(0.08) ? pick(FEELINGS) : undefined),
     location: body.location ?? (chance(0.08) ? pick(CITIES) : undefined),
     pinned: chance(0.007),

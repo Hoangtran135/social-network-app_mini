@@ -27,7 +27,8 @@ export function sample<T>(list: readonly T[], count: number): T[] {
 
 /** Chọn theo trọng số: weighted([['a', 3], ['b', 1]]) ra 'a' gấp 3 lần 'b'. */
 export function weighted<T>(options: readonly (readonly [T, number])[]): T {
-  const total = options.reduce((sum, [, w]) => sum + w, 0);
+  let total = 0;
+  for (const [, weight] of options) total += weight;
   let roll = rand() * total;
   for (const [value, w] of options) {
     roll -= w;
