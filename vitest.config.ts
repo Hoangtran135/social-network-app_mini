@@ -22,7 +22,7 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['server/**', 'src/**'],
-      exclude: ['src/types.ts'],
+      exclude: ['src/types/**'], // chỉ khai báo kiểu, không có code chạy
       reporter: ['text-summary', 'html'],
       thresholds: { statements: 99, lines: 99, branches: 98, functions: 95 },
     },

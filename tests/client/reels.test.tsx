@@ -111,6 +111,18 @@ describe('Phát video & lượt xem', () => {
     expect(calls.filter((c) => c.path.endsWith('/view')).length).toBe(before);
   });
 
+  it('bấm ▶ mà trình duyệt vẫn chặn phát → nút ▶ vẫn còn, không báo lỗi', async () => {
+    play.mockRejectedValue(new Error('NotAllowedError'));
+    const { user } = renderApp('/reels');
+    const first = await reelOf('Reel của bạn một');
+    await triggerIntersection(true, 1);
+    const button = await within(first).findByRole('button', { name: 'Phát video' });
+    const callsBefore = play.mock.calls.length;
+    await user.click(button);
+    await waitFor(() => expect(play.mock.calls.length).toBe(callsBefore + 1));
+    expect(within(first).getByRole('button', { name: 'Phát video' })).toBeTruthy();
+  });
+
   it('trình duyệt chặn tự phát → hiện nút ▶, bấm vào để phát; bấm video để dừng / phát', async () => {
     // jsdom không có trình phát thật: tự mô phỏng trạng thái "đang phát" để nút bấm-để-dừng có ý nghĩa
     const state = new WeakMap<HTMLMediaElement, boolean>();
