@@ -89,11 +89,12 @@ describe('Phân trang với tham số lạ (10 limit × 8 skip × 3 API = 240)',
   }
 });
 
+// Chỉ có một thay đổi được phép: chữ "tổ hợp" (NFD) được lưu ở dạng "dựng sẵn" (NFC) — nhìn y hệt, xem hàm text() trong server/validation/fields.ts.
 describe('Unicode & ký tự đặc biệt được lưu và trả về NGUYÊN VẸN (30 chuỗi × 4 nơi = 120)', () => {
   const strings: [string, string][] = [
     ['tiếng Việt đủ dấu', 'Ăn quả nhớ kẻ trồng cây, ơn nghĩa đừng quên ạ'],
     ['chữ hoa tiếng Việt', 'NGUYỄN THỊ ÁNH TUYẾT ĐẶNG'],
-    ['dấu tổ hợp (NFD)', 'Việt Nam'],
+    ['dấu tổ hợp (NFD) → lưu dạng dựng sẵn', 'Việt Nam'],
     ['emoji đơn', 'Vui quá 😀🎉🔥'],
     ['emoji ZWJ gia đình', 'Gia đình 👨‍👩‍👧‍👦'],
     ['emoji màu da', 'Chào 👋🏽 bạn'],
@@ -131,25 +132,26 @@ describe('Unicode & ký tự đặc biệt được lưu và trả về NGUYÊN 
     convId = (await as(app, me).post('/api/messages/conversations').send({ participantId: other.id })).body.conversation.id;
   });
   for (const [label, value] of strings) {
+    const saved = value.normalize('NFC'); // với 29 chuỗi còn lại, saved === value
     it(`bài viết: ${label}`, async () => {
       const post = await createPost(app, me, { content: value });
-      expect(post.content).toBe(value);
-      expect((await as(app, me).get(`/api/posts/${post.id}`)).body.post.content).toBe(value);
+      expect(post.content).toBe(saved);
+      expect((await as(app, me).get(`/api/posts/${post.id}`)).body.post.content).toBe(saved);
     });
     it(`bình luận: ${label}`, async () => {
       const res = await as(app, me).post('/api/comments').send({ postId, content: value });
-      expect(res.body.comment.content).toBe(value);
+      expect(res.body.comment.content).toBe(saved);
     });
     it(`tin nhắn: ${label}`, async () => {
       const res = await as(app, me).post(`/api/messages/conversations/${convId}/messages`).send({ content: value });
-      expect(res.body.message.content).toBe(value);
+      expect(res.body.message.content).toBe(saved);
       const history = (await as(app, other).get(`/api/messages/conversations/${convId}/messages`)).body.messages as { content: string }[];
-      expect(history.some((m) => m.content === value)).toBe(true);
+      expect(history.some((m) => m.content === saved)).toBe(true);
     });
     it(`tiểu sử hồ sơ: ${label}`, async () => {
       const bio = value.slice(0, 500);
       const res = await as(app, me).patch('/api/users/me').send({ bio });
-      expect(res.body.user.bio).toBe(bio.trim());
+      expect(res.body.user.bio).toBe(bio.trim().normalize('NFC'));
     });
   }
 });

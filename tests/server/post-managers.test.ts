@@ -1,9 +1,9 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import type { Express } from 'express';
 import { buildApp, connectTestDb, disconnectTestDb, signUp, as, befriend, createPost, TestUser } from './helpers';
-import { canManagePost } from '../../server/postManagers';
+import { canManagePost } from '../../server/rules/postManagers';
 
-// "Người quản lý bài" (server/postManagers.ts): tác giả, chủ tường, quản trị viên nhóm (bài nhóm), quản trị viên trang (bài trang).
+// "Người quản lý bài" (server/rules/postManagers.ts): tác giả, chủ tường, quản trị viên nhóm (bài nhóm), quản trị viên trang (bài trang).
 // Người quản lý được xoá bình luận của người khác và ghim bình luận; chủ tường còn xoá được bài bạn bè đăng lên tường mình.
 
 let app: Express;

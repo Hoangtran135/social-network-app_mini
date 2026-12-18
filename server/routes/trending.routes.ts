@@ -1,33 +1,56 @@
 import { Router } from 'express';
-import type { PipelineStage } from 'mongoose';
 import { PostModel } from '../models/Post';
 import { requireAuth } from '../jwtAuth';
-import { topicLabel } from '../topics';
+import { topicLabel } from '../utils/topics';
 
 // API xu hướng (/api/trending): chủ đề và hashtag được nhắc nhiều nhất trong 48 giờ qua (chỉ tính bài công khai ngoài nhóm, không tính reel).
-// Kết quả dùng chung cho mọi người nên được nhớ trong 60 giây để không tính lại mỗi lần mở bảng tin.
+// Ai xem cũng ra cùng một kết quả, nên kết quả được nhớ lại trong 60 giây ("cache") để không phải đếm lại mỗi lần mở bảng tin.
 
 export const trendingRouter = Router();
 trendingRouter.use(requireAuth);
 
-const WINDOW_MS = 48 * 3_600_000;
+const PERIOD_MS = 48 * 3_600_000;
 const CACHE_MS = 60_000;
-let cache: { at: number; value: { topics: { id: string; label: string; count: number }[]; hashtags: { tag: string; count: number }[] } } | null = null;
+const TOP_COUNT = 6;
 
-/** Xoá bộ nhớ đệm (dùng cho test). */
-export const resetTrendingCache = () => void (cache = null);
+interface Trending {
+  topics: { id: string; label: string; count: number }[];
+  hashtags: { tag: string; count: number }[];
+}
+let cached: { time: number; trending: Trending } | null = null;
 
-async function compute() {
-  const match = { privacy: 'public', group: null, kind: { $ne: 'reel' }, createdAt: { $gte: new Date(Date.now() - WINDOW_MS) } };
-  const top = (field: string): PipelineStage[] => [{ $match: match }, { $unwind: `$${field}` }, { $group: { _id: `$${field}`, count: { $sum: 1 } } }, { $sort: { count: -1, _id: 1 } }, { $limit: 6 }];
-  const [topics, hashtags] = await Promise.all([PostModel.aggregate(top('topics')), PostModel.aggregate(top('hashtags'))]);
+/** Xoá kết quả đang nhớ (dùng cho test). */
+export function resetTrendingCache() {
+  cached = null;
+}
+
+/** Đếm bài viết theo từng giá trị của trường `field` (topics / hashtags), lấy những giá trị xuất hiện nhiều nhất. */
+async function countTop(field: 'topics' | 'hashtags'): Promise<{ _id: string; count: number }[]> {
+  const recentPublicPosts = {
+    privacy: 'public',
+    group: null,
+    kind: { $ne: 'reel' },
+    createdAt: { $gte: new Date(Date.now() - PERIOD_MS) },
+  };
+  return PostModel.aggregate([
+    { $match: recentPublicPosts },
+    { $unwind: `$${field}` }, // bài có 3 hashtag → tách thành 3 dòng để đếm riêng từng hashtag
+    { $group: { _id: `$${field}`, count: { $sum: 1 } } },
+    { $sort: { count: -1, _id: 1 } },
+    { $limit: TOP_COUNT },
+  ]);
+}
+
+async function computeTrending(): Promise<Trending> {
+  const [topics, hashtags] = await Promise.all([countTop('topics'), countTop('hashtags')]);
   return {
-    topics: topics.map((t: { _id: string; count: number }) => ({ id: t._id, label: topicLabel(t._id), count: t.count })),
-    hashtags: hashtags.map((h: { _id: string; count: number }) => ({ tag: h._id, count: h.count })),
+    topics: topics.map(({ _id, count }) => ({ id: _id, label: topicLabel(_id), count })),
+    hashtags: hashtags.map(({ _id, count }) => ({ tag: _id, count })),
   };
 }
 
 trendingRouter.get('/', async (_req, res) => {
-  if (!cache || Date.now() - cache.at > CACHE_MS) cache = { at: Date.now(), value: await compute() };
-  res.json(cache.value);
+  const now = Date.now();
+  if (!cached || now - cached.time > CACHE_MS) cached = { time: now, trending: await computeTrending() };
+  res.json(cached.trending);
 });

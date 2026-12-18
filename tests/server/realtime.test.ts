@@ -87,14 +87,14 @@ describe('Tin nhắn realtime', () => {
   it('thu hồi / thả cảm xúc cũng được đẩy tới các thành viên', async () => {
     const a = await signUp(app);
     const b = await signUp(app);
-    const inboxB = await listen(b, ['message:new']);
+    const inboxB = await listen(b, ['message:update']);
     const conv = (await as(app, a).post('/api/messages/conversations').send({ participantId: b.id })).body.conversation.id;
     const msg = (await as(app, a).post(`/api/messages/conversations/${conv}/messages`).send({ content: 'x' })).body.message;
     await as(app, a).delete(`/api/messages/conversations/${conv}/messages/${msg.id}`);
     await settle();
-    const events = inboxB['message:new'] as { message: { isRecalled: boolean } }[];
-    expect(events).toHaveLength(2);
-    expect(events[1].message.isRecalled).toBe(true);
+    const events = inboxB['message:update'] as { message: { isRecalled: boolean } }[];
+    expect(events).toHaveLength(1);
+    expect(events[0].message.isRecalled).toBe(true);
   });
 
   it('nhóm chat: mọi thành viên khác người gửi đều nhận', async () => {
@@ -106,8 +106,12 @@ describe('Tin nhắn realtime', () => {
     const conv = (await as(app, a).post('/api/messages/conversations').send({ participantIds: [b.id, c.id], name: 'G' })).body.conversation.id;
     await as(app, a).post(`/api/messages/conversations/${conv}/messages`).send({ content: 'cả nhóm' });
     await settle();
-    expect(inboxB['message:new']).toHaveLength(1);
-    expect(inboxC['message:new']).toHaveLength(1);
+    // Tin đầu là tin hệ thống "đã tạo nhóm", tin sau là tin thật
+    for (const inbox of [inboxB, inboxC]) {
+      const received = inbox['message:new'] as { message: { kind: string; content: string } }[];
+      expect(received.map((e) => e.message.kind)).toEqual(['system', 'text']);
+      expect(received[1].message.content).toBe('cả nhóm');
+    }
   });
 
   it('nhiều tab của cùng một người đều nhận', async () => {

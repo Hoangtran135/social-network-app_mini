@@ -1,0 +1,57 @@
+import { PostModel } from '../models/Post';
+import { CommentModel } from '../models/Comment';
+import { GroupModel } from '../models/Group';
+import { GroupEventModel } from '../models/GroupEvent';
+import { GroupMemberModel } from '../models/GroupMember';
+import { GroupReportModel } from '../models/GroupReport';
+import { PageModel } from '../models/Page';
+import { PageFollowModel } from '../models/PageFollow';
+import { PageReviewModel } from '../models/PageReview';
+import { Doc } from '../format';
+import { decreaseCounter } from '../utils/atomicUpdates';
+
+// Xoá nội dung KÈM mọi thứ phụ thuộc vào nó (vd xoá nhóm thì xoá cả bài viết, bình luận, thành viên của nhóm),
+// để không còn dữ liệu thừa trong database. Dùng cho cả chủ sở hữu (route nhóm / trang) và quản trị hệ thống.
+
+/** Xoá các bài viết khớp điều kiện cùng toàn bộ bình luận của chúng. */
+async function removePostsWhere(filter: Record<string, unknown>) {
+  const posts = await PostModel.find(filter).select('_id');
+  const postIds = posts.map((post: Doc) => post._id);
+  await CommentModel.deleteMany({ post: { $in: postIds } });
+  await PostModel.deleteMany({ _id: { $in: postIds } });
+}
+
+/** Xoá một nhóm: bài viết + bình luận, sự kiện, báo cáo, thành viên. */
+export async function removeGroup(group: Doc) {
+  const ofThisGroup = { group: group._id };
+  await removePostsWhere(ofThisGroup);
+  await Promise.all([
+    GroupEventModel.deleteMany(ofThisGroup),
+    GroupReportModel.deleteMany(ofThisGroup),
+    GroupMemberModel.deleteMany(ofThisGroup),
+    GroupModel.deleteOne({ _id: group._id }),
+  ]);
+}
+
+/** Xoá một trang: bài viết + bình luận, lượt theo dõi, đánh giá. */
+export async function removePage(page: Doc) {
+  const ofThisPage = { page: page._id };
+  await removePostsWhere(ofThisPage);
+  await Promise.all([
+    PageFollowModel.deleteMany(ofThisPage),
+    PageReviewModel.deleteMany(ofThisPage),
+    PageModel.deleteOne({ _id: page._id }),
+  ]);
+}
+
+/**
+ * Xoá một bình luận cùng các câu trả lời của nó, rồi cập nhật bài viết: giảm số bình luận, bỏ ghim nếu bình luận này đang được ghim.
+ * Trả về số bình luận đã xoá (để giao diện trừ đúng con số đang hiện).
+ */
+export async function removeComment(comment: Doc): Promise<{ removedCount: number }> {
+  const { deletedCount } = await CommentModel.deleteMany({ $or: [{ _id: comment._id }, { parent: comment._id }] });
+  await PostModel.updateOne({ _id: comment.post, pinnedComment: comment._id }, { $unset: { pinnedComment: 1 } });
+  const decrease = decreaseCounter('commentsCount', deletedCount);
+  await PostModel.updateOne({ _id: comment.post }, decrease, { updatePipeline: true });
+  return { removedCount: deletedCount };
+}

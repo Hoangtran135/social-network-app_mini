@@ -6,8 +6,9 @@ import request from 'supertest';
 import { io as connect } from 'socket.io-client';
 import { createToken } from '../../server/jwtAuth';
 import { emitToEveryone, emitToUser, emitToUsers, setupSocketServer } from '../../server/socketServer';
-import { getBlockedIds, isBlockedBetween } from '../../server/privacyRules';
-import { userToJson, meToJson, postToJson, commentToJson, storyToJson, conversationToJson, messageToJson, friendRequestToJson, notificationToJson } from '../../server/formatResponse';
+import { UserModel } from '../../server/models/User';
+import { getBlockedIds, isBlockedBetween } from '../../server/rules/privacyRules';
+import { userToJson, meToJson, postToJson, commentToJson, storyToJson, conversationToJson, messageToJson, friendRequestToJson, notificationToJson } from '../../server/format';
 import { buildApp, connectTestDb, disconnectTestDb, signUp, as, createPost, bogusId } from './helpers';
 
 // Lấp các nhánh còn lại: xử lý lỗi chung, cấu hình production / CORS / JWT, socket phát cho tất cả,
@@ -142,7 +143,7 @@ describe('socketServer — phát sự kiện', () => {
     const a = await client('a1');
     const b = await client('b1');
     emitToEveryone('hello', 1);
-    emitToEveryone('hello', 2, idOf('a1'));
+    emitToEveryone('hello', 2, [idOf('a1')]);
     await new Promise((r) => setTimeout(r, 150));
     expect(a.got).toEqual([1]);
     expect(b.got).toEqual([1, 2]);
@@ -186,7 +187,10 @@ describe('formatResponse — dữ liệu thiếu trường', () => {
 
   it('storyToJson: privacy mặc định public; không có viewers', () => {
     expect(storyToJson({ _id: 's', user: { _id: 'u' }, type: 'text' })).toMatchObject({ privacy: 'public', viewers: [] });
-    expect(storyToJson({ _id: 's', user: { _id: 'u' }, viewers: [{ user: { _id: 'v', name: 'V', avatar: 'a' }, viewedAt: 'x' }] }).viewers[0]).toMatchObject({ userId: 'v', userName: 'V' });
+    const story = { _id: 's', user: { _id: 'u' }, viewers: [{ user: { _id: 'v', name: 'V', avatar: 'a' }, viewedAt: 'x' }] };
+    expect(storyToJson(story, 'u').viewers[0]).toMatchObject({ userId: 'v', userName: 'V' }); // chủ story thấy người đã xem
+    expect(storyToJson(story, 'ai-đó').viewers).toEqual([]);
+    expect(storyToJson(story).viewers).toEqual([]); // bản gửi realtime cho nhiều người
   });
 
   it('conversationToJson: thiếu participants / nicknames; có nicknames kiểu Map', () => {
@@ -255,16 +259,17 @@ describe('Route — các trường hợp hiếm', () => {
     expect((await createPost(app, me, { content: 'x' })).id).toBeTruthy();
   });
 
-  it('biệt danh cho chính mình / cho người không tồn tại → tin nhắn hệ thống phù hợp', async () => {
+  it('biệt danh cho chính mình / cho người đã bị xoá tài khoản → tin nhắn hệ thống phù hợp', async () => {
     const a = await signUp(app);
     const b = await signUp(app);
     const conv = (await as(app, a).post('/api/messages/conversations').send({ participantId: b.id })).body.conversation.id;
     const self = await as(app, a).patch(`/api/messages/conversations/${conv}/nickname`).send({ userId: a.id, nickname: 'Tôi' });
     expect(self.body.systemMessage.content).toContain('của mình');
-    const ghost = await as(app, a).patch(`/api/messages/conversations/${conv}/nickname`).send({ userId: bogusId, nickname: 'Ma' });
-    expect(ghost.body.systemMessage.content).toContain('thành viên');
     const removed = await as(app, a).patch(`/api/messages/conversations/${conv}/nickname`).send({ userId: b.id });
     expect(removed.body.systemMessage.content).toContain('xoá biệt danh');
+    await UserModel.deleteOne({ _id: b.id });
+    const ghost = await as(app, a).patch(`/api/messages/conversations/${conv}/nickname`).send({ userId: b.id, nickname: 'Ma' });
+    expect(ghost.body.systemMessage.content).toContain('thành viên');
   });
 
   it('thả cảm xúc tin nhắn không kèm emoji → gỡ cảm xúc của mình', async () => {

@@ -12,6 +12,8 @@ const userSchema = new Schema(
     email: { type: String, required: true, unique: true, lowercase: true },
     // Mật khẩu đã băm bằng bcrypt, KHÔNG lưu mật khẩu gốc
     passwordHash: { type: String, required: true },
+    // Tăng 1 mỗi lần đổi mật khẩu → token đã cấp trước đó hết dùng được (xem checkToken trong jwtAuth.ts)
+    tokenVersion: { type: Number, default: 0 },
     avatar: { type: String, default: '' },
     coverImage: String,
     bio: String,
@@ -21,7 +23,7 @@ const userSchema = new Schema(
     website: String,
     // Ngày sinh dạng "YYYY-MM-DD". Người khác chỉ thấy ngày + tháng (xem userToJson), năm sinh chỉ chính chủ thấy.
     birthDate: String,
-    // Tình trạng mối quan hệ: một trong RELATIONSHIP_STATUSES (kiểm tra ở server/validation.ts); chuỗi rỗng = không hiển thị
+    // Tình trạng mối quan hệ: một trong RELATIONSHIP_STATUSES (kiểm tra ở server/validation/account.ts); chuỗi rỗng = không hiển thị
     relationship: String,
     // Khung quanh ảnh đại diện (none = không khung) và liên kết mạng xã hội hiển thị trên hồ sơ
     avatarFrame: { type: String, enum: ['none', 'blue', 'green', 'rose', 'gold', 'rainbow'], default: 'none' },
@@ -44,7 +46,7 @@ const userSchema = new Schema(
     verifyTokenHash: String,
     verifyTokenExpires: Date,
     blockedUsers: [{ type: Schema.Types.ObjectId, ref: 'User' }],
-    // Câu hỏi lúc đăng ký: chủ đề quan tâm (id trong server/topics.ts) và mục đích dùng mạng xã hội — dùng để gợi ý bài viết / bạn bè từ ngày đầu
+    // Câu hỏi lúc đăng ký: chủ đề quan tâm (id trong server/utils/topics.ts) và mục đích dùng mạng xã hội — dùng để gợi ý bài viết / bạn bè từ ngày đầu
     interests: [String],
     purposes: [String],
     // Quản trị hệ thống: 'admin' vào được trang /admin. Tài khoản bị khoá (banned) không đăng nhập / dùng API / kết nối realtime được.

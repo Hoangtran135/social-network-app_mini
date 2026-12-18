@@ -28,7 +28,7 @@ const pageSchema = new Schema(
     email: String,
     hours: String,
     cta: { label: { type: String, enum: PAGE_CTA_LABELS }, url: String },
-    // Điểm đánh giá trung bình (1–5) và số lượt đánh giá — cập nhật mỗi khi có đánh giá mới (server/routes/pages.routes.ts)
+    // Điểm đánh giá trung bình (1–5) và số lượt đánh giá — cập nhật mỗi khi có đánh giá mới (server/routes/pages/reviews.ts)
     ratingAvg: { type: Number, default: 0 },
     ratingCount: { type: Number, default: 0 },
   },

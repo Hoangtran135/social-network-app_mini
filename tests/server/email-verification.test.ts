@@ -8,7 +8,7 @@ import { buildApp, connectTestDb, disconnectTestDb, signUp, as } from './helpers
 
 const sent: { to: string; url: string }[] = [];
 let failSending = false;
-vi.mock('../../server/email', () => ({
+vi.mock('../../server/services/email', () => ({
   sendPasswordResetEmail: async () => {},
   sendVerificationEmail: async (to: string, url: string) => {
     if (failSending) throw new Error('SMTP hỏng');

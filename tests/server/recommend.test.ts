@@ -3,7 +3,7 @@ import request from 'supertest';
 import mongoose from 'mongoose';
 import type { Express } from 'express';
 import { buildApp, connectTestDb, disconnectTestDb, signUp, as, befriend, TestUser } from './helpers';
-import { classifyText, topicsFor, topicLabel, topicIdByLabel, TOPIC_LIST } from '../../server/topics';
+import { classifyText, topicsFor, topicLabel, topicIdByLabel, TOPIC_LIST } from '../../server/utils/topics';
 import { TOPICS as CLIENT_TOPICS } from '../../src/utils/topics';
 import { getInterestProfile } from '../../server/recommend';
 import { PostModel } from '../../server/models/Post';

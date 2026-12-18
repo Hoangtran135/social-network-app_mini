@@ -1,30 +1,41 @@
 import { Router } from 'express';
 import { PostModel } from '../models/Post';
-import { SignalModel, SIGNAL_TYPES } from '../models/Signal';
+import { SignalModel, SignalType } from '../models/Signal';
 import { requireAuth } from '../jwtAuth';
 import { validate, signalsSchema } from '../validation';
-import { getId, Doc } from '../formatResponse';
+import { getId, Doc } from '../format';
 
-// API tín hiệu hành vi (/api/signals): trình duyệt gửi THEO LÔ những gì người dùng làm với các bài trong bảng tin
-// (bài nằm trong màn hình ≥ 1 giây = view; dừng lại ≥ 3 giây = dwell kèm thời lượng; mở bình luận = click; "không quan tâm" = not_interested).
-// Server tự bỏ qua bài không tồn tại và bài của chính mình. "Không quan tâm" đồng thời ẩn bài khỏi bảng tin của người đó.
+// API hành vi (/api/signals): trình duyệt gửi THEO LÔ những gì người dùng làm với các bài trong bảng tin:
+//   view = bài nằm trong màn hình từ 1 giây · dwell = dừng lại đọc từ 3 giây (kèm thời lượng ms)
+//   click = mở bình luận · not_interested = "không quan tâm" (đồng thời ẩn bài khỏi bảng tin của người đó)
+// Dùng để tính hồ sơ sở thích (server/recommend/profile.ts).
 
 export const signalsRouter = Router();
 signalsRouter.use(requireAuth);
 
+interface SignalEvent {
+  postId: string;
+  type: SignalType;
+  ms?: number;
+}
+
 signalsRouter.post('/', validate(signalsSchema), async (req, res) => {
   const me = req.userId;
-  const events: { postId: string; type: (typeof SIGNAL_TYPES)[number]; ms?: number }[] = req.body.events;
-  const posts = await PostModel.find({ _id: { $in: [...new Set(events.map((e) => e.postId))] } }).select('author topics');
-  const byId = new Map<string, Doc>(posts.map((p: Doc) => [getId(p), p]));
+  const events: SignalEvent[] = req.body.events;
+  const posts = await PostModel.find({ _id: { $in: events.map((event) => event.postId) } }).select('author topics');
+  const postById = new Map<string, Doc>(posts.map((post: Doc) => [getId(post), post]));
 
-  const docs = events.flatMap((e) => {
-    const post = byId.get(e.postId);
-    return post && getId(post.author) !== me ? [{ user: me, post: post._id, author: post.author, type: e.type, ms: e.type === 'dwell' ? e.ms : undefined, topics: post.topics }] : [];
-  });
-  if (docs.length) await SignalModel.insertMany(docs);
-
-  const hiding = events.filter((e) => e.type === 'not_interested' && byId.has(e.postId)).map((e) => e.postId);
-  if (hiding.length) await PostModel.updateMany({ _id: { $in: hiding } }, { $addToSet: { hiddenBy: me } });
-  res.json({ ok: true, recorded: docs.length });
+  const signals: object[] = [];
+  const postsToHide: string[] = [];
+  for (const { postId, type, ms } of events) {
+    const post = postById.get(postId);
+    if (!post) continue; // bài không còn tồn tại
+    if (type === 'not_interested') postsToHide.push(postId);
+    if (getId(post.author) === me) continue; // bài của chính mình không nói lên sở thích
+    const readingTime = type === 'dwell' ? ms : undefined;
+    signals.push({ user: me, post: post._id, author: post.author, type, ms: readingTime, topics: post.topics });
+  }
+  await SignalModel.insertMany(signals);
+  await PostModel.updateMany({ _id: { $in: postsToHide } }, { $addToSet: { hiddenBy: me } });
+  res.json({ ok: true, recorded: signals.length });
 });

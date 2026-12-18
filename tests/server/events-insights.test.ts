@@ -322,4 +322,29 @@ describe('Thống kê của trang (/api/pages/:id/insights)', () => {
     expect(res).toMatchObject({ newFollowers: 0, totals: { followers: 0, posts: 0, reactions: 0, comments: 0, shares: 0 }, topPosts: [], rating: { avg: 0, count: 0 } });
     expect(res.followers).toHaveLength(14);
   });
+
+  it('bài chỉ có ảnh, hoặc bài cũ thiếu hẳn trường nội dung → vẫn vào "bài nổi bật" với nội dung rỗng (không lỗi 500)', async () => {
+    const owner = await signUp(app);
+    const page = (await api(owner).post('/api/pages').send({ name: 'Trang ảnh' })).body.page;
+    const photo = (await api(owner).post(`/api/pages/${page.id}/posts`).send({ images: ['/uploads/a.png'] })).body.post;
+    // Ghi thẳng vào MongoDB (bỏ qua giá trị mặc định của Mongoose) để giả lập dữ liệu cũ không có trường content
+    const legacy = await PostModel.collection.insertOne({
+      author: new mongoose.Types.ObjectId(owner.id),
+      page: new mongoose.Types.ObjectId(page.id),
+      images: ['/uploads/b.png'],
+      reactions: [],
+      commentsCount: 0,
+      sharesCount: 0,
+      createdAt: new Date(),
+    });
+    const res = await api(owner).get(`/api/pages/${page.id}/insights`);
+    expect(res.status).toBe(200);
+    expect(res.body.topPosts).toHaveLength(2);
+    expect(res.body.topPosts).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: photo.id, content: '' }),
+        expect.objectContaining({ id: String(legacy.insertedId), content: '' }),
+      ]),
+    );
+  });
 });

@@ -169,6 +169,36 @@ describe('Huỷ kết bạn & danh sách', () => {
     expect(ids(res.body.friends)).toEqual([c.id]);
   });
 
+  it('xem bạn bè của người có quan hệ chặn (mình chặn họ hoặc họ chặn mình) → 404, giống trang cá nhân', async () => {
+    const a = await signUp(app);
+    const b = await signUp(app);
+    const c = await signUp(app);
+    await as(app, b).post(`/api/users/${a.id}/block`);
+    expect((await as(app, a).get(`/api/friends/of/${b.id}`)).status).toBe(404);
+    expect((await as(app, b).get(`/api/friends/of/${a.id}`)).status).toBe(404);
+    expect((await as(app, c).get(`/api/friends/of/${a.id}`)).status).toBe(200); // người không liên quan vẫn xem được
+  });
+
+  it('danh sách bạn của người khác ẩn những người có quan hệ chặn với mình', async () => {
+    const viewer = await signUp(app);
+    const owner = await signUp(app);
+    const blockedByViewer = await signUp(app);
+    const blocksViewer = await signUp(app);
+    const normal = await signUp(app);
+    for (const friend of [blockedByViewer, blocksViewer, normal]) await befriend(app, owner, friend);
+    await as(app, viewer).post(`/api/users/${blockedByViewer.id}/block`);
+    await as(app, blocksViewer).post(`/api/users/${viewer.id}/block`);
+    expect(ids((await as(app, viewer).get(`/api/friends/of/${owner.id}`)).body.friends)).toEqual([normal.id]);
+    // người khác vẫn thấy đủ cả 3 người bạn
+    const all = ids((await as(app, normal).get(`/api/friends/of/${owner.id}`)).body.friends);
+    expect(all.sort()).toEqual([blockedByViewer.id, blocksViewer.id, normal.id].sort());
+  });
+
+  it('xem bạn bè của id không tồn tại → 404', async () => {
+    const a = await signUp(app);
+    expect((await as(app, a).get(`/api/friends/of/${bogusId}`)).status).toBe(404);
+  });
+
   it('xem bạn bè với id sai định dạng → 400', async () => {
     const a = await signUp(app);
     expect((await as(app, a).get('/api/friends/of/abc')).status).toBe(400);

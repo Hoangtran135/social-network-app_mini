@@ -1,10 +1,10 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import type { Express } from 'express';
 import { buildApp, connectTestDb, disconnectTestDb, signUp, as, befriend, createPost, TestUser } from './helpers';
-import { CLOSE_FRIEND_POINTS, closenessLevel, getCloseness } from '../../server/closeness';
-import { sortStories } from '../../server/routes/stories.routes';
+import { CLOSE_FRIEND_POINTS, closenessLevel, getCloseness } from '../../server/recommend/closeness';
+import { sortStories } from '../../server/routes/stories/sortStories';
 
-// Độ thân thiết (server/closeness.ts) và những nơi dùng nó: thứ tự story, danh sách bạn bè, bảng tin "Dành cho bạn", Reels.
+// Độ thân thiết (server/recommend/closeness.ts) và những nơi dùng nó: thứ tự story, danh sách bạn bè, bảng tin "Dành cho bạn", Reels.
 
 let app: Express;
 beforeAll(async () => {

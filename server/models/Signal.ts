@@ -1,7 +1,7 @@
 import mongoose, { Schema } from 'mongoose';
 
 // Model Tín hiệu hành vi: những gì một người LÀM với một bài viết (xem, dừng lại đọc, bấm, lưu, chia sẻ, ẩn, "không quan tâm"),
-// kèm chủ đề của bài tại thời điểm đó. Thuật toán gợi ý (server/recommend.ts) dùng để hiểu sở thích thật của từng người, kể cả khi họ không bấm Thích.
+// kèm chủ đề của bài tại thời điểm đó. Thuật toán gợi ý (thư mục server/recommend/) dùng để hiểu sở thích thật của từng người, kể cả khi họ không bấm Thích.
 // Tự xoá sau 45 ngày (TTL) để hồ sơ sở thích luôn phản ánh thói quen gần đây.
 
 export const SIGNAL_TYPES = ['view', 'dwell', 'click', 'save', 'share', 'hide', 'not_interested'] as const;

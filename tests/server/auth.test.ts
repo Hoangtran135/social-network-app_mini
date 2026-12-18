@@ -9,7 +9,7 @@ import { buildApp, connectTestDb, disconnectTestDb, signUp, as, bogusId } from '
 
 // Chặn gửi email thật; lấy ra link đặt lại mật khẩu để test
 const sentEmails: { to: string; url: string }[] = [];
-vi.mock('../../server/email', () => ({
+vi.mock('../../server/services/email', () => ({
   sendPasswordResetEmail: async (to: string, url: string) => void sentEmails.push({ to, url }),
   sendVerificationEmail: async () => {},
 }));

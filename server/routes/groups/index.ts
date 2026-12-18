@@ -1,25 +1,30 @@
 import { Router } from 'express';
 import { requireAuth } from '../../jwtAuth';
-import { registerGroupCore } from './core';
-import { registerGroupMembers } from './members';
-import { registerGroupPosts } from './posts';
-import { registerGroupReports } from './reports';
-import { registerGroupEvents } from './events';
+import { groupCoreRouter } from './core';
+import { groupJoinRouter } from './join';
+import { groupMembersRouter } from './members';
+import { groupPostsRouter } from './posts';
+import { groupPendingPostsRouter } from './pendingPosts';
+import { groupReportsRouter } from './reports';
+import { groupEventsRouter } from './events';
 
-// API nhóm giao lưu (/api/groups). Mỗi file con đăng ký các route của một nhóm nhiệm vụ:
-//   core.ts     — danh sách, tạo, xem, sửa, xoá nhóm; tham gia / rời nhóm
-//   members.ts  — thành viên: danh sách, duyệt / từ chối, đuổi, đổi vai trò, chuyển quyền chủ nhóm
-//   posts.ts    — bài viết trong nhóm: danh sách, đăng, duyệt, từ chối, xoá
-//   reports.ts  — báo cáo bài viết và xử lý báo cáo
-//   events.ts   — sự kiện của nhóm: tạo, xem, bấm tham gia / quan tâm, xoá
-// Phần dùng chung (nạp nhóm, kiểm tra vai trò, thông báo) nằm ở middleware.ts.
+// API nhóm giao lưu (/api/groups), chia theo việc:
+//   core.ts         — danh sách, gợi ý, tạo, xem, sửa, xoá nhóm
+//   join.ts         — xin tham gia, rời nhóm
+//   members.ts      — danh sách thành viên, duyệt / từ chối, đuổi, đổi vai trò, chuyển quyền chủ nhóm
+//   posts.ts        — bài viết trong nhóm: danh sách, đăng, ghim, xoá
+//   pendingPosts.ts — duyệt / từ chối bài đang chờ
+//   reports.ts      — thành viên báo cáo bài, quản trị viên xử lý
+//   events.ts       — sự kiện của nhóm
+//   helpers.ts      — hàm dùng chung: nạp nhóm, kiểm tra vai trò, gửi thông báo
 
 export const groupsRouter = Router();
 groupsRouter.use(requireAuth);
 
-// Thứ tự đăng ký có ý nghĩa: các đường dẫn cố định (/:id/members, /:id/posts...) đều dài hơn "/:id" nên không xung đột.
-registerGroupCore(groupsRouter);
-registerGroupMembers(groupsRouter);
-registerGroupPosts(groupsRouter);
-registerGroupReports(groupsRouter);
-registerGroupEvents(groupsRouter);
+groupsRouter.use(groupCoreRouter);
+groupsRouter.use(groupJoinRouter);
+groupsRouter.use(groupMembersRouter);
+groupsRouter.use(groupPostsRouter);
+groupsRouter.use(groupPendingPostsRouter);
+groupsRouter.use(groupReportsRouter);
+groupsRouter.use(groupEventsRouter);

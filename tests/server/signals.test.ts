@@ -4,7 +4,7 @@ import mongoose from 'mongoose';
 import type { Express } from 'express';
 import { buildApp, connectTestDb, disconnectTestDb, signUp, as, TestUser } from './helpers';
 import { SignalModel } from '../../server/models/Signal';
-import { getInterestProfile, signalWeight, W } from '../../server/recommend';
+import { getInterestProfile, signalWeight, WEIGHTS } from '../../server/recommend';
 
 // Cử chỉ của người dùng (xem, dừng lại đọc, bấm, lưu, chia sẻ, ẩn, không quan tâm) → hồ sơ sở thích → bảng tin "Dành cho bạn":
 // giảm dần theo thời gian, tín hiệu âm, phạt bài đã xem, đa dạng hoá, chèn bài khám phá, người mới ưu tiên bài thịnh hành.
@@ -29,18 +29,18 @@ const oldSignal = (user: string, postId: string, type: string, topics: string[],
 
 describe('signalWeight', () => {
   it('xem < bấm < lưu < chia sẻ; dừng lại đọc tăng theo thời gian và có trần; ẩn / không quan tâm là điểm âm', () => {
-    expect(signalWeight('view')).toBe(W.view);
-    expect(signalWeight('click')).toBe(W.click);
-    expect(signalWeight('save')).toBe(W.save);
-    expect(signalWeight('share')).toBe(W.share);
+    expect(signalWeight('view')).toBe(WEIGHTS.view);
+    expect(signalWeight('click')).toBe(WEIGHTS.click);
+    expect(signalWeight('save')).toBe(WEIGHTS.save);
+    expect(signalWeight('share')).toBe(WEIGHTS.share);
     expect(signalWeight('dwell', 0)).toBe(0);
-    expect(signalWeight('dwell', 5000)).toBeCloseTo(W.dwellMax / 2);
-    expect(signalWeight('dwell', 999_999)).toBe(W.dwellMax);
+    expect(signalWeight('dwell', 5000)).toBeCloseTo(WEIGHTS.dwellMax / 2);
+    expect(signalWeight('dwell', 999_999)).toBe(WEIGHTS.dwellMax);
     expect(signalWeight('hide')).toBeLessThan(0);
     expect(signalWeight('not_interested')).toBeLessThan(signalWeight('hide'));
-    expect(W.view).toBeLessThan(W.click);
-    expect(W.click).toBeLessThan(W.save);
-    expect(W.save).toBeLessThan(W.share);
+    expect(WEIGHTS.view).toBeLessThan(WEIGHTS.click);
+    expect(WEIGHTS.click).toBeLessThan(WEIGHTS.save);
+    expect(WEIGHTS.save).toBeLessThan(WEIGHTS.share);
   });
 });
 
@@ -112,8 +112,8 @@ describe('Hồ sơ sở thích từ cử chỉ', () => {
     await api(viewer).post(`/api/posts/${pet.id}/save`);
     await send(viewer, [{ postId: game.id, type: 'not_interested' }]);
     const profile = await getInterestProfile(viewer.id);
-    expect(profile.get('thu-cung')).toBeCloseTo(W.view + W.click + W.save, 1);
-    expect(profile.get('game')).toBeCloseTo(W.notInterested, 1);
+    expect(profile.get('thu-cung')).toBeCloseTo(WEIGHTS.view + WEIGHTS.click + WEIGHTS.save, 1);
+    expect(profile.get('game')).toBeCloseTo(WEIGHTS.notInterested, 1);
   });
 
   it('tín hiệu giảm một nửa sau 14 ngày; bài cũ vẫn có ích nhưng ít hơn', async () => {
@@ -121,10 +121,10 @@ describe('Hồ sơ sở thích từ cử chỉ', () => {
     const viewer = await signUp(app);
     const p = await post(author, 'Mèo nhà mình rất đáng yêu');
     await oldSignal(viewer.id, p.id, 'save', ['thu-cung'], 14);
-    expect((await getInterestProfile(viewer.id)).get('thu-cung')).toBeCloseTo(W.save / 2, 1);
+    expect((await getInterestProfile(viewer.id)).get('thu-cung')).toBeCloseTo(WEIGHTS.save / 2, 1);
     const fresh = await signUp(app);
     await oldSignal(fresh.id, p.id, 'save', ['thu-cung'], 0);
-    expect((await getInterestProfile(fresh.id)).get('thu-cung')).toBeCloseTo(W.save, 1);
+    expect((await getInterestProfile(fresh.id)).get('thu-cung')).toBeCloseTo(WEIGHTS.save, 1);
   });
 
   it('dừng lại đọc lâu hơn → điểm cao hơn', async () => {

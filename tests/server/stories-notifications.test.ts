@@ -165,7 +165,8 @@ describe('Thông báo', () => {
     const post = await createPost(app, a);
     await as(app, b).post(`/api/posts/${post.id}/react`).send({ type: 'like' });
     const [n] = (await as(app, a).get('/api/notifications')).body.notifications;
-    await as(app, b).patch(`/api/notifications/${n.id}/read`);
+    // Thông báo của người khác: trả 404 giống hệt thông báo không tồn tại (không lộ là nó có thật)
+    expect((await as(app, b).patch(`/api/notifications/${n.id}/read`)).status).toBe(404);
     expect((await as(app, a).get('/api/notifications')).body.notifications[0].isRead).toBe(false);
   });
 

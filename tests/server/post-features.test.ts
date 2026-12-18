@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import type { Express } from 'express';
-import { extractHashtags, normalizeTag, MAX_HASHTAGS } from '../../server/hashtags';
+import { extractHashtags, normalizeTag, MAX_HASHTAGS } from '../../server/utils/hashtags';
 import { buildApp, connectTestDb, disconnectTestDb, signUp, as, befriend, createPost, bogusId, TestUser } from './helpers';
 
 // Tính năng bài viết: hashtag, lịch sử chỉnh sửa, check-in vị trí, tắt bình luận, ẩn bài, chia sẻ kèm lời bình.

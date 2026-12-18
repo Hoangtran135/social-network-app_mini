@@ -19,7 +19,7 @@ afterEach(() => {
   createTransport.mockClear();
 });
 
-const loadEmail = async () => (await import('../../server/email')).sendPasswordResetEmail;
+const loadEmail = async () => (await import('../../server/services/email')).sendPasswordResetEmail;
 
 describe('sendPasswordResetEmail', () => {
   it('chưa cấu hình SMTP (môi trường phát triển) → in link ra console, không gửi mail', async () => {
@@ -83,7 +83,7 @@ describe('sendPasswordResetEmail', () => {
 });
 
 describe('sendVerificationEmail', () => {
-  const loadVerify = async () => (await import('../../server/email')).sendVerificationEmail;
+  const loadVerify = async () => (await import('../../server/services/email')).sendVerificationEmail;
 
   it('chưa cấu hình SMTP (phát triển) → in link ra console', async () => {
     SMTP_KEYS.forEach((k) => delete process.env[k]);
@@ -128,6 +128,17 @@ describe('connectDatabase', () => {
     expect(log).toHaveBeenCalledWith(expect.stringContaining('xyz-test'));
     delete process.env.MONGODB_URI;
     delete process.env.MONGO_POOL_SIZE;
+  });
+
+  it('không ghi tài khoản / mật khẩu của database ra log', async () => {
+    const connect = vi.spyOn(mongoose, 'connect').mockResolvedValue(mongoose);
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+    process.env.MONGODB_URI = 'mongodb://admin:mat-khau@db.test:27017/xyz-test';
+    const { connectDatabase } = await import('../../server/database');
+    await connectDatabase();
+    delete process.env.MONGODB_URI;
+    expect(connect.mock.calls[0][0]).toContain('admin:mat-khau@'); // kết nối thì vẫn dùng địa chỉ đầy đủ
+    expect(log.mock.calls.flat().join()).not.toMatch(/admin|mat-khau/);
   });
 
   it('không có biến môi trường → dùng địa chỉ mặc định và pool 100', async () => {

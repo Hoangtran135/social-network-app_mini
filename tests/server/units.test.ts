@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { pageParams } from '../../server/pagination';
-import { canViewContent } from '../../server/privacyRules';
+import { pageParams } from '../../server/utils/pagination';
+import { canViewContent } from '../../server/rules/privacyRules';
 import { createToken, getUserIdFromToken } from '../../server/jwtAuth';
-import { getId, userToJson, meToJson, postToJson, messageToJson } from '../../server/formatResponse';
+import { getId, userToJson, meToJson, postToJson, messageToJson } from '../../server/format';
 import { registerSchema, createPostSchema, createCommentSchema, sendMessageSchema } from '../../server/validation';
 
 // Test đơn vị cho các hàm thuần (không cần database): phân trang, luật xem nội dung, JWT, định dạng JSON, kiểm tra dữ liệu.

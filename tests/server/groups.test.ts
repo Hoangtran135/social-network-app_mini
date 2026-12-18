@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import type { Express } from 'express';
 import mongoose from 'mongoose';
 import { buildApp, connectTestDb, disconnectTestDb, signUp, as, bogusId, createPost, TestUser } from './helpers';
@@ -669,6 +669,12 @@ describe('Báo cáo bài viết', () => {
   it('tác giả xoá bài qua API bài viết thường → báo cáo của bài cũng bị dọn', async () => {
     const { reporter, author, g, post } = await setup();
     await api(reporter).post(`/api/groups/${g.id}/posts/${post.id}/report`).send({});
+    // Cho bước xoá báo cáo chạy chậm: server phải dọn xong rồi mới trả lời "đã xoá"
+    const deleteMany = GroupReportModel.deleteMany.bind(GroupReportModel);
+    vi.spyOn(GroupReportModel, 'deleteMany').mockImplementation((async (filter: object) => {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      return deleteMany(filter);
+    }) as never);
     expect((await api(author).delete(`/api/posts/${post.id}`)).status).toBe(200);
     expect(await GroupReportModel.countDocuments({ post: post.id })).toBe(0);
   });

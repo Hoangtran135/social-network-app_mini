@@ -1,130 +1,168 @@
 import { Server as HttpServer } from 'http';
-import { Server } from 'socket.io';
+import { Server, Socket } from 'socket.io';
 import mongoose from 'mongoose';
-import { getUserIdFromToken, getAccountState, BANNED_MESSAGE } from './jwtAuth';
+import { checkToken, BANNED_MESSAGE } from './jwtAuth';
 import { UserModel } from './models/User';
 import { ConversationModel } from './models/Conversation';
 import { MessageModel } from './models/Message';
 
-// Realtime bằng Socket.io: server chủ động "đẩy" sự kiện tới trình duyệt
-// (tin nhắn mới, thông báo, bài viết mới...) mà không cần trình duyệt hỏi lại.
-// Mỗi người dùng có một "phòng" riêng tên "user:<id>"; gửi vào phòng đó thì mọi tab của họ đều nhận.
+// REALTIME bằng Socket.io.
 //
-// Ngoài ra socket còn lo 3 việc của chat:
-// - Hiện diện (online / lần cuối hoạt động): kết nối đầu tiên → online; đóng tab CUỐI CÙNG → offline + lastActive. Báo cho mọi người bằng "presence:update".
-// - "Đang gõ...": client gửi "typing" { conversationId, isTyping } → server chuyển cho các thành viên khác của hội thoại.
-// - "Đã nhận": client gửi "message:delivered" { conversationId, messageId } khi tin về tới máy → server ghi lại và báo cho người gửi.
+// Bình thường trình duyệt phải HỎI thì server mới trả lời (HTTP). Với Socket.io, trình duyệt giữ một kết nối luôn mở,
+// nhờ đó server chủ động ĐẨY tin xuống được: tin nhắn mới, thông báo, bài viết mới... mà không cần tải lại trang.
+//
+// Mỗi người dùng có một "phòng" riêng tên "user:<id>". Gửi vào phòng đó thì mọi tab / thiết bị của họ đều nhận được.
+//
+// File này gồm 3 phần:
+//   1. Các hàm emit...: gửi sự kiện tới một người / nhiều người / tất cả (các route gọi những hàm này)
+//   2. Online / offline: mở kết nối đầu tiên → online; đóng tab CUỐI CÙNG → offline
+//   3. Sự kiện từ trình duyệt gửi lên: "typing" (đang gõ) và "message:delivered" (tin nhắn đã tới máy)
 
-let io: Server | null = null;
+let io: Server | null = null; // null khi chưa bật realtime (vd lúc chạy test API)
 
-/** Ngắt mọi kết nối realtime của một người (khi tài khoản bị khoá). */
-export function disconnectUser(userId: string) {
-  io?.in(`user:${userId}`).disconnectSockets(true);
-}
+const roomOf = (userId: string) => `user:${userId}`;
+
+// ---------- 1. Gửi sự kiện tới trình duyệt ----------
 
 export function emitToUser(userId: string, event: string, payload: unknown) {
-  io?.to(`user:${userId}`).emit(event, payload);
+  io?.to(roomOf(userId)).emit(event, payload);
 }
 
 export function emitToUsers(userIds: string[], event: string, payload: unknown) {
-  if (userIds.length > 0) io?.to(userIds.map((id) => `user:${id}`)).emit(event, payload);
+  if (userIds.length === 0) return; // .to([]) của Socket.io nghĩa là "gửi cho tất cả" → phải dừng ở đây
+  io?.to(userIds.map(roomOf)).emit(event, payload);
 }
 
-/** Gửi cho tất cả mọi người, trừ excludeUserId (nếu có). */
-export function emitToEveryone(event: string, payload: unknown, excludeUserId?: string) {
-  if (excludeUserId) io?.except(`user:${excludeUserId}`).emit(event, payload);
-  else io?.emit(event, payload);
+/** Gửi cho tất cả mọi người, trừ những người trong excludeUserIds. */
+export function emitToEveryone(event: string, payload: unknown, excludeUserIds: string[] = []) {
+  io?.except(excludeUserIds.map(roomOf)).emit(event, payload);
 }
 
-const OBJECT_ID = /^[0-9a-fA-F]{24}$/;
-const dbReady = () => mongoose.connection.readyState === 1;
-const isId = (value: unknown): value is string => typeof value === 'string' && OBJECT_ID.test(value);
+/** Ngắt mọi kết nối của một người (khi tài khoản bị khoá hoặc vừa đổi mật khẩu). */
+export function disconnectUser(userId: string) {
+  io?.in(roomOf(userId)).disconnectSockets(true);
+}
+
+// ---------- 2. Online / offline ----------
 
 /** Số kết nối (tab) đang mở của từng người: chỉ khi về 0 mới coi là offline. */
-const connections = new Map<string, number>();
+const openConnections = new Map<string, number>();
 
-async function setPresence(userId: string, online: boolean) {
-  if (!isId(userId) || !dbReady()) return;
+/** Người này có đang mở trang ở tab / thiết bị nào không. */
+export const isConnected = (userId: string) => openConnections.has(userId);
+
+const isDatabaseReady = () => mongoose.connection.readyState === 1;
+const isObjectId = (value: unknown): value is string => typeof value === 'string' && /^[0-9a-fA-F]{24}$/.test(value);
+
+/** Ghi trạng thái online / offline vào database rồi báo cho mọi người. */
+async function setPresence(userId: string, isOnline: boolean) {
+  if (!isObjectId(userId) || !isDatabaseReady()) return;
+  const lastActive = isOnline ? undefined : new Date();
+  const update = isOnline ? { isOnline: true, $unset: { lastActive: 1 } } : { isOnline: false, lastActive };
   try {
-    const lastActive = online ? undefined : new Date();
-    await UserModel.updateOne({ _id: userId }, online ? { isOnline: true, $unset: { lastActive: 1 } } : { isOnline: false, lastActive });
-    io?.emit('presence:update', { userId, isOnline: online, lastActive: lastActive?.toISOString() });
+    await UserModel.updateOne({ _id: userId }, update);
+    io?.emit('presence:update', { userId, isOnline, lastActive: lastActive?.toISOString() });
   } catch {
-    // lỗi database không được làm sập kết nối realtime
+    // Lỗi database không được làm sập kết nối realtime
   }
 }
 
 /**
- * Tạo bộ gói handler cho MỘT kết nối: các sự kiện của kết nối đó được xử lý TUẦN TỰ đúng thứ tự gửi
- * (nếu chạy song song, "bắt đầu gõ" rồi "ngừng gõ" có thể tới máy người kia đảo ngược → chỉ báo "đang gõ" bị kẹt).
- * Payload sai định dạng hoặc lỗi database thì bỏ qua, không sập server.
+ * Lúc server vừa khởi động thì chưa ai kết nối: đưa mọi người về offline.
+ * Cần vì server tắt đột ngột (deploy, mất điện) không kịp ghi "offline" cho những người đang mở → họ sẽ hiện online mãi.
  */
-const serialHandlers = () => {
-  let tail: Promise<void> = Promise.resolve();
-  return <T>(handler: (payload: T) => Promise<void>) =>
-    (payload: T) => {
-      tail = tail.then(async () => {
-        try {
-          if (dbReady()) await handler(payload);
-        } catch {
-          // bỏ qua
-        }
-      });
-    };
-};
+export async function resetPresence() {
+  await UserModel.updateMany({ isOnline: true }, { isOnline: false, lastActive: new Date() });
+}
 
-/** Gắn Socket.io vào HTTP server. Client phải gửi token khi kết nối: io(url, { auth: { token } }). */
+async function handleConnect(userId: string) {
+  const count = (openConnections.get(userId) ?? 0) + 1;
+  openConnections.set(userId, count);
+  if (count === 1) await setPresence(userId, true);
+}
+
+async function handleDisconnect(userId: string) {
+  const count = (openConnections.get(userId) ?? 1) - 1;
+  if (count > 0) {
+    openConnections.set(userId, count); // vẫn còn tab khác đang mở
+    return;
+  }
+  openConnections.delete(userId);
+  await setPresence(userId, false);
+}
+
+// ---------- 3. Sự kiện từ trình duyệt gửi lên ----------
+
+/** Trình duyệt gửi gì lên cũng được (kể cả dữ liệu bậy) nên mọi trường đều để kiểu unknown và phải tự kiểm tra. */
+interface ChatPayload {
+  conversationId?: unknown;
+  messageId?: unknown;
+  isTyping?: unknown;
+}
+
+/** "Đang gõ...": chuyển tiếp cho các thành viên khác của cuộc trò chuyện. */
+async function handleTyping(userId: string, payload: ChatPayload) {
+  const { conversationId, isTyping } = payload;
+  if (!isObjectId(conversationId)) return;
+  const conversation = await ConversationModel.findOne({ _id: conversationId, participants: userId }).select('participants');
+  if (!conversation) return; // không phải thành viên của cuộc trò chuyện này
+  const others = conversation.participants.map(String).filter((id: string) => id !== userId);
+  emitToUsers(others, 'typing', { conversationId, userId, isTyping: !!isTyping });
+}
+
+/** "Đã nhận": tin nhắn đã tới máy người nhận → ghi lại và báo cho người gửi. */
+async function handleDelivered(userId: string, payload: ChatPayload) {
+  const { conversationId, messageId } = payload;
+  if (!isObjectId(conversationId) || !isObjectId(messageId)) return;
+  const isMember = await ConversationModel.exists({ _id: conversationId, participants: userId });
+  if (!isMember) return;
+  const message = await MessageModel.findOneAndUpdate(
+    { _id: messageId, conversation: conversationId, sender: { $ne: userId } },
+    { $addToSet: { deliveredTo: userId } }
+  );
+  if (message) emitToUser(String(message.sender), 'message:delivered', { conversationId, messageId, userId });
+}
+
+/**
+ * Tạo một HÀNG ĐỢI: các việc được làm lần lượt, việc trước xong mới tới việc sau.
+ * Nếu làm song song thì "bắt đầu gõ" và "ngừng gõ" có thể tới máy người kia theo thứ tự ngược → chữ "đang gõ..." bị kẹt lại.
+ * Việc nào lỗi (dữ liệu sai, database trục trặc) thì bỏ qua, không làm sập server.
+ */
+function createQueue() {
+  let previous: Promise<void> = Promise.resolve();
+  return (job: () => Promise<void>) => {
+    previous = previous.then(async () => {
+      try {
+        if (isDatabaseReady()) await job();
+      } catch {
+        // bỏ qua việc bị lỗi
+      }
+    });
+  };
+}
+
+function handleSocket(socket: Socket) {
+  const userId: string = socket.data.userId;
+  const addToQueue = createQueue();
+  socket.join(roomOf(userId));
+  handleConnect(userId);
+  socket.on('typing', (payload: ChatPayload) => addToQueue(() => handleTyping(userId, payload)));
+  socket.on('message:delivered', (payload: ChatPayload) => addToQueue(() => handleDelivered(userId, payload)));
+  socket.on('disconnect', () => handleDisconnect(userId));
+}
+
+/** Gắn Socket.io vào HTTP server. Trình duyệt phải gửi token khi kết nối: io(url, { auth: { token } }). */
 export function setupSocketServer(httpServer: HttpServer) {
   io = new Server(httpServer, { cors: { origin: true, credentials: true } });
 
-  // Kiểm tra token một lần lúc kết nối
+  // Kiểm tra token một lần lúc kết nối, sai thì không cho vào
   io.use(async (socket, next) => {
-    const userId = getUserIdFromToken(socket.handshake.auth?.token);
-    const account = userId ? await getAccountState(userId) : null;
-    if (!userId || !account) return next(new Error('Phiên đăng nhập không hợp lệ.'));
+    const account = await checkToken(socket.handshake.auth?.token);
+    if (!account) return next(new Error('Phiên đăng nhập không hợp lệ.'));
     if (account.banned) return next(new Error(BANNED_MESSAGE));
-    socket.data.userId = userId;
+    socket.data.userId = account.userId;
     next();
   });
 
-  io.on('connection', (socket) => {
-    const userId: string = socket.data.userId;
-    socket.join(`user:${userId}`);
-
-    const safe = serialHandlers();
-    const open = (connections.get(userId) ?? 0) + 1;
-    connections.set(userId, open);
-    if (open === 1) void setPresence(userId, true);
-
-    socket.on(
-      'typing',
-      safe(async (payload: { conversationId?: unknown; isTyping?: unknown }) => {
-        if (!isId(payload?.conversationId)) return;
-        const conversation = await ConversationModel.findOne({ _id: payload.conversationId, participants: userId }).select('participants');
-        if (!conversation) return; // không phải thành viên → bỏ qua
-        const others = conversation.participants.map(String).filter((id: string) => id !== userId);
-        emitToUsers(others, 'typing', { conversationId: payload.conversationId, userId, isTyping: !!payload.isTyping });
-      })
-    );
-
-    socket.on(
-      'message:delivered',
-      safe(async (payload: { conversationId?: unknown; messageId?: unknown }) => {
-        if (!isId(payload?.conversationId) || !isId(payload?.messageId)) return;
-        if (!(await ConversationModel.exists({ _id: payload.conversationId, participants: userId }))) return;
-        const message = await MessageModel.findOneAndUpdate(
-          { _id: payload.messageId, conversation: payload.conversationId, sender: { $ne: userId } },
-          { $addToSet: { deliveredTo: userId } }
-        );
-        if (message?.sender) emitToUser(message.sender.toString(), 'message:delivered', { conversationId: payload.conversationId, messageId: payload.messageId, userId });
-      })
-    );
-
-    socket.on('disconnect', () => {
-      const left = (connections.get(userId) ?? 1) - 1;
-      if (left > 0) return void connections.set(userId, left);
-      connections.delete(userId);
-      void setPresence(userId, false);
-    });
-  });
+  io.on('connection', handleSocket);
 }

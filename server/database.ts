@@ -5,5 +5,6 @@ import mongoose from 'mongoose';
 export async function connectDatabase() {
   const uri = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/social-network-app-mini';
   await mongoose.connect(uri, { maxPoolSize: Number(process.env.MONGO_POOL_SIZE) || 100 });
-  console.log(`==> Connected to MongoDB at ${uri}`);
+  // Không in tài khoản / mật khẩu database ra log (mongodb://user:matkhau@host/db → mongodb://host/db)
+  console.log(`==> Connected to MongoDB at ${uri.replace(/\/\/[^/]*@/, '//')}`);
 }

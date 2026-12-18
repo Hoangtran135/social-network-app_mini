@@ -173,7 +173,7 @@ describe('Realtime của nhóm', () => {
     const c = (await api(other).post('/api/comments').send({ postId: post.id, content: 'xoá tôi' })).body.comment;
     await api(owner).delete(`/api/comments/${c.id}`);
     await settle();
-    expect(inbox.member['comment:delete']).toEqual([{ postId: post.id, commentId: c.id }]);
+    expect(inbox.member['comment:delete']).toEqual([{ postId: post.id, commentId: c.id, removedCount: 1 }]);
     expect(inbox.outsider['comment:delete']).toHaveLength(0);
   });
 

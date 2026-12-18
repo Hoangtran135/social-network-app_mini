@@ -1,12 +1,12 @@
 import { Router } from 'express';
 import { NotificationModel } from '../models/Notification';
 import { requireAuth } from '../jwtAuth';
-import { notificationToJson } from '../formatResponse';
-import { pageParams } from '../pagination';
+import { notificationToJson } from '../format';
+import { pageParams } from '../utils/pagination';
 import { emitToUser } from '../socketServer';
 
 // API thông báo (/api/notifications): lấy danh sách (có phân trang), đánh dấu đã đọc.
-// (Thông báo được TẠO ở file createNotification.ts, gọi từ các route khác.)
+// (Thông báo được TẠO ở file server/services/createNotification.ts, gọi từ các route khác.)
 
 export const notificationsRouter = Router();
 notificationsRouter.use(requireAuth);
@@ -25,9 +25,10 @@ notificationsRouter.patch('/read-all', async (req, res) => {
   emitToUser(req.userId, 'notifications:read', { all: true }); // các tab / thiết bị khác của mình cũng tắt chấm chưa đọc ngay
 });
 
-/** Đánh dấu đã đọc một thông báo */
+/** Đánh dấu đã đọc một thông báo (chỉ thông báo của chính mình; không có → 404 như mọi API khác) */
 notificationsRouter.patch('/:id/read', async (req, res) => {
-  await NotificationModel.updateOne({ _id: req.params.id, user: req.userId }, { isRead: true });
+  const result = await NotificationModel.updateOne({ _id: req.params.id, user: req.userId }, { isRead: true });
+  if (result.matchedCount === 0) return res.status(404).json({ error: 'Không tìm thấy thông báo.' });
   res.json({ ok: true });
   emitToUser(req.userId, 'notifications:read', { id: req.params.id });
 });

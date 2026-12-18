@@ -1,15 +1,16 @@
-import { Router, Request, Response } from 'express';
-import mongoose from 'mongoose';
+import { Router } from 'express';
 import { CommentModel } from '../models/Comment';
 import { PostModel } from '../models/Post';
-import { createNotification } from '../createNotification';
+import { createNotification } from '../services/createNotification';
 import { requireAuth } from '../jwtAuth';
 import { validate, createCommentSchema, updateCommentSchema, reactPostSchema } from '../validation';
-import { commentToJson, getId } from '../formatResponse';
-import { emitToUser } from '../socketServer';
-import { emitToAllowedViewers } from '../privacyRules';
-import { canViewPost, canInteractPost, emitToGroupMembers, getMemberIds } from '../groupRules';
-import { canManagePost } from '../postManagers';
+import { commentToJson, getId, Doc } from '../format';
+import { emitToUsers } from '../socketServer';
+import { emitToAllowedViewers, getBlockedIds } from '../rules/privacyRules';
+import { canViewPost, canInteractPost, emitToGroupMembers, getMemberIds, validTags, whoCanView } from '../rules/groupRules';
+import { canManagePost } from '../rules/postManagers';
+import { removeComment } from '../services/contentRemoval';
+import { toggleCommentReaction } from '../utils/atomicUpdates';
 
 // API bình luận (/api/comments): xem, thêm (hoặc trả lời), sửa, xoá, thả cảm xúc (like / love / haha / wow / sad / angry).
 // Chỉ ai xem được bài viết mới được xem / bình luận / thích bình luận trong bài đó.
@@ -17,136 +18,152 @@ import { canManagePost } from '../postManagers';
 export const commentsRouter = Router();
 commentsRouter.use(requireAuth);
 
-/** Lấy bình luận của MỘT bài (bắt buộc ?postId=; tối đa 500, cũ nhất trước). Bài không tồn tại → danh sách rỗng. */
+const MAX_COMMENTS = 500;
+const EXCERPT_LENGTH = 30; // số ký tự của bình luận được trích vào thông báo
+const COMMENT_NOT_FOUND = 'Không tìm thấy bình luận.';
+const EMPTY_COMMENT = 'Bình luận không được để trống.';
+
+/** Lấy bình luận của MỘT bài (bắt buộc có ?postId=), cũ nhất trước. Không trả bình luận của người có quan hệ chặn với mình. */
 commentsRouter.get('/', async (req, res) => {
   const { postId } = req.query;
   if (typeof postId !== 'string') return res.status(400).json({ error: 'Thiếu postId.' });
   const post = await PostModel.findById(postId).select('author privacy group groupStatus');
   if (!post) return res.json({ comments: [] });
   if (!(await canViewPost(post, req.userId))) return res.status(403).json({ error: 'Bạn không có quyền xem bình luận của bài viết này.' });
-  const comments = await CommentModel.find({ post: postId }).sort({ createdAt: 1 }).limit(500).populate('author');
+
+  const blockedIds = await getBlockedIds(req.userId);
+  const comments = await CommentModel.find({ post: postId, author: { $nin: [...blockedIds] } })
+    .sort({ createdAt: 1 })
+    .limit(MAX_COMMENTS)
+    .populate('author');
   res.json({ comments: comments.map(commentToJson) });
 });
 
-/** Thêm bình luận / trả lời bình luận */
+/** Câu thông báo gửi cho chủ bài, kèm vài chữ đầu của bình luận. */
+function commentNotice(content: string) {
+  if (!content) return 'đã bình luận một ảnh về bài viết của bạn.';
+  const excerpt = content.length > EXCERPT_LENGTH ? `${content.slice(0, EXCERPT_LENGTH)}...` : content;
+  return `đã bình luận về bài viết của bạn: "${excerpt}"`;
+}
+
+/**
+ * Tìm bình luận GỐC mà câu trả lời sẽ nằm dưới. Giao diện chỉ có 2 cấp, nên trả lời một câu trả lời vẫn xếp dưới bình luận gốc.
+ * Trả về null nếu bình luận được trả lời không thuộc bài viết này.
+ */
+async function findRootCommentId(parentId: string, postId: string): Promise<string | null> {
+  const parent = await CommentModel.findById(parentId).select('post parent');
+  if (!parent || getId(parent.post) !== postId) return null;
+  return parent.parent ? getId(parent.parent) : parentId;
+}
+
+/** Những người gắn thẻ được: phải xem được bài; bài trong nhóm thì phải là thành viên (người ngoài không được nhận nội dung bình luận). */
+async function allowedTags(post: Doc, userIds: string[], me: string) {
+  const tagged = await whoCanView(post, await validTags(userIds, me));
+  if (!post.group) return tagged;
+  const memberIds = await getMemberIds(getId(post.group));
+  return tagged.filter((id) => memberIds.includes(id));
+}
+
+/** Thêm bình luận, hoặc trả lời một bình luận (có parentId). */
 commentsRouter.post('/', validate(createCommentSchema), async (req, res) => {
-  const { postId, content, image, parentId, taggedUserIds = [] } = req.body;
   const me = req.userId;
+  const { postId, content, image, parentId, taggedUserIds = [] } = req.body;
   const post = await PostModel.findById(postId);
   if (!post || !(await canInteractPost(post, me))) return res.status(404).json({ error: 'Không tìm thấy bài viết.' });
   if (post.commentsDisabled) return res.status(403).json({ error: 'Chủ bài viết đã tắt bình luận.' });
 
-  if (parentId) {
-    const parent = await CommentModel.findById(parentId).select('post');
-    if (!parent || parent.post.toString() !== postId) return res.status(400).json({ error: 'Bình luận được trả lời không thuộc bài viết này.' });
-  }
-  if (!content && !image) return res.status(400).json({ error: 'Bình luận không được để trống.' });
+  const rootId = parentId ? await findRootCommentId(parentId, postId) : undefined; // undefined = đây là bình luận gốc
+  if (rootId === null) return res.status(400).json({ error: 'Bình luận được trả lời không thuộc bài viết này.' });
+  if (!content && !image) return res.status(400).json({ error: EMPTY_COMMENT });
 
-  let tagged: string[] = [...new Set<string>(taggedUserIds)].filter((id) => id !== me);
-  // Bài trong nhóm: chỉ gắn thẻ được thành viên của nhóm (người ngoài không được nhận nội dung bình luận)
-  if (post.group) {
-    const memberIds = new Set(await getMemberIds(post.group.toString()));
-    tagged = tagged.filter((id) => memberIds.has(id));
-  }
-  const comment = await CommentModel.create({ post: postId, author: me, content, image, parent: parentId, taggedUsers: tagged });
+  const taggedIds = await allowedTags(post, taggedUserIds, me);
+  const comment = await CommentModel.create({ post: postId, author: me, content, image, parent: rootId, taggedUsers: taggedIds });
   await comment.populate(['author', 'taggedUsers']);
+  await PostModel.updateOne({ _id: post._id }, { $inc: { commentsCount: 1 } }); // $inc: nhiều người bình luận cùng lúc vẫn đếm đúng
 
-  // Cập nhật nguyên tử ($inc) để nhiều người bình luận cùng lúc không làm mất lượt đếm
-  await PostModel.updateOne({ _id: post._id }, { $inc: { commentsCount: 1 } });
-
-  const authorId = post.author.toString();
-  const target = { targetId: postId, targetType: 'post' as const };
-  if (authorId !== me) {
-    await createNotification({ user: authorId, actor: me, type: 'comment', content: `đã bình luận về bài viết của bạn: "${content.slice(0, 30)}..."`, commentId: comment.id, ...target });
-  }
-  const taggedOthers = tagged.filter((id) => id !== authorId);
-  await Promise.all(taggedOthers.map((id) => createNotification({ user: id, actor: me, type: 'system', content: 'đã gắn thẻ bạn trong một bình luận.', commentId: comment.id, ...target })));
+  // Báo cho chủ bài và những người được gắn thẻ
+  const authorId = getId(post.author);
+  const notify = (userId: string, type: 'comment' | 'system', text: string) =>
+    createNotification({ user: userId, actor: me, type, content: text, commentId: comment.id, targetId: postId, targetType: 'post' });
+  if (authorId !== me) await notify(authorId, 'comment', commentNotice(content));
+  const taggedOthers = taggedIds.filter((id) => id !== authorId); // chủ bài đã nhận thông báo ở trên
+  await Promise.all(taggedOthers.map((id) => notify(id, 'system', 'đã gắn thẻ bạn trong một bình luận.')));
 
   const json = commentToJson(comment);
-  const receivers = new Set([...(authorId !== me ? [authorId] : []), ...tagged]);
-  receivers.forEach((id) => emitToUser(id, 'comment:new', { postId, comment: json }));
+  const receivers = authorId === me ? taggedIds : [authorId, ...taggedOthers];
+  emitToUsers(receivers, 'comment:new', { postId, comment: json });
   res.json({ comment: json });
 });
 
-/** Xoá bình luận */
+/** Xoá bình luận. Xoá bình luận gốc thì các câu trả lời của nó cũng bị xoá theo. */
 commentsRouter.delete('/:id', async (req, res) => {
+  const me = req.userId;
   const comment = await CommentModel.findById(req.params.id);
-  if (!comment) return res.status(404).json({ error: 'Không tìm thấy bình luận.' });
+  if (!comment) return res.status(404).json({ error: COMMENT_NOT_FOUND });
   const post = await PostModel.findById(comment.post);
-  const isAuthor = comment.author.toString() === req.userId;
-  // Người quản lý bài (tác giả, chủ tường, quản trị viên nhóm / trang) được xoá bình luận của người khác
-  const isManager = post ? await canManagePost(post, req.userId) : false;
+  const isAuthor = getId(comment.author) === me;
+  const isManager = post ? await canManagePost(post, me) : false; // người quản lý bài được xoá bình luận của người khác
   if (!isAuthor && !isManager) return res.status(403).json({ error: 'Bạn không có quyền xoá bình luận này.' });
 
-  // Xoá bình luận của người khác → báo cho người viết bình luận
   if (!isAuthor) {
-    await createNotification({ user: comment.author.toString(), actor: req.userId, type: 'system', content: 'đã xoá bình luận của bạn trong một bài viết.', targetId: post.id, targetType: 'post' });
+    await createNotification({
+      user: getId(comment.author),
+      actor: me,
+      type: 'system',
+      content: 'đã xoá bình luận của bạn trong một bài viết.',
+      targetId: post.id,
+      targetType: 'post',
+    });
   }
-  await comment.deleteOne();
-  // Bình luận đang được ghim thì bỏ ghim luôn (bộ lọc chỉ khớp khi đúng bình luận này đang được ghim)
-  if (post) await PostModel.updateOne({ _id: post._id, pinnedComment: comment._id }, { $unset: { pinnedComment: 1 } });
-  if (post) await PostModel.updateOne({ _id: post._id }, [{ $set: { commentsCount: { $max: [0, { $subtract: [{ $ifNull: ['$commentsCount', 0] }, 1] }] } } }], { updatePipeline: true });
-  res.json({ ok: true });
-  if (post?.group) emitToGroupMembers(post.group.toString(), 'comment:delete', { postId: post.id, commentId: comment.id }, { exclude: req.userId });
-  else if (post) emitToAllowedViewers(post.privacy, post.author.toString(), 'comment:delete', { postId: post.id, commentId: comment.id }, req.userId);
+  const { removedCount } = await removeComment(comment);
+  res.json({ ok: true, removedCount });
+
+  if (!post) return;
+  const payload = { postId: post.id, commentId: comment.id, removedCount };
+  if (post.group) emitToGroupMembers(getId(post.group), 'comment:delete', payload, { exclude: me });
+  else emitToAllowedViewers(post.privacy, getId(post.author), 'comment:delete', payload, me);
 });
 
-/** Sửa nội dung bình luận (chỉ tác giả). Bình luận chỉ có ảnh thì được để trống chữ. */
-commentsRouter.patch('/:id', validate(updateCommentSchema), async (req, res) => {
-  const comment = await CommentModel.findById(req.params.id);
-  if (!comment) return res.status(404).json({ error: 'Không tìm thấy bình luận.' });
-  if (comment.author.toString() !== req.userId) return res.status(403).json({ error: 'Bạn không có quyền sửa bình luận này.' });
-  if (!req.body.content && !comment.image) return res.status(400).json({ error: 'Bình luận không được để trống.' });
+/** Báo bình luận vừa thay đổi cho những người liên quan (mỗi người một lần, trừ người vừa thay đổi) để họ thấy ngay. */
+function broadcastCommentUpdate(comment: Doc, userIds: string[], actorId: string) {
+  const receivers = new Set(userIds);
+  receivers.delete(actorId);
+  emitToUsers([...receivers], 'comment:update', { postId: getId(comment.post), comment: commentToJson(comment) });
+}
 
-  comment.content = req.body.content;
+/** Sửa nội dung bình luận (chỉ tác giả). Bình luận có ảnh thì được để trống chữ. */
+commentsRouter.patch('/:id', validate(updateCommentSchema), async (req, res) => {
+  const { content } = req.body;
+  const comment = await CommentModel.findById(req.params.id);
+  if (!comment) return res.status(404).json({ error: COMMENT_NOT_FOUND });
+  if (getId(comment.author) !== req.userId) return res.status(403).json({ error: 'Bạn không có quyền sửa bình luận này.' });
+  if (!content && !comment.image) return res.status(400).json({ error: EMPTY_COMMENT });
+
+  comment.content = content;
   comment.editedAt = new Date();
   await comment.save();
   await comment.populate(['author', 'taggedUsers']);
-  const json = commentToJson(comment);
-  res.json({ comment: json });
+  res.json({ comment: commentToJson(comment) });
 
-  // Báo realtime cho những người nhận bình luận gốc (chủ bài + người được gắn thẻ) để họ thấy nội dung mới ngay
   const post = await PostModel.findById(comment.post).select('author');
-  const receivers = new Set<string>([...(post ? [post.author.toString()] : []), ...comment.taggedUsers.map(getId)]);
-  receivers.delete(req.userId);
-  receivers.forEach((id) => emitToUser(id, 'comment:update', { postId: comment.post.toString(), comment: json }));
+  const postAuthorId = post ? [getId(post.author)] : [];
+  broadcastCommentUpdate(comment, [...postAuthorId, ...comment.taggedUsers.map(getId)], req.userId);
 });
 
-/** Áp dụng cảm xúc lên bình luận: cùng loại với cảm xúc hiện tại thì bỏ, khác loại thì đổi, chưa có thì thêm. */
-async function reactToComment(req: Request, res: Response, type: string) {
+/** Thả cảm xúc lên bình luận: chưa có thì thêm, khác loại thì đổi, bấm lại đúng loại cũ thì bỏ. */
+commentsRouter.post('/:id/react', validate(reactPostSchema), async (req, res) => {
+  const me = req.userId;
   const comment = await CommentModel.findById(req.params.id);
-  if (!comment) return res.status(404).json({ error: 'Không tìm thấy bình luận.' });
+  if (!comment) return res.status(404).json({ error: COMMENT_NOT_FOUND });
   const post = await PostModel.findById(comment.post).select('author privacy group groupStatus');
-  if (post && !(await canInteractPost(post, req.userId))) return res.status(403).json({ error: 'Bạn không có quyền tương tác với bình luận này.' });
+  if (post && !(await canInteractPost(post, me))) {
+    return res.status(403).json({ error: 'Bạn không có quyền tương tác với bình luận này.' });
+  }
 
-  // MỘT cập nhật nguyên tử (pipeline) trên cả likes và reactions: cùng loại với cảm xúc hiện tại thì bỏ, khác loại thì đổi, chưa có thì thêm.
-  const me = new mongoose.Types.ObjectId(req.userId);
-  const likes = { $ifNull: ['$likes', []] };
-  const reactions = { $ifNull: ['$reactions', []] };
-  const myOtherTypes = { $map: { input: { $filter: { input: reactions, cond: { $eq: ['$$this.userId', me] } } }, as: 'r', in: '$$r.type' } };
-  const isSame = type === 'like' ? { $in: [me, likes] } : { $in: [type, myOtherTypes] };
-  const otherLikes = { $filter: { input: likes, cond: { $ne: ['$$this', me] } } };
-  const otherReactions = { $filter: { input: reactions, cond: { $ne: ['$$this.userId', me] } } };
-  await CommentModel.updateOne(
-    { _id: comment._id },
-    [
-      {
-        $set: {
-          likes: { $cond: [{ $or: [isSame, { $ne: [type, 'like'] }] }, otherLikes, { $concatArrays: [otherLikes, [me]] }] },
-          reactions: { $cond: [{ $or: [isSame, { $eq: [type, 'like'] }] }, otherReactions, { $concatArrays: [otherReactions, [{ type, userId: me }]] }] },
-        },
-      },
-    ],
-    { updatePipeline: true }
-  );
-  const fresh = await CommentModel.findById(comment._id).populate('author');
-  const json = commentToJson(fresh);
-  res.json({ comment: json });
-  // Báo realtime cho tác giả bình luận và chủ bài (trừ người vừa thả cảm xúc) để số cảm xúc nhảy ngay
-  const receivers = new Set<string>([getId(fresh.author), ...(post ? [getId(post.author)] : [])]);
-  receivers.delete(req.userId);
-  receivers.forEach((id) => emitToUser(id, 'comment:update', { postId: getId(comment.post), comment: json }));
-}
+  await CommentModel.updateOne({ _id: comment._id }, toggleCommentReaction(me, req.body.type), { updatePipeline: true });
+  const updated = await CommentModel.findById(comment._id).populate('author');
+  res.json({ comment: commentToJson(updated) });
 
-/** Thả / đổi / bỏ cảm xúc bình luận */
-commentsRouter.post('/:id/react', validate(reactPostSchema), (req, res) => reactToComment(req, res, req.body.type));
+  const postAuthorId = post ? [getId(post.author)] : [];
+  broadcastCommentUpdate(updated, [getId(updated.author), ...postAuthorId], me);
+});

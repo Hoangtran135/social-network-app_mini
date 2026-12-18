@@ -36,14 +36,14 @@ const postSchema = new Schema(
     editHistory: [{ content: String, editedAt: Date, _id: false }],
     // #hashtag trong nội dung (chữ thường), tự tính lại mỗi khi nội dung đổi
     hashtags: [String],
-    // Nhãn chủ đề của bài (id trong server/topics.ts, tối đa 3): người đăng chọn, không chọn thì tự động gán theo nội dung. Dùng để gợi ý bài theo sở thích.
+    // Nhãn chủ đề của bài (id trong server/utils/topics.ts, tối đa 3): người đăng chọn, không chọn thì tự động gán theo nội dung. Dùng để gợi ý bài theo sở thích.
     topics: [String],
     // Chủ bài tắt bình luận: bình luận cũ vẫn xem được nhưng không ai viết thêm được
     commentsDisabled: { type: Boolean, default: false },
     // Những người đã chọn "Ẩn bài viết / không quan tâm" → bài không hiện ở bảng tin của họ
     hiddenBy: [{ type: Schema.Types.ObjectId, ref: 'User' }],
     // Bài đăng trong nhóm: có giá trị 'group'. Bài nhóm luôn có privacy = 'only_me' để MỌI đường cũ (bảng tin, hashtag, chia sẻ, realtime...) mặc định ĐÓNG;
-    // quyền xem thật sự do thành viên nhóm quyết định (server/groupRules.ts). groupStatus: pending = đang chờ quản trị viên duyệt.
+    // quyền xem thật sự do thành viên nhóm quyết định (server/rules/groupRules.ts). groupStatus: pending = đang chờ quản trị viên duyệt.
     group: { type: Schema.Types.ObjectId, ref: 'Group' },
     groupStatus: { type: String, enum: ['approved', 'pending'], default: 'approved' },
     // Bài đăng với tư cách một Trang (fanpage): author = quản trị viên đã đăng, page = trang. Luôn công khai.
@@ -64,6 +64,7 @@ const postSchema = new Schema(
 
 postSchema.index({ createdAt: -1 });
 postSchema.index({ author: 1, createdAt: -1 });
+postSchema.index({ savedBy: 1, createdAt: -1 }); // trang "Bài viết đã lưu"
 postSchema.index({ wallOwner: 1 });
 postSchema.index({ hashtags: 1, createdAt: -1 });
 postSchema.index({ topics: 1, createdAt: -1 });

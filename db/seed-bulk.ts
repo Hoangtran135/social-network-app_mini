@@ -13,8 +13,8 @@ import { PageModel } from '../server/models/Page';
 import { PageFollowModel } from '../server/models/PageFollow';
 import { PageReviewModel } from '../server/models/PageReview';
 import { StoryModel } from '../server/models/Story';
-import { extractHashtags } from '../server/hashtags';
-import { TOPIC_IDS, topicsFor, topicIdByLabel } from '../server/topics';
+import { extractHashtags } from '../server/utils/hashtags';
+import { TOPIC_IDS, topicsFor, topicIdByLabel } from '../server/utils/topics';
 import { GROUP_TOPIC, PAGE_IMAGE_TAG, GENERAL_COMMENTS } from './seed-topics';
 
 /** Bình luận cho bài thăm dò (nêu lựa chọn của mình). */

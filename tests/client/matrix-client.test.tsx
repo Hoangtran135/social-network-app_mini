@@ -7,8 +7,8 @@ import { detectMention, insertMention } from '../../src/utils/mention';
 import { toggleId } from '../../src/components/FriendPicker';
 import { CountBadge } from '../../src/components/ui';
 import { api, ApiError, getToken, setToken } from '../../src/utils/api';
-import { pageParams } from '../../server/pagination';
-import { canViewContent } from '../../server/privacyRules';
+import { pageParams } from '../../server/utils/pagination';
+import { canViewContent } from '../../server/rules/privacyRules';
 
 // Giả lập socket và người đăng nhập cho phần test ChatWindows bên dưới.
 // (vi.mock / vi.hoisted luôn chạy trước mọi thứ trong file nên phải đặt ở đầu file.)
