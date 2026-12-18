@@ -1,10 +1,10 @@
 // DỮ LIỆU LỚN để thử hiệu năng và tìm kiếm: 500 tài khoản + 10.000 bài viết đa dạng (bài ngắn / dài, nhiều ảnh, video, check-in, gắn thẻ,
 // chia sẻ, đăng lên tường, đã sửa), cùng bạn bè, theo dõi, nhóm, trang, reel, ~1.700 story và ~15.000 bình luận.
-// KHÔNG xoá dữ liệu có sẵn (khác seed-demo.ts): chỉ THÊM. Tài khoản tạo ra có email "bulkNNNN@seed.local", mật khẩu "123456".
+// KHÔNG xoá dữ liệu có sẵn (khác seedDemo.ts): chỉ THÊM. Tài khoản tạo ra có email "bulkNNNN@seed.local", mật khẩu "123456".
 //   npm run db:seed-bulk            → tạo dữ liệu (nếu đã có thì dừng, không tạo trùng)
 //   npm run db:seed-bulk -- --reset → xoá toàn bộ dữ liệu do script này tạo (không đụng dữ liệu khác)
 // Lưu ý: story tự hết hạn sau 24 giờ (MongoDB TTL) — chạy lại (--reset rồi tạo lại) để có story mới.
-// Mỗi bước nằm trong một file ở thư mục db/bulk/; nội dung và bộ sinh số ngẫu nhiên nằm ở seed-content.ts / seed-random.ts.
+// Mỗi bước nằm trong một file ở thư mục db/bulk/; nội dung và bộ sinh số ngẫu nhiên nằm ở seedContent.ts / seedRandom.ts.
 
 // Nạp biến môi trường từ .env để dùng đúng database của app (MONGODB_URI)
 import 'dotenv/config';

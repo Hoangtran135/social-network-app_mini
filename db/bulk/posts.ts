@@ -2,9 +2,9 @@
 import { PostModel } from '../../server/models/Post';
 import { extractHashtags } from '../../server/utils/hashtags';
 import { TOPIC_IDS, topicsFor } from '../../server/utils/topics';
-import { chance, daysAgo, pick, randInt, sample } from '../seed-random';
-import { REACTION_TYPES, VIDEOS, groupPost, normalPost, pagePost, pollPostFields, reelPost } from '../seed-content';
-import { GENERAL_COMMENTS } from '../seed-topics';
+import { chance, daysAgo, pick, randInt, sample } from '../seedRandom';
+import { REACTION_TYPES, VIDEOS, groupPost, normalPost, pagePost, pollPostFields, reelPost } from '../seedContent';
+import { GENERAL_COMMENTS } from '../seedTopics';
 import { Id, POSTS, insertInBatches, log } from './helpers';
 import { SeededGroup } from './groups';
 import { SeededPage } from './pages';

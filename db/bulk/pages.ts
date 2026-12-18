@@ -3,9 +3,9 @@ import { PageModel } from '../../server/models/Page';
 import { PageFollowModel } from '../../server/models/PageFollow';
 import { PageReviewModel } from '../../server/models/PageReview';
 import { topicsFor } from '../../server/utils/topics';
-import { chance, daysAgo, pick, randInt, sample, weighted } from '../seed-random';
-import { CITIES, PAGE_NAMES, REVIEW_TEXTS, pageContact } from '../seed-content';
-import { PAGE_IMAGE_TAG } from '../seed-topics';
+import { chance, daysAgo, pick, randInt, sample, weighted } from '../seedRandom';
+import { CITIES, PAGE_NAMES, REVIEW_TEXTS, pageContact } from '../seedContent';
+import { PAGE_IMAGE_TAG } from '../seedTopics';
 import { Id, countBy, insertInBatches, log } from './helpers';
 
 /** Một trang đã tạo. */

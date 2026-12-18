@@ -5,8 +5,8 @@ import { FriendshipModel } from '../../server/models/Friendship';
 import { FollowModel } from '../../server/models/Follow';
 import { TOPIC_IDS } from '../../server/utils/topics';
 import { PURPOSES } from '../../server/validation';
-import { chance, daysAgo, pick, randInt, sample } from '../seed-random';
-import { CITIES, FIRST, LAST, MIDDLE, TOPICS, WORKPLACES } from '../seed-content';
+import { chance, daysAgo, pick, randInt, sample } from '../seedRandom';
+import { CITIES, FIRST, LAST, MIDDLE, TOPICS, WORKPLACES } from '../seedContent';
 import { Id, PASSWORD, USERS, insertInBatches, log } from './helpers';
 
 /** Kết quả bước tạo tài khoản: danh sách id (theo thứ tự) + bảng tra id → tên và id → sở thích. */

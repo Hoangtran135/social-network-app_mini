@@ -8,7 +8,7 @@ import type { Express } from 'express';
 import { setupSocketServer } from '../../server/socketServer';
 import { buildApp, connectTestDb, disconnectTestDb, signUp, as, befriend, bogusId, TestUser } from './helpers';
 import { PostModel } from '../../server/models/Post';
-import { resetTrendingCache } from '../../server/routes/trending.routes';
+import { resetTrendingCache } from '../../server/routes/trending';
 
 // Nhóm & fanpage đa dạng: thăm dò ý kiến, ghim bài, bài thông báo, chủ đề + gợi ý theo sở thích, đánh giá trang, liên hệ / nút CTA,
 // xu hướng, và realtime (cập nhật nhóm / trang, đồng bộ đã đọc, cảm xúc bình luận).

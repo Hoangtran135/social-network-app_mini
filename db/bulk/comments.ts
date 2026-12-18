@@ -1,7 +1,7 @@
 // Bước 6 của dữ liệu lớn: bình luận cho khoảng 60% số bài (mỗi bài 1–4 bình luận hợp với nội dung).
 import { CommentModel } from '../../server/models/Comment';
 import { PostModel } from '../../server/models/Post';
-import { daysAgo, pick, randInt, sample } from '../seed-random';
+import { daysAgo, pick, randInt, sample } from '../seedRandom';
 import { BATCH, Id, countBy, insertInBatches, log, splitIntoChunks } from './helpers';
 import { SeededGroup } from './groups';
 import { SeededPost } from './posts';

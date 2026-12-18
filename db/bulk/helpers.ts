@@ -1,4 +1,4 @@
-// Hằng số và hàm nhỏ dùng chung cho script tạo DỮ LIỆU LỚN (db/seed-bulk.ts).
+// Hằng số và hàm nhỏ dùng chung cho script tạo DỮ LIỆU LỚN (db/seedBulk.ts).
 import mongoose from 'mongoose';
 
 export type Id = mongoose.Types.ObjectId;

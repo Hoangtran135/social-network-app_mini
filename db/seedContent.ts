@@ -1,9 +1,9 @@
-import { chance, pick, rand, randInt, sample, weighted, daysAgo, DAY } from './seed-random';
-import { TOPIC_DATA, TOPICS, GROUP_TOPIC, PAGE_IMAGE_TAG, PAGE_COMMENTS, CITY_IMAGE_TAG, CHECKIN_LINES, CHECKIN_COMMENTS, GENERAL_COMMENTS, WALL_COMMENTS, imageUrl } from './seed-topics';
+import { chance, pick, rand, randInt, sample, weighted, daysAgo, DAY } from './seedRandom';
+import { TOPIC_DATA, TOPICS, GROUP_TOPIC, PAGE_IMAGE_TAG, PAGE_COMMENTS, CITY_IMAGE_TAG, CHECKIN_LINES, CHECKIN_COMMENTS, GENERAL_COMMENTS, WALL_COMMENTS, imageUrl } from './seedTopics';
 
 export { TOPICS };
 
-// Kho nội dung tiếng Việt + các hàm dựng nội dung (bài viết, reel, story...) cho db/seed-bulk.ts.
+// Kho nội dung tiếng Việt + các hàm dựng nội dung (bài viết, reel, story...) cho db/seedBulk.ts.
 
 // ---------- Hồ sơ ----------
 export const LAST = ['Nguyễn', 'Trần', 'Lê', 'Phạm', 'Hoàng', 'Huỳnh', 'Phan', 'Vũ', 'Võ', 'Đặng', 'Bùi', 'Đỗ', 'Hồ', 'Ngô', 'Dương', 'Lý'];

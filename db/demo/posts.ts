@@ -3,7 +3,7 @@ import mongoose from 'mongoose';
 import { PostModel } from '../../server/models/Post';
 import { DAY, HOUR, MINUTE, SeedUser, ago, photoUrl, pick, rand, randInt, sameDayYearsAgo, shuffle } from './helpers';
 import { FriendPair, friendsOf } from './friends';
-import { POSTS_BY_USER, PostSeed } from './posts-data';
+import { POSTS_BY_USER, PostSeed } from './postsData';
 import { People } from './users';
 
 const REACTION_TYPES = ['like', 'love', 'haha', 'wow', 'sad'];

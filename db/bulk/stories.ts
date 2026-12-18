@@ -1,7 +1,7 @@
 // Bước 7 của dữ liệu lớn: story (tin 24 giờ) của từng người.
 import { StoryModel } from '../../server/models/Story';
-import { chance, hoursAgo, pick, randInt, sample } from '../seed-random';
-import { STORY_EMOJIS, STORY_GRADIENTS, storyExpiry, storyText } from '../seed-content';
+import { chance, hoursAgo, pick, randInt, sample } from '../seedRandom';
+import { STORY_EMOJIS, STORY_GRADIENTS, storyExpiry, storyText } from '../seedContent';
 import { Id, insertInBatches, log } from './helpers';
 
 const MINUTE = 60_000;

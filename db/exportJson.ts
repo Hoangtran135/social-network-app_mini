@@ -26,7 +26,7 @@ async function main() {
   }
 
   console.log(`\n✅ Export xong. Thư mục: ${OUT_DIR}`);
-  console.log('   Nén thư mục này (zip) rồi copy sang VPS, sau đó chạy db/import-json.ts trên VPS.');
+  console.log('   Nén thư mục này (zip) rồi copy sang VPS, sau đó chạy db/importJson.ts trên VPS.');
 
   await mongoose.disconnect();
 }

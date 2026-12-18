@@ -4,7 +4,7 @@ import { UserModel } from '../../server/models/User';
 import { buildApp, connectTestDb, disconnectTestDb, signUp, as, befriend, TestUser } from './helpers';
 
 // MA TRẬN QUYỀN TRÊN BÀI VIẾT CÁ NHÂN: (bài thường | bài bạn bè đăng lên tường) × vai trò × thao tác.
-// Luật chính (xem thư mục server/routes/posts/, comments.routes.ts, server/rules/postManagers.ts):
+// Luật chính (xem thư mục server/routes/posts/, server/routes/comments.ts, server/rules/postManagers.ts):
 //   - Chỉ TÁC GIẢ sửa bài, ghim bài, tắt / bật bình luận.
 //   - Xoá bài: tác giả, hoặc CHỦ TƯỜNG nếu bài được bạn bè đăng lên tường của họ.
 //   - "Người quản lý bài" (tác giả, chủ tường) được ghim và xoá bình luận của người khác.

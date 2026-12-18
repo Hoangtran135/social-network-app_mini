@@ -1,5 +1,5 @@
 // TẠO DỮ LIỆU DEMO: xoá sạch database rồi tạo lại 12 người dùng, bạn bè, bài viết (kể cả kỷ niệm), bình luận,
-// story, hội thoại, tin nhắn và thông báo. Chạy: npx tsx db/seed-demo.ts
+// story, hội thoại, tin nhắn và thông báo. Chạy: npx tsx db/seedDemo.ts
 // Mỗi bước nằm trong một file riêng ở thư mục db/demo/ (users, friends, posts, comments, stories, chats, notifications).
 
 // Nạp biến môi trường từ .env để dùng đúng database của app (MONGODB_URI)

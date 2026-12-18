@@ -1,4 +1,4 @@
-// Xoá TOÀN BỘ dữ liệu do seed-bulk tạo ra (chạy: npm run db:seed-bulk -- --reset). Không đụng dữ liệu khác.
+// Xoá TOÀN BỘ dữ liệu do seedBulk tạo ra (chạy: npm run db:seed-bulk -- --reset). Không đụng dữ liệu khác.
 import { UserModel } from '../../server/models/User';
 import { PostModel } from '../../server/models/Post';
 import { CommentModel } from '../../server/models/Comment';

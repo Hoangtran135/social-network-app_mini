@@ -2,9 +2,9 @@
 import { GroupModel } from '../../server/models/Group';
 import { GroupMemberModel, ROLE_RANK } from '../../server/models/GroupMember';
 import { topicsFor, topicIdByLabel } from '../../server/utils/topics';
-import { chance, pick, randInt, sample } from '../seed-random';
-import { GROUP_NAMES } from '../seed-content';
-import { GROUP_TOPIC } from '../seed-topics';
+import { chance, pick, randInt, sample } from '../seedRandom';
+import { GROUP_NAMES } from '../seedContent';
+import { GROUP_TOPIC } from '../seedTopics';
 import { Id, insertInBatches, log } from './helpers';
 
 /** Một nhóm đã tạo; `members[0]` luôn là chủ nhóm. */
