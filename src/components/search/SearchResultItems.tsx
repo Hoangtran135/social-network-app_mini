@@ -54,7 +54,9 @@ interface PostResultProps extends RowProps {
   query: string;
 }
 
-const rowClass = (dense?: boolean) => `flex items-center gap-3 hover:bg-slate-50 ${dense ? 'px-4 py-2.5' : 'p-3'}`;
+function rowClass(dense?: boolean) {
+  return `flex items-center gap-3 hover:bg-slate-50 ${dense ? 'px-4 py-2.5' : 'p-3'}`;
+}
 
 export const PersonResult: React.FC<PersonResultProps> = ({ user, reasons, onClick, dense }) => (
   <Link to={`/profile/${user.id}`} onClick={onClick} className={rowClass(dense)}>

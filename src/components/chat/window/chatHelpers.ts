@@ -9,7 +9,9 @@ export const QUICK_EMOJIS = ['👍', '❤️', '😂', '🔥', '🎉', '🚀', '
 export const THEME_COLORS = ['#2563eb', '#7c3aed', '#db2777', '#dc2626', '#ea580c', '#ca8a04', '#16a34a', '#475569'];
 
 /** Màn hình hẹp (điện thoại): cửa sổ chat chiếm cả màn hình. */
-export const isPhone = () => !window.matchMedia('(min-width: 640px)').matches;
+export function isPhone() {
+  return !window.matchMedia('(min-width: 640px)').matches;
+}
 
 /** Dòng trạng thái dưới tên người chat: đang online / hoạt động bao lâu trước / không rõ. */
 export function activityText(partner: { isOnline?: boolean; lastActive?: string }) {

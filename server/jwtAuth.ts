@@ -12,6 +12,7 @@ import { UserModel } from './models/User';
 if (process.env.NODE_ENV === 'production' && !process.env.JWT_SECRET) {
   throw new Error('JWT_SECRET must be set in production');
 }
+
 const JWT_SECRET = process.env.JWT_SECRET || 'dev-jwt-secret-change-in-production';
 
 // Cho TypeScript biết mọi request đều có thể có req.userId (được gắn bởi requireAuth)
@@ -50,7 +51,9 @@ function bearerToken(req: Request): string | undefined {
 }
 
 /** Id người dùng của request, hoặc null nếu không có token / token sai / hết hạn. */
-export const getUserIdFromRequest = (req: Request) => getUserIdFromToken(bearerToken(req));
+export function getUserIdFromRequest(req: Request) {
+  return getUserIdFromToken(bearerToken(req));
+}
 
 export const BANNED_MESSAGE = 'Tài khoản của bạn đã bị khoá. Liên hệ quản trị viên nếu bạn cho rằng đây là nhầm lẫn.';
 

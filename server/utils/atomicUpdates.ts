@@ -18,16 +18,25 @@ import mongoose from 'mongoose';
 //
 // Dùng: Model.updateOne({ _id }, congThuc, { updatePipeline: true })
 
-const toObjectId = (id: string) => new mongoose.Types.ObjectId(id);
+function toObjectId(id: string) {
+  return new mongoose.Types.ObjectId(id);
+}
 
 /** Trong một mảng dạng [{ userId, type }]: các phần tử của người khác / của mình. */
-const ofOthers = (list: object, me: unknown) => ({ $filter: { input: list, cond: { $ne: ['$$this.userId', me] } } });
-const ofMine = (list: object, me: unknown) => ({ $filter: { input: list, cond: { $eq: ['$$this.userId', me] } } });
+function ofOthers(list: object, me: unknown) {
+  return { $filter: { input: list, cond: { $ne: ['$$this.userId', me] } } };
+}
+
+function ofMine(list: object, me: unknown) {
+  return { $filter: { input: list, cond: { $eq: ['$$this.userId', me] } } };
+}
 
 /** Mình có đang thả cảm xúc loại `type` trong mảng này không. */
-const iReactedWith = (list: object, me: unknown, type: string) => ({
-  $in: [type, { $map: { input: ofMine(list, me), as: 'reaction', in: '$$reaction.type' } }],
-});
+function iReactedWith(list: object, me: unknown, type: string) {
+  return {
+    $in: [type, { $map: { input: ofMine(list, me), as: 'reaction', in: '$$reaction.type' } }],
+  };
+}
 
 /** Cảm xúc của BÀI VIẾT: bấm lại đúng loại đang chọn thì bỏ; chọn loại khác thì thay; chưa có thì thêm. */
 export function togglePostReaction(userId: string, type: string) {

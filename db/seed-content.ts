@@ -13,7 +13,9 @@ export const CITIES = ['Hà Nội', 'TP. Hồ Chí Minh', 'Đà Nẵng', 'Hải 
 export const WORKPLACES = ['FPT Software', 'VNG', 'Viettel', 'Shopee', 'Tiki', 'Freelancer', 'Sinh viên', 'Giáo viên', 'Bác sĩ', 'Kiến trúc sư'];
 
 // ---------- Chủ đề ----------
-const hashtagOf = (topic: string) => `#${topic.replace(/\s/g, '')}`;
+function hashtagOf(topic: string) {
+  return `#${topic.replace(/\s/g, '')}`;
+}
 
 export const GROUP_NAMES = ['Hội yêu du lịch', 'Dân công nghệ', 'Ẩm thực Việt', 'Nhiếp ảnh phố', 'Chạy bộ mỗi sáng', 'Đọc sách cùng nhau', 'Lập trình React', 'Mê phim hay', 'Thú cưng dễ thương', 'Game thủ Việt', 'Khởi nghiệp trẻ', 'Guitar & Piano', 'Học tiếng Anh', 'Phượt xe máy', 'Nấu ăn tại nhà', 'Cà phê cuối tuần', 'Cộng đồng AI', 'Yoga mỗi ngày', 'Đầu tư tài chính', 'Làm vườn trên sân thượng', 'Bóng đá phủi', 'Cờ vua online', 'Vẽ & thiết kế', 'Làm đẹp tự nhiên', 'Review sách hay', 'Du học sinh', 'Mẹ và bé', 'Xe cổ & mô tô', 'Âm nhạc indie', 'Marketing số'];
 export const PAGE_NAMES = ['Tiệm bánh Hạnh Phúc', 'Cà phê Góc Phố', 'Tin công nghệ 24h', 'Nhà sách Trẻ', 'Phòng gym Fit+', 'Studio Ảnh Cưới', 'Quán phở Gia Truyền', 'Thời trang Minimal', 'Học viện Lập trình', 'Du lịch Việt Xanh', 'Cửa hàng Hoa Tươi', 'Podcast Chuyện Đêm', 'Nhạc viện Mini', 'Điện máy Số 1', 'Spa Thư Giãn', 'Nội thất Gỗ Ấm', 'Tiệm Sửa Xe Anh Ba', 'Kênh Review Phim', 'Trường Mầm Non Hoa Mai', 'Thú Y Pet Care'];
@@ -48,7 +50,9 @@ export const STORY_GRADIENTS = ['from-indigo-500 via-purple-500 to-pink-500', 'f
 export const STORY_EMOJIS = ['❤️', '🔥', '👏', '😮', '😂'] as const;
 const STORY_TEXTS = [...SHORT_STATUSES, ...QUOTES, 'Hôm nay ăn gì đây? 🤔', 'Góc làm việc của mình ✨', 'Chill cuối ngày 🌇', 'Cảm ơn mọi người đã động viên ❤️', 'Bắt đầu một tuần mới!'];
 /** Nội dung một story dạng chữ. */
-export const storyText = () => pick(STORY_TEXTS);
+export function storyText() {
+  return pick(STORY_TEXTS);
+}
 
 // ---------- Dựng nội dung ----------
 // Mỗi hàm trả về { ..., comments }: `comments` là kho bình luận PHÙ HỢP với đúng bài đó (bám nội dung, không nhắc "ảnh" khi bài không có ảnh).
@@ -65,7 +69,10 @@ function imagesFor(first: string, others: string[], count: number) {
   const order = [first, ...sample(others.filter((t) => t !== first), count - 1)];
   return order.slice(0, count).map((tag) => imageUrl(tag, ++imageSeq));
 }
-const imageCount = () => weighted([[1, 60], [2, 25], [3, 10], [4, 5]] as const);
+
+function imageCount() {
+  return weighted([[1, 60], [2, 25], [3, 10], [4, 5]] as const);
+}
 
 /** Một câu chú thích về chủ đề (kèm từ khoá ảnh khớp với câu đó) + hashtag chủ đề (thường có) và vài hashtag chung. */
 function topicText(topic: string) {
@@ -183,7 +190,9 @@ export function normalPost(ctx: PostContext) {
 }
 
 /** Thời điểm hết hạn của một story: 24 giờ sau lúc tạo. */
-export const storyExpiry = (createdAt: Date) => new Date(createdAt.getTime() + DAY);
+export function storyExpiry(createdAt: Date) {
+  return new Date(createdAt.getTime() + DAY);
+}
 
 // ---------- Thăm dò ý kiến mẫu ----------
 const POLL_BANK = [

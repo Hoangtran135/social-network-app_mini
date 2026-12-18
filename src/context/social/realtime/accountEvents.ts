@@ -11,7 +11,9 @@ export interface AccountActions {
 }
 
 /** Đưa một người lên đầu danh sách (không trùng lặp). */
-const putFirst = (user: User) => (list: User[]) => [user, ...list.filter((item) => item.id !== user.id)];
+function putFirst(user: User) {
+  return (list: User[]) => [user, ...list.filter((item) => item.id !== user.id)];
+}
 
 /** Sự kiện về thông báo, lời mời kết bạn và tài khoản. */
 export function accountEvents(store: SocialStore, account: AccountActions): EventHandlers {

@@ -11,4 +11,6 @@ export function pollTimeLeft(endsAt: string | undefined, now = Date.now()) {
   return hours < 24 ? `Còn ${hours} giờ` : `Còn ${Math.ceil(hours / 24)} ngày`;
 }
 
-export const pollEnded = (endsAt: string | undefined, now = Date.now()) => !!endsAt && new Date(endsAt).getTime() <= now;
+export function pollEnded(endsAt: string | undefined, now = Date.now()) {
+  return !!endsAt && new Date(endsAt).getTime() <= now;
+}

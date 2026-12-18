@@ -9,7 +9,9 @@ export const SESSION_ENDED_EVENT = 'auth:session-ended';
 // Token được lưu trong localStorage để tải lại trang vẫn còn đăng nhập
 let token: string | null = localStorage.getItem(TOKEN_KEY);
 
-export const getToken = () => token;
+export function getToken() {
+  return token;
+}
 
 export function setToken(newToken: string | null) {
   token = newToken;

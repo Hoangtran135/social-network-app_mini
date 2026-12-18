@@ -226,6 +226,7 @@ export const CITY_IMAGE_TAG: Record<string, string> = {
   'Hà Nội': 'hanoi', 'TP. Hồ Chí Minh': 'saigon', 'Đà Nẵng': 'danang', 'Hải Phòng': 'harbor', 'Cần Thơ': 'mekong', 'Huế': 'pagoda',
   'Nha Trang': 'beach', 'Đà Lạt': 'pine', 'Vũng Tàu': 'seaside', 'Hội An': 'lantern', 'Sa Pa': 'terraces', 'Phú Quốc': 'island',
 };
+
 /** Câu check-in nhắc đúng địa điểm. */
 export const CHECKIN_LINES = ['Đang có mặt tại {c}, không khí hôm nay thật dễ chịu!', 'Một ngày thong thả ở {c}, chụp vài tấm làm kỷ niệm.', 'Lần đầu ghé {c}, ấn tượng hơn mình tưởng nhiều.', 'Cuối tuần trốn lên {c} nạp lại năng lượng.'];
 export const CHECKIN_COMMENTS = ['Ở đó có gì ăn ngon không bạn?', 'Nhìn là muốn đến ngay!', 'Đi chơi vui nhé!', 'Chụp thêm ảnh đăng cho mọi người xem nhé.', 'Mình cũng từng đến, rất thích nơi đó.'];
@@ -239,7 +240,7 @@ export const WALL_COMMENTS = ['Cảm ơn bạn nhiều nhé ❤️', 'Lâu quá 
 const IMAGES: Record<string, string[]> = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'db', 'seed-images.json'), 'utf8'));
 
 /** URL ảnh đúng từ khoá; `n` chọn ảnh nào trong số ảnh của từ khoá đó (từ khoá chưa có ảnh thì lấy ảnh của từ khoá bất kỳ để không bao giờ vỡ). */
-export const imageUrl = (tag: string, n: number) => {
+export function imageUrl(tag: string, n: number) {
   const list = IMAGES[tag]?.length ? IMAGES[tag] : Object.values(IMAGES).find((l) => l.length) ?? [];
   return list[n % list.length];
-};
+}

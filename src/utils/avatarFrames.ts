@@ -12,4 +12,6 @@ export const AVATAR_FRAMES: { key: AvatarFrame; label: string; className: string
   { key: 'rainbow', label: 'Cầu vồng', className: 'bg-gradient-to-tr from-pink-500 via-yellow-400 to-sky-500' },
 ];
 
-export const frameClass = (frame?: string) => AVATAR_FRAMES.find((f) => f.key === frame)?.className ?? '';
+export function frameClass(frame?: string) {
+  return AVATAR_FRAMES.find((f) => f.key === frame)?.className ?? '';
+}

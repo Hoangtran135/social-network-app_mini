@@ -10,7 +10,10 @@ export const id = z.string().regex(/^[0-9a-fA-F]{24}$/, 'ID không hợp lệ.')
  * Vì sao NFC: cùng chữ "Việt" nhưng có bộ gõ tạo ra dạng "tổ hợp" (e + dấu rời). Lưu một dạng duy nhất thì
  * tìm kiếm, #hashtag và tự gán chủ đề mới khớp đúng (xem containsRegex trong server/utils/regex.ts).
  */
-export const text = (max: number) => z.string().trim().normalize('NFC').max(max);
+export function text(max: number) {
+  return z.string().trim().normalize('NFC').max(max);
+}
+
 /**
  * Đường dẫn ảnh / video / tệp: đường dẫn trong site (vd. /uploads/abc.png) hoặc http(s)://.
  * Chặn các kiểu nguy hiểm như javascript:, data:, vbscript: (trình duyệt bỏ qua khoảng trắng / ký tự điều khiển ở đầu nên cũng bỏ trước khi xét).

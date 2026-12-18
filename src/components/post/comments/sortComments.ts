@@ -18,7 +18,9 @@ interface SortContext {
   pinnedCommentId?: string;
 }
 
-const timeOf = (comment: Comment) => new Date(comment.createdAt).getTime();
+function timeOf(comment: Comment) {
+  return new Date(comment.createdAt).getTime();
+}
 
 export function sortTopLevelComments(allComments: Comment[], sort: CommentSort, context: SortContext): Comment[] {
   const replyCount = (comment: Comment) => allComments.filter((item) => item.parentId === comment.id).length;

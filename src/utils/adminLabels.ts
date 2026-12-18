@@ -32,7 +32,10 @@ const ACTION_LABELS: Record<string, string> = {
   'announcement.create': 'Gửi thông báo hệ thống',
   'announcement.delete': 'Xoá thông báo hệ thống',
 };
-export const actionLabel = (action: string) => ACTION_LABELS[action] ?? action;
+
+export function actionLabel(action: string) {
+  return ACTION_LABELS[action] ?? action;
+}
 
 /** Chi tiết của một dòng nhật ký, rút gọn thành một câu ngắn (rỗng nếu không có gì đáng nói). */
 export function auditDetails(details?: Record<string, unknown>) {
@@ -47,5 +50,6 @@ export function auditDetails(details?: Record<string, unknown>) {
 }
 
 /** Ngày giờ đầy đủ cho bảng quản trị theo kiểu Việt Nam (giờ trước, ngày sau), vd "14:30 05/11/2026". */
-export const formatDateTime = (iso?: string) =>
-  iso ? new Date(iso).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+export function formatDateTime(iso?: string) {
+  return iso ? new Date(iso).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+}

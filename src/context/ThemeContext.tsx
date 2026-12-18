@@ -17,7 +17,9 @@ function readStoredTheme(): Theme {
   }
 }
 
-const systemPrefersDark = () => typeof window.matchMedia === 'function' && window.matchMedia(QUERY).matches;
+function systemPrefersDark() {
+  return typeof window.matchMedia === 'function' && window.matchMedia(QUERY).matches;
+}
 
 function useThemeState() {
   const [theme, setThemeState] = useState<Theme>(readStoredTheme);
@@ -61,4 +63,6 @@ interface ThemeProviderProps {
 export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => <ThemeContext.Provider value={useThemeState()}>{children}</ThemeContext.Provider>;
 
 // eslint-disable-next-line react-refresh/only-export-components -- hook dùng context đặt chung file với Provider cho dễ tìm
-export const useTheme = () => useContext(ThemeContext)!;
+export function useTheme() {
+  return useContext(ThemeContext)!;
+}

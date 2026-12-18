@@ -65,4 +65,6 @@ export const ChatWindowsProvider: React.FC<ChatWindowsProviderProps> = ({ childr
 );
 
 // eslint-disable-next-line react-refresh/only-export-components -- hook dùng context đặt chung file với Provider cho dễ tìm
-export const useChatWindows = () => useContext(ChatWindowsContext)!;
+export function useChatWindows() {
+  return useContext(ChatWindowsContext)!;
+}

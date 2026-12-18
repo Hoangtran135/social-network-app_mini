@@ -34,9 +34,13 @@ function scoreCommunity(item: Doc, size: number, profile: InterestProfile, frien
   return { item, score: interestPoints + friendPoints + sizePoints, reasons };
 }
 
-const bestFirst = (a: SuggestedItem, b: SuggestedItem) => b.score - a.score;
+function bestFirst(a: SuggestedItem, b: SuggestedItem) {
+  return b.score - a.score;
+}
 
-const toObjectIds = (ids: Set<string>) => [...ids].map((id) => new mongoose.Types.ObjectId(id));
+function toObjectIds(ids: Set<string>) {
+  return [...ids].map((id) => new mongoose.Types.ObjectId(id));
+}
 
 /** Nhóm gợi ý: những nhóm mình chưa tham gia và cũng chưa gửi yêu cầu. */
 export async function rankGroups(viewerId: string, declared: string[], limit: number): Promise<SuggestedItem[]> {

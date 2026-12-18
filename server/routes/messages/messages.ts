@@ -22,7 +22,9 @@ const MAX_MESSAGES = 500;
 const MESSAGE_NOT_FOUND = 'Không tìm thấy tin nhắn.';
 
 /** Tìm tin nhắn theo :messageId, và tin đó phải thuộc đúng cuộc trò chuyện :id. */
-const findMessage = (req: Request) => MessageModel.findOne({ _id: req.params.messageId, conversation: req.params.id });
+function findMessage(req: Request) {
+  return MessageModel.findOne({ _id: req.params.messageId, conversation: req.params.id });
+}
 
 /** Tạo tin nhắn, gửi cho các thành viên khác và trả về cho người gửi. */
 async function sendMessage(req: Request, res: Response, data: Record<string, unknown>) {

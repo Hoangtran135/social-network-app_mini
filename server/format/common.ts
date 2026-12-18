@@ -9,5 +9,10 @@ export function getId(doc: Doc): string {
   return doc?._id ? doc._id.toString() : doc?.toString?.() ?? '';
 }
 
-export const isoDate = (d: Date | string | undefined) => (d ? new Date(d).toISOString() : undefined);
-export const notEmpty = <T>(arr: T[] | undefined) => (arr && arr.length > 0 ? arr : undefined);
+export function isoDate(d: Date | string | undefined) {
+  return d ? new Date(d).toISOString() : undefined;
+}
+
+export function notEmpty<T>(arr: T[] | undefined) {
+  return arr && arr.length > 0 ? arr : undefined;
+}

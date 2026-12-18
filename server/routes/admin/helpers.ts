@@ -7,7 +7,9 @@ import { containsRegex } from '../../utils/regex';
 export const PERSON_FIELDS = 'name username avatar';
 
 /** Từ khoá tìm kiếm ?q= trên URL (đã bỏ khoảng trắng thừa; không có thì là chuỗi rỗng). */
-export const searchText = (value: unknown) => String(value ?? '').trim();
+export function searchText(value: unknown) {
+  return String(value ?? '').trim();
+}
 
 /** Id những người có tên / username chứa từ khoá (tối đa 200 người). */
 export async function findUserIdsByName(query: string) {

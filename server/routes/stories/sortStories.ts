@@ -17,7 +17,9 @@ interface Owner {
   newestTime: number;
 }
 
-const timeOf = (story: Doc) => new Date(story.createdAt).getTime();
+function timeOf(story: Doc) {
+  return new Date(story.createdAt).getTime();
+}
 
 function summarizeOwners(stories: Doc[], viewerId: string, closeness: Closeness) {
   const owners = new Map<string, Owner>();

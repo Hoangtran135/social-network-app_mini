@@ -140,4 +140,6 @@ export function dislikeMatch(topics: string[], profile: InterestProfile) {
 }
 
 /** Các chủ đề trong danh sách mà người này thích (điểm dương). */
-export const likedTopics = (topics: string[], profile: InterestProfile) => topics.filter((topic) => (profile.get(topic) ?? 0) > 0);
+export function likedTopics(topics: string[], profile: InterestProfile) {
+  return topics.filter((topic) => (profile.get(topic) ?? 0) > 0);
+}

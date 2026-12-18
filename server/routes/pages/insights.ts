@@ -36,7 +36,9 @@ async function countNewFollowers(pageId: unknown) {
 }
 
 /** Điểm nổi bật của một bài: bình luận và chia sẻ tốn công hơn thả cảm xúc nên được tính nhiều hơn. */
-const engagementScore = (post: Doc) => post.reactions.length + 2 * post.commentsCount + 3 * post.sharesCount;
+function engagementScore(post: Doc) {
+  return post.reactions.length + 2 * post.commentsCount + 3 * post.sharesCount;
+}
 
 function topPostToJson(post: Doc) {
   return {

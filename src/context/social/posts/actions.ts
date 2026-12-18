@@ -28,12 +28,14 @@ interface EditPostData {
 }
 
 /** Đưa bài trở lại danh sách, đúng vị trí nó từng đứng trong danh sách cũ (danh sách cũ không có bài này thì thôi). */
-const putBack = (postId: string, oldList: Post[]) => (list: Post[]) => {
-  const index = oldList.findIndex((post) => post.id === postId);
-  const alreadyThere = list.some((post) => post.id === postId);
-  if (index === -1 || alreadyThere) return list;
-  return [...list.slice(0, index), oldList[index], ...list.slice(index)];
-};
+function putBack(postId: string, oldList: Post[]) {
+  return (list: Post[]) => {
+    const index = oldList.findIndex((post) => post.id === postId);
+    const alreadyThere = list.some((post) => post.id === postId);
+    if (index === -1 || alreadyThere) return list;
+    return [...list.slice(0, index), oldList[index], ...list.slice(index)];
+  };
+}
 
 /**
  * Các thao tác với bài viết. Mỗi hàm gọi API qua `attempt`: lỗi thì tự hiện toast đỏ với câu báo của server.

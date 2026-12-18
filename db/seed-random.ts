@@ -3,16 +3,25 @@
 let state = 20261105;
 
 /** Số thực ngẫu nhiên trong [0, 1). */
-export const rand = () => {
+export function rand() {
   state = (state * 1664525 + 1013904223) % 4294967296;
   return state / 4294967296;
-};
+}
+
 /** Số nguyên ngẫu nhiên trong [min, max]. */
-export const randInt = (min: number, max: number) => min + Math.floor(rand() * (max - min + 1));
+export function randInt(min: number, max: number) {
+  return min + Math.floor(rand() * (max - min + 1));
+}
+
 /** Một phần tử ngẫu nhiên của danh sách. */
-export const pick = <T>(list: readonly T[]) => list[Math.floor(rand() * list.length)];
+export function pick<T>(list: readonly T[]) {
+  return list[Math.floor(rand() * list.length)];
+}
+
 /** `true` với xác suất p. */
-export const chance = (p: number) => rand() < p;
+export function chance(p: number) {
+  return rand() < p;
+}
 
 /** Lấy `count` phần tử khác nhau từ danh sách (xáo bằng Fisher–Yates một phần). */
 export function sample<T>(list: readonly T[], count: number): T[] {
@@ -40,6 +49,11 @@ export function weighted<T>(options: readonly (readonly [T, number])[]): T {
 const HOUR = 3_600_000;
 export const DAY = 24 * HOUR;
 /** Thời điểm ngẫu nhiên trong `maxDays` ngày gần đây. */
-export const daysAgo = (maxDays: number) => new Date(Date.now() - rand() * maxDays * DAY);
+export function daysAgo(maxDays: number) {
+  return new Date(Date.now() - rand() * maxDays * DAY);
+}
+
 /** Thời điểm ngẫu nhiên trong `maxHours` giờ gần đây. */
-export const hoursAgo = (maxHours: number) => new Date(Date.now() - rand() * maxHours * HOUR);
+export function hoursAgo(maxHours: number) {
+  return new Date(Date.now() - rand() * maxHours * HOUR);
+}

@@ -13,7 +13,7 @@ import { Group, GroupRole, Page, Post } from '../types';
 // Bài trong nhóm / của Trang: hỏi thêm vai trò của người xem ở đó, để quản trị viên vẫn thấy nút ghim, xoá bài như ở trang nhóm / trang.
 
 /** Vai trò của người xem trong nhóm có bài này (null nếu bài không thuộc nhóm hoặc không lấy được). */
-const useGroupRole = (groupId?: string) => {
+function useGroupRole(groupId?: string) {
   const [role, setRole] = useState<GroupRole | null>(null);
   useEffect(() => {
     setRole(null);
@@ -30,10 +30,10 @@ const useGroupRole = (groupId?: string) => {
     };
   }, [groupId]);
   return role;
-};
+}
 
 /** Người xem có phải quản trị viên của Trang đã đăng bài này không. */
-const usePageAdmin = (pageId?: string) => {
+function usePageAdmin(pageId?: string) {
   const [isAdmin, setIsAdmin] = useState(false);
   useEffect(() => {
     setIsAdmin(false);
@@ -50,7 +50,7 @@ const usePageAdmin = (pageId?: string) => {
     };
   }, [pageId]);
   return isAdmin;
-};
+}
 
 /** Tiêu đề trang: bài của Trang → tên Trang; bài trong nhóm → tên nhóm; còn lại → tên tác giả. */
 function postPageTitle(post: Post): string {

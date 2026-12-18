@@ -85,13 +85,13 @@ export function useSocialStore() {
   }, []);
 
   /** Chạy một thao tác; lỗi thì hiện toast đỏ (ưu tiên câu báo lỗi của server). Trả về kết quả, hoặc undefined nếu lỗi. */
-  async function attempt<T>(action: () => Promise<T>, fallback: string): Promise<T | undefined> {
+  const attempt = async <T>(action: () => Promise<T>, fallback: string): Promise<T | undefined> => {
     try {
       return await action();
     } catch (err) {
       showToast(errorText(err, fallback), 'error');
     }
-  }
+  };
 
   /** Gộp các bài vừa tải vào danh sách bài chung (bài đã có thì lấy bản mới). */
   const mergePosts = (fresh: Post[]) => setPosts((list) => [...fresh, ...list.filter((p) => !fresh.some((f) => f.id === p.id))]);

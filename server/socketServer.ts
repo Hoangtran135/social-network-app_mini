@@ -20,7 +20,9 @@ import { MessageModel } from './models/Message';
 
 let io: Server | null = null; // null khi chưa bật realtime (vd lúc chạy test API)
 
-const roomOf = (userId: string) => `user:${userId}`;
+function roomOf(userId: string) {
+  return `user:${userId}`;
+}
 
 // ---------- 1. Gửi sự kiện tới trình duyệt ----------
 
@@ -49,10 +51,17 @@ export function disconnectUser(userId: string) {
 const openConnections = new Map<string, number>();
 
 /** Người này có đang mở trang ở tab / thiết bị nào không. */
-export const isConnected = (userId: string) => openConnections.has(userId);
+export function isConnected(userId: string) {
+  return openConnections.has(userId);
+}
 
-const isDatabaseReady = () => mongoose.connection.readyState === 1;
-const isObjectId = (value: unknown): value is string => typeof value === 'string' && /^[0-9a-fA-F]{24}$/.test(value);
+function isDatabaseReady() {
+  return mongoose.connection.readyState === 1;
+}
+
+function isObjectId(value: unknown): value is string {
+  return typeof value === 'string' && /^[0-9a-fA-F]{24}$/.test(value);
+}
 
 /** Ghi trạng thái online / offline vào database rồi báo cho mọi người. */
 async function setPresence(userId: string, isOnline: boolean) {

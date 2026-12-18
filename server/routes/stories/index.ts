@@ -23,7 +23,9 @@ storiesRouter.use(requireAuth);
 const DAY_MS = 24 * 3_600_000;
 const STORY_NOT_FOUND = 'Không tìm thấy story.';
 const POPULATE_STORY = ['user', 'viewers.user', 'reactions.user'];
-const notExpired = () => ({ expiresAt: { $gt: new Date() } });
+function notExpired() {
+  return { expiresAt: { $gt: new Date() } };
+}
 
 /** Middleware: story phải còn hạn và mình được xem, nếu không thì 404. Story tìm được để ở res.locals.story. */
 const withVisibleStory: RequestHandler = async (req, res, next) => {

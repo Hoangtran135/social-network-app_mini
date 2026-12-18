@@ -14,4 +14,6 @@ export const PAGE_CATEGORIES: { key: PageCategory; label: string }[] = [
   { key: 'other', label: 'Khác' },
 ];
 
-export const categoryLabel = (key: PageCategory | string) => PAGE_CATEGORIES.find((c) => c.key === key)?.label ?? 'Khác';
+export function categoryLabel(key: PageCategory | string) {
+  return PAGE_CATEGORIES.find((c) => c.key === key)?.label ?? 'Khác';
+}

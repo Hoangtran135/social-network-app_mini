@@ -41,8 +41,10 @@ async function clearAllData() {
   ]);
 }
 
-// Các bước chạy LẦN LƯỢT theo đúng thứ tự dưới đây: bước sau cần kết quả của bước trước
-// (ví dụ: phải có người dùng mới tạo được bạn bè, phải có bài viết mới tạo được bình luận).
+/**
+ * Các bước chạy LẦN LƯỢT theo đúng thứ tự dưới đây: bước sau cần kết quả của bước trước
+ * (ví dụ: phải có người dùng mới tạo được bạn bè, phải có bài viết mới tạo được bình luận).
+ */
 async function main() {
   await mongoose.connect(MONGODB_URI);
   console.log(`Connected to ${MONGODB_URI}`);

@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
  * true khi màn hình khớp điều kiện CSS, ví dụ useMediaQuery('(min-width: 96rem)') = màn rộng từ 1536px.
  * Tự cập nhật khi người dùng kéo to / thu nhỏ cửa sổ.
  */
-export const useMediaQuery = (query: string) => {
+export function useMediaQuery(query: string) {
   const [matches, setMatches] = useState(() => window.matchMedia(query).matches);
 
   useEffect(() => {
@@ -16,4 +16,4 @@ export const useMediaQuery = (query: string) => {
   }, [query]);
 
   return matches;
-};
+}

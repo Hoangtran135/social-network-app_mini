@@ -35,7 +35,9 @@ export interface Ranked<T> {
 }
 
 /** Dùng cho .sort(): điểm cao đứng trước. */
-export const bestFirst = (a: { score: number }, b: { score: number }) => b.score - a.score;
+export function bestFirst(a: { score: number }, b: { score: number }) {
+  return b.score - a.score;
+}
 
 /** Điểm khớp từ khoá: trùng hẳn > bắt đầu bằng từ khoá > có một từ bắt đầu bằng từ khoá > chỉ chứa từ khoá. */
 export function textMatchScore(text: string, query: string) {
@@ -49,7 +51,9 @@ export function textMatchScore(text: string, query: string) {
 }
 
 /** Điểm theo số người quen; chỉ tính tối đa 10 người để không lấn át các điểm khác. */
-export const pointsPerPerson = (count: number, pointsEach: number) => Math.min(count, 10) * pointsEach;
+export function pointsPerPerson(count: number, pointsEach: number) {
+  return Math.min(count, 10) * pointsEach;
+}
 
 /** Đếm xem mỗi id xuất hiện bao nhiêu lần ở trường `field`. Vd đếm số bạn bè trong từng nhóm. */
 export function countBy(docs: Doc[], field: string) {

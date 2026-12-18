@@ -24,8 +24,13 @@ export const TOPICS: Topic[] = [
   { id: 'gia-dinh', label: 'Gia đình', emoji: '👨‍👩‍👧' },
 ];
 
-export const topicById = (id: string) => TOPICS.find((t) => t.id === id);
-export const topicLabel = (id: string) => topicById(id)?.label ?? id;
+export function topicById(id: string) {
+  return TOPICS.find((t) => t.id === id);
+}
+
+export function topicLabel(id: string) {
+  return topicById(id)?.label ?? id;
+}
 
 /** Mục đích dùng mạng xã hội (câu hỏi lúc đăng ký). */
 export const PURPOSES = [

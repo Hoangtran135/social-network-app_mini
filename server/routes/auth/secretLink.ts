@@ -7,7 +7,9 @@ import crypto from 'crypto';
 
 const HOUR_MS = 3_600_000;
 
-const hash = (text: string) => crypto.createHash('sha256').update(text).digest('hex');
+function hash(text: string) {
+  return crypto.createHash('sha256').update(text).digest('hex');
+}
 
 /** Tạo mã mới. Trả về mã gốc (để đặt vào link) cùng bản băm và hạn dùng (để lưu vào database). */
 export function createSecret(hoursValid: number) {

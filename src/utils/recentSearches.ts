@@ -6,9 +6,13 @@ import { readStored, removeStored, writeStored } from './localStore';
 export const MAX_RECENT_SEARCHES = 8;
 
 /** Mỗi tài khoản một danh sách riêng, để dùng chung máy không thấy lịch sử của nhau. */
-const storageKey = (userId: string) => `recentSearches:${userId}`;
+function storageKey(userId: string) {
+  return `recentSearches:${userId}`;
+}
 
-const isSameText = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+function isSameText(a: string, b: string) {
+  return a.toLowerCase() === b.toLowerCase();
+}
 
 export function loadRecentSearches(userId: string): string[] {
   const saved = readStored<unknown>(storageKey(userId), []);

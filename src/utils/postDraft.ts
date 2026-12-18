@@ -5,7 +5,9 @@ import { readStored, removeStored, writeStored } from './localStore';
 // Chỉ dùng cho bài mới đăng lên tường của chính mình (không dùng khi sửa bài, đăng vào nhóm / trang / tường người khác).
 
 /** Mỗi tài khoản một bản nháp riêng. */
-const draftKey = (userId: string) => `postDraft:${userId}`;
+function draftKey(userId: string) {
+  return `postDraft:${userId}`;
+}
 
 export function loadPostDraft(userId: string): string {
   const saved = readStored<unknown>(draftKey(userId), '');

@@ -50,7 +50,9 @@ pagePostsRouter.post('/:id/posts', withPage, requirePageAdmin, validate(createPa
 });
 
 /** Tìm bài theo :postId, và bài đó phải thuộc đúng trang đang xét. */
-const findPagePost = (pageId: unknown, postId: string) => PostModel.findOne({ _id: postId, page: pageId });
+function findPagePost(pageId: unknown, postId: string) {
+  return PostModel.findOne({ _id: postId, page: pageId });
+}
 
 /** Ghim / bỏ ghim một bài của trang (tối đa 3 bài ghim). */
 pagePostsRouter.post('/:id/posts/:postId/pin', withPage, requirePageAdmin, async (req, res) => {

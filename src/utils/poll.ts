@@ -9,9 +9,12 @@ export interface PollDraft {
 /** Thăm dò gửi lên server (đã làm sạch). */
 export type PollInput = NonNullable<ReturnType<typeof cleanPoll>>;
 
-export const emptyPoll = (): PollDraft => ({ options: ['', ''], multiple: false });
+export function emptyPoll(): PollDraft {
+  return { options: ['', ''], multiple: false };
+}
+
 /** Thăm dò hợp lệ khi có ít nhất 2 lựa chọn không rỗng. */
-export const cleanPoll = (poll: PollDraft | null) => {
+export function cleanPoll(poll: PollDraft | null) {
   const options = (poll?.options ?? []).map((o) => o.trim()).filter(Boolean);
   return poll && options.length >= 2 ? { ...poll, options } : undefined;
-};
+}

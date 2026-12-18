@@ -10,7 +10,9 @@ import { isBlockedBetween, getBlockedIds } from '../../rules/privacyRules';
 export const userFollowRouter = Router();
 
 const USER_NOT_FOUND = 'Không tìm thấy người dùng.';
-const countFollowers = (userId: string) => FollowModel.countDocuments({ following: userId });
+function countFollowers(userId: string) {
+  return FollowModel.countDocuments({ following: userId });
+}
 
 /** Những người mình đang theo dõi (trừ người có quan hệ chặn). */
 userFollowRouter.get('/me/following', async (req, res) => {

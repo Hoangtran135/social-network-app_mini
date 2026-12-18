@@ -10,10 +10,14 @@ import { isBlockedBetween } from '../../rules/privacyRules';
 export const CANNOT_MESSAGE = 'Không thể nhắn tin với người dùng này.';
 
 /** Id các thành viên của cuộc trò chuyện. */
-export const getMemberIds = (conversation: Doc): string[] => conversation.participants.map(getId);
+export function getMemberIds(conversation: Doc): string[] {
+  return conversation.participants.map(getId);
+}
 
 /** Id các thành viên khác, trừ một người. */
-const getOtherIds = (conversation: Doc, userId: string) => getMemberIds(conversation).filter((id) => id !== userId);
+function getOtherIds(conversation: Doc, userId: string) {
+  return getMemberIds(conversation).filter((id) => id !== userId);
+}
 
 /** Middleware: tìm cuộc trò chuyện theo :id và kiểm tra người gọi là thành viên. */
 export const requireMember: RequestHandler = async (req, res, next) => {
@@ -47,8 +51,9 @@ export function broadcastConversation(conversation: Doc, actorId: string) {
 }
 
 /** Đưa cuộc trò chuyện lên đầu danh sách (danh sách xếp theo updatedAt). */
-export const touchConversation = (conversationId: unknown) =>
-  ConversationModel.findByIdAndUpdate(conversationId, { updatedAt: new Date() });
+export function touchConversation(conversationId: unknown) {
+  return ConversationModel.findByIdAndUpdate(conversationId, { updatedAt: new Date() });
+}
 
 /** Tạo tin nhắn hệ thống, vd "A đã đổi màu chủ đề". Với người gây ra (actorId) thì tin này tính là đã đọc. */
 export async function createSystemMessage(conversationId: string, actorId: string, content: string) {

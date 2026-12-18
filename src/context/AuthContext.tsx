@@ -8,7 +8,9 @@ import { errorText } from '../utils/errorText';
 // sửa hồ sơ, chặn / bỏ chặn. Component nào cần thì gọi: const { currentUser, logout } = useAuth();
 
 /** Lỗi 401 = server từ chối token (hết hạn / không hợp lệ / tài khoản bị khoá). Lỗi khác chỉ là trục trặc tạm thời. */
-const isTokenRejected = (error: unknown) => error instanceof ApiError && error.status === 401;
+function isTokenRejected(error: unknown) {
+  return error instanceof ApiError && error.status === 401;
+}
 
 function useAuthState() {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
@@ -109,4 +111,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => (
 );
 
 // eslint-disable-next-line react-refresh/only-export-components -- hook dùng context đặt chung file với Provider cho dễ tìm
-export const useAuth = () => useContext(AuthContext)!;
+export function useAuth() {
+  return useContext(AuthContext)!;
+}

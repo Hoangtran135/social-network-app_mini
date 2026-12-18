@@ -12,11 +12,18 @@ import { getId, Doc } from '../format';
 type Membership = { status?: string; role?: string } | null | undefined;
 
 /** Bản ghi thành viên của một người trong một nhóm (kể cả đang chờ duyệt). */
-export const getMembership = (groupId: string, userId: string) => GroupMemberModel.findOne({ group: groupId, user: userId });
+export function getMembership(groupId: string, userId: string) {
+  return GroupMemberModel.findOne({ group: groupId, user: userId });
+}
 
-export const isActiveMember = (m: Membership) => m?.status === 'active';
+export function isActiveMember(m: Membership) {
+  return m?.status === 'active';
+}
+
 /** Chủ nhóm hoặc quản trị viên (đã là thành viên). */
-export const isGroupAdmin = (m: Membership) => isActiveMember(m) && (m?.role === 'owner' || m?.role === 'admin');
+export function isGroupAdmin(m: Membership) {
+  return isActiveMember(m) && (m?.role === 'owner' || m?.role === 'admin');
+}
 
 /** Id những người đang là thành viên. admins = true → chỉ chủ nhóm + quản trị viên. */
 export async function getMemberIds(groupId: string, admins = false): Promise<string[]> {

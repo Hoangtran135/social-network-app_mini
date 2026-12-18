@@ -27,7 +27,9 @@ interface SuggestedUser {
   reasons: string[];
 }
 
-const toObjectIds = (ids: string[]) => ids.map((id) => new mongoose.Types.ObjectId(id));
+function toObjectIds(ids: string[]) {
+  return ids.map((id) => new mongoose.Types.ObjectId(id));
+}
 
 // ---------- Bước 1: tìm ứng viên ----------
 
