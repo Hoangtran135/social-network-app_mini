@@ -6,11 +6,17 @@ import { Page } from '../../types';
 import { useConfirm } from '../../context/ConfirmDialogContext';
 import { useManageAction } from '../../hooks/useManageAction';
 import { PageSettings } from './admin/PageSettingsSection';
-import { PageAdmins } from './admin/PageAdminsSection';
+import { PageTeam } from './admin/PageTeamSection';
 import { PageFollowers } from './admin/PageFollowersSection';
 import { PageInsightsSection } from './admin/PageInsightsSection';
+import { ScheduledPostsSection } from './admin/ScheduledPostsSection';
+import { isPageAdmin, isPageEditor } from './pageUi';
 
-// Tab "Quản trị" của Trang (chủ trang + quản trị viên): thông tin trang, quản trị viên, người theo dõi, xoá trang.
+// Tab "Quản trị" của Trang, hiện theo vai trò:
+//   - cả đội quản lý: thống kê, vai trò trên trang (xem đội, tự rời);
+//   - chủ trang / quản trị viên / biên tập viên: bài hẹn giờ;
+//   - chủ trang / quản trị viên: thông tin trang, người theo dõi;
+//   - chủ trang: xoá trang.
 // Mỗi mục là một file riêng trong thư mục admin/.
 
 interface PageAdminTabProps {
@@ -25,9 +31,10 @@ export const PageAdminTab: React.FC<PageAdminTabProps> = ({ page, reload }) => {
   return (
     <div className="space-y-5">
       <PageInsightsSection page={page} />
-      <PageSettings page={page} reload={reload} />
-      <PageAdmins page={page} reload={reload} />
-      <PageFollowers page={page} />
+      {isPageEditor(page) && <ScheduledPostsSection page={page} />}
+      {isPageAdmin(page) && <PageSettings page={page} reload={reload} />}
+      <PageTeam page={page} reload={reload} />
+      {isPageAdmin(page) && <PageFollowers page={page} />}
       {page.myRole === 'owner' && (
         <section className="card p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
           <div>

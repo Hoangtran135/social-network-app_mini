@@ -7,7 +7,7 @@ import { useHighlightSection } from '../components/group/useHighlightSection';
 import { GroupHeader } from '../components/group/GroupHeader';
 import { GroupPostsTab } from '../components/group/GroupPostsTab';
 import { GroupAboutTab } from '../components/group/GroupAboutTab';
-import { GroupEventsTab } from '../components/group/GroupEventsTab';
+import { EventsTab } from '../components/events/EventsTab';
 import { GroupMembersTab } from '../components/group/GroupMembersTab';
 import { GroupAdminTab } from '../components/group/GroupAdminTab';
 import { GroupPhotosTab } from '../components/group/GroupPhotosTab';
@@ -92,7 +92,7 @@ export const GroupPage: React.FC = () => {
       {tab !== 'posts' && (
         <div className="max-w-3xl mx-auto">
           {tab === 'photos' && <GroupPhotosTab group={group} />}
-          {tab === 'events' && <GroupEventsTab group={group} />}
+          {tab === 'events' && <EventsTab owner={{ type: 'group', id: group.id }} canManage={isAdmin} canRsvp={group.myStatus === 'active'} />}
           {tab === 'members' && <GroupMembersTab group={group} reload={load} />}
           {tab === 'about' && <GroupAboutTab group={group} />}
           {tab === 'admin' && isAdmin && <GroupAdminTab group={group} reload={load} />}

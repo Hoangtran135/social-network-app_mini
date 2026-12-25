@@ -1,7 +1,7 @@
 import React from 'react';
 import { MapPin, Trash2 } from 'lucide-react';
-import { GroupEvent } from '../../../types';
-import { formatDateTime } from '../../../utils/adminLabels';
+import { GroupEvent } from '../../types';
+import { formatDateTime } from '../../utils/adminLabels';
 
 export type RsvpStatus = 'going' | 'interested';
 

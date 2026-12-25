@@ -69,9 +69,11 @@ export interface GroupReport {
   post: Post;
 }
 
+/** Sự kiện của một nhóm (groupId) hoặc một trang (pageId). */
 export interface GroupEvent {
   id: string;
-  groupId: string;
+  groupId?: string;
+  pageId?: string;
   title: string;
   description: string;
   location: string;

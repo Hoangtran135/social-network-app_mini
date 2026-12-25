@@ -294,13 +294,14 @@ describe('Trang — chủ trang đăng bài', () => {
 });
 
 describe('Trang — quản trị', () => {
-  it('chủ trang: tab Quản trị có thông tin trang, quản trị viên, người theo dõi, xoá trang', async () => {
+  it('chủ trang: tab Quản trị có thông tin trang, đội quản lý, người theo dõi, xoá trang', async () => {
     const { user } = renderApp('/pages/pg2');
     await user.click(await tab('Quản trị'));
     expect(await screen.findByText('Thông tin trang')).toBeTruthy();
-    const admins = await screen.findByRole('list', { name: 'Danh sách quản trị viên' });
+    const admins = await screen.findByRole('list', { name: 'Đội quản lý trang' });
     expect(within(admins).getAllByRole('listitem').map((li) => li.textContent)).toEqual([expect.stringContaining('Trần Xuân Hoàng'), expect.stringContaining('Bạn Hai')]);
     expect(within(admins).getByText('Chủ trang')).toBeTruthy();
+    expect((within(admins).getByLabelText('Vai trò của Bạn Hai') as HTMLSelectElement).value).toBe('admin');
     expect(screen.getByText(/Người theo dõi \(1\)/)).toBeTruthy();
     expect(await screen.findByText('Bạn Hai', { selector: 'span' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Xoá trang' })).toBeTruthy();
@@ -347,50 +348,64 @@ describe('Trang — quản trị', () => {
     expect((await screen.findByRole('alert')).textContent).toContain('Lỗi máy chủ giả lập');
   });
 
-  it('chủ trang THÊM quản trị viên: tìm người, bấm Thêm → có trong danh sách; người đã là quản trị viên không hiện trong kết quả', async () => {
+  it('chủ trang THÊM người quản lý: tìm người, chọn vai trò, bấm Thêm → có trong đội; người đã có vai trò không hiện trong kết quả', async () => {
     const { user } = renderApp('/pages/pg2');
     await user.click(await tab('Quản trị'));
-    await user.type(await screen.findByLabelText('Thêm quản trị viên'), 'Bạn');
+    expect(screen.getByText(/Toàn quyền: sửa trang/)).toBeTruthy(); // gợi ý quyền của vai trò mặc định
+    await user.selectOptions(screen.getByLabelText('Vai trò'), 'editor');
+    expect(screen.getByText(/Đăng, hẹn giờ và xoá bài/)).toBeTruthy();
+    await user.type(await screen.findByLabelText('Thêm người quản lý'), 'Bạn');
     const row = (await screen.findByText('Bạn Một', { selector: 'div' })).closest('li')!;
     expect(screen.queryByText('Bạn Hai', { selector: 'div' })).toBeNull(); // đã là quản trị viên
     await user.click(within(row).getByRole('button', { name: 'Thêm' }));
-    expect(await screen.findByText('Đã thêm Bạn Một làm quản trị viên.')).toBeTruthy();
-    const admins = screen.getByRole('list', { name: 'Danh sách quản trị viên' });
-    await waitFor(() => expect(within(admins).getByText('Bạn Một')).toBeTruthy());
-    expect((screen.getByLabelText('Thêm quản trị viên') as HTMLInputElement).value).toBe('');
+    expect(await screen.findByText('Đã giao vai trò biên tập viên cho Bạn Một.')).toBeTruthy();
+    expect(calls.find((c) => c.method === 'POST' && c.path === '/pages/pg2/admins')!.body).toEqual({ userId: 'f1', role: 'editor' });
+    const admins = screen.getByRole('list', { name: 'Đội quản lý trang' });
+    await waitFor(() => expect((within(admins).getByLabelText('Vai trò của Bạn Một') as HTMLSelectElement).value).toBe('editor'));
+    expect((screen.getByLabelText('Thêm người quản lý') as HTMLInputElement).value).toBe('');
+  });
+
+  it('chủ trang ĐỔI vai trò của người trong đội bằng ô chọn', async () => {
+    const { user } = renderApp('/pages/pg2');
+    await user.click(await tab('Quản trị'));
+    await user.selectOptions(await screen.findByLabelText('Vai trò của Bạn Hai'), 'moderator');
+    expect(await screen.findByText('Đã giao vai trò kiểm duyệt viên cho Bạn Hai.')).toBeTruthy();
+    await waitFor(() => expect((screen.getByLabelText('Vai trò của Bạn Hai') as HTMLSelectElement).value).toBe('moderator'));
   });
 
   it('tìm không ra người → thông báo', async () => {
     const { user } = renderApp('/pages/pg2');
     await user.click(await tab('Quản trị'));
-    await user.type(await screen.findByLabelText('Thêm quản trị viên'), 'khongaico');
+    await user.type(await screen.findByLabelText('Thêm người quản lý'), 'khongaico');
     expect(await screen.findByText('Không tìm thấy người dùng nào.')).toBeTruthy();
   });
 
-  it('GỠ quyền quản trị viên: hỏi xác nhận; Huỷ giữ nguyên; Đồng ý → biến khỏi danh sách', async () => {
+  it('GỠ vai trò: hỏi xác nhận; Huỷ giữ nguyên; Đồng ý → biến khỏi đội', async () => {
     const { user } = renderApp('/pages/pg2');
     await user.click(await tab('Quản trị'));
-    const admins = await screen.findByRole('list', { name: 'Danh sách quản trị viên' });
+    const admins = await screen.findByRole('list', { name: 'Đội quản lý trang' });
     const row = within(admins).getByText('Bạn Hai').closest('li')!;
-    await user.click(within(row).getByRole('button', { name: 'Gỡ quyền' }));
+    await user.click(within(row).getByRole('button', { name: 'Gỡ vai trò' }));
     await confirmDialog(user, 'Huỷ');
     expect(within(admins).getByText('Bạn Hai')).toBeTruthy();
-    await user.click(within(row).getByRole('button', { name: 'Gỡ quyền' }));
+    await user.click(within(row).getByRole('button', { name: 'Gỡ vai trò' }));
     await confirmDialog(user);
-    expect(await screen.findByText('Đã gỡ quyền quản trị viên của Bạn Hai.')).toBeTruthy();
+    expect(await screen.findByText('Đã gỡ vai trò quản trị viên của Bạn Hai.')).toBeTruthy();
     await waitFor(() => expect(within(admins).queryByText('Bạn Hai')).toBeNull());
   });
 
-  it('quản trị viên (không phải chủ): không thêm được người khác, không có nút Xoá trang; tự "Rời vị trí" được', async () => {
+  it('quản trị viên (không phải chủ): không thêm được người khác, không có nút Xoá trang; tự "Rời vai trò" được', async () => {
     const { user } = renderApp('/pages/pg1', { seed: asAdmin('pg1') });
     await user.click(await tab('Quản trị'));
-    const admins = await screen.findByRole('list', { name: 'Danh sách quản trị viên' });
-    expect(screen.queryByLabelText('Thêm quản trị viên')).toBeNull();
+    const admins = await screen.findByRole('list', { name: 'Đội quản lý trang' });
+    expect(screen.queryByLabelText('Thêm người quản lý')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Xoá trang' })).toBeNull();
-    expect(within(admins).queryByRole('button', { name: 'Gỡ quyền' })).toBeNull();
-    await user.click(within(admins).getByRole('button', { name: 'Rời vị trí' }));
+    expect(within(admins).queryByRole('button', { name: 'Gỡ vai trò' })).toBeNull();
+    expect(within(admins).queryByRole('combobox')).toBeNull(); // không đổi được vai trò người khác
+    await user.click(within(admins).getByRole('button', { name: 'Rời vai trò' }));
+    expect((await screen.findByRole('alertdialog')).textContent).toContain('Rời vai trò quản trị viên của trang này?');
     await confirmDialog(user);
-    expect(await screen.findByText('Bạn đã rời vị trí quản trị viên.')).toBeTruthy();
+    expect(await screen.findByText('Bạn đã rời vai trò quản trị viên.')).toBeTruthy();
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Quản trị' })).toBeNull()); // mất quyền ngay
   });
 

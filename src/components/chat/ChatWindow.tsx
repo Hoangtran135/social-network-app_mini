@@ -8,6 +8,7 @@ import { MessageBubble } from './window/MessageBubble';
 import { MessageInput } from './window/MessageInput';
 import { useMessageDraft } from './window/useMessageDraft';
 import { deliveryStatus, isPhone, quoteText, scrollToMessage, THEME_COLORS } from './window/chatHelpers';
+import { conversationLook } from '../../utils/conversationLook';
 
 // Một cửa sổ chat nổi ở góc dưới màn hình (thu nhỏ được; trên điện thoại thì chiếm cả màn hình). Gồm:
 //   ChatHeader      — thanh tiêu đề màu chủ đề, menu "..." (trang cá nhân, tìm kiếm, kho tệp, tắt thông báo, biệt danh,
@@ -64,10 +65,8 @@ export const ChatWindow: React.FC<ChatWindowProps> = ({ conversationId, minimize
 
   if (!conversation || !currentUser) return null;
 
-  // Chat 1-1: hiện tên (ưu tiên biệt danh) và ảnh của người kia; nhóm chat: tên và ảnh của nhóm
-  const partner = conversation.isGroup ? undefined : conversation.participants.find((person) => person.id !== currentUser.id);
-  const title = partner ? conversation.nicknames?.[partner.id] || partner.name : conversation.name;
-  const avatar = partner ? partner.avatar : conversation.avatar;
+  // Tên và ảnh hiển thị (1-1: người kia, ưu tiên biệt danh; nhóm: của nhóm; tin nhắn với trang: xem utils/conversationLook.ts)
+  const { partner, title, avatar } = conversationLook(conversation, currentUser.id);
   const color = conversation.themeColor || THEME_COLORS[0];
 
   /** Bấm liên kết trong chat (trang cá nhân, bài viết): trên điện thoại phải đóng chat thì mới thấy trang vừa mở. */

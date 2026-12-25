@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { CalendarPlus } from 'lucide-react';
-import { AdminSection, FormField } from '../../ui';
+import { AdminSection, FormField } from '../ui';
 
 /** Dữ liệu gửi lên server khi tạo sự kiện. Không chọn giờ kết thúc thì không có endsAt. */
 export interface NewEventData {
@@ -19,7 +19,7 @@ interface NewEventFormProps {
   onCancel: () => void;
 }
 
-/** Form "Sự kiện mới" (chỉ quản trị viên nhóm thấy): tên, giờ bắt đầu / kết thúc, địa điểm, mô tả. */
+/** Form "Sự kiện mới" (chỉ người quản lý nhóm / trang thấy): tên, giờ bắt đầu / kết thúc, địa điểm, mô tả. */
 export const NewEventForm: React.FC<NewEventFormProps> = ({
   busy,
   onSubmit,

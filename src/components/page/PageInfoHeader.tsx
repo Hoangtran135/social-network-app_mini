@@ -1,13 +1,16 @@
-import React from 'react';
-import { ExternalLink, Flag } from 'lucide-react';
+import React, { useState } from 'react';
+import { ExternalLink, Flag, MessageCircle, UserPlus } from 'lucide-react';
 import { Page } from '../../types';
 import { api } from '../../utils/api';
 import { CTA_LABELS } from '../../utils/community';
 import { useManageAction } from '../../hooks/useManageAction';
+import { useSocial } from '../../context/SocialContext';
+import { useChatWindows } from '../../context/ChatWindowsContext';
 import { SquareAvatar } from '../ui';
 import { ReportButton } from '../common/SystemReport';
 import { Stars, TopicBadges } from '../common/CommunityUi';
-import { categoryLabel } from './pageUi';
+import { InviteFriendsDialog } from '../common/InviteFriendsDialog';
+import { categoryLabel, PAGE_ROLE_LABELS } from './pageUi';
 
 interface PageInfoHeaderProps {
   page: Page;
@@ -16,10 +19,20 @@ interface PageInfoHeaderProps {
 
 /**
  * Phần đầu trang của một Trang: ảnh bìa, ảnh, tên, danh mục, số người theo dõi, điểm đánh giá, vai trò của mình,
- * nút báo cáo, nút hành động (vd "Đặt hàng") và nút Theo dõi.
+ * nút báo cáo, nút hành động (vd "Đặt hàng"), nút Theo dõi.
+ * Người ngoài đội quản lý có nút "Nhắn tin" (nhắn cho trang); người theo dõi / đội quản lý có nút "Mời bạn bè".
  */
 export const PageInfoHeader: React.FC<PageInfoHeaderProps> = ({ page, reload }) => {
   const { act, busy } = useManageAction(reload);
+  const { messagePage } = useSocial();
+  const { openChat } = useChatWindows();
+  const [inviting, setInviting] = useState(false);
+  const canInvite = page.isFollowing || !!page.myRole;
+
+  const message = async () => {
+    const conversationId = await messagePage(page.id);
+    if (conversationId) openChat(conversationId);
+  };
 
   const toggleFollow = () => {
     if (page.isFollowing) return act(() => api.delete(`/pages/${page.id}/follow`), `Đã bỏ theo dõi ${page.name}.`);
@@ -44,7 +57,7 @@ export const PageInfoHeader: React.FC<PageInfoHeaderProps> = ({ page, reload }) 
             )}
             {page.myRole && (
               <span className="ml-2 font-semibold text-blue-700 bg-blue-50 rounded-full px-2 py-0.5">
-                {page.myRole === 'owner' ? 'Chủ trang' : 'Quản trị viên'}
+                {PAGE_ROLE_LABELS[page.myRole]}
               </span>
             )}
           </p>
@@ -52,25 +65,45 @@ export const PageInfoHeader: React.FC<PageInfoHeaderProps> = ({ page, reload }) 
             <TopicBadges topics={page.topics} />
           </div>
         </div>
-        {page.myRole !== 'owner' && (
-          <ReportButton targetType="page" targetId={page.id} label="Báo cáo trang" className="icon-btn">
-            <Flag className="w-4 h-4" />
-          </ReportButton>
-        )}
-        {page.cta && (
-          <a href={page.cta.url} target="_blank" rel="noreferrer noopener" className="btn-secondary shrink-0">
-            {CTA_LABELS[page.cta.label]} <ExternalLink className="w-4 h-4" />
-          </a>
-        )}
-        <button
-          onClick={toggleFollow}
-          disabled={busy}
-          aria-pressed={page.isFollowing}
-          className={`${page.isFollowing ? 'btn-secondary' : 'btn-primary'} btn-stable shrink-0`}
-        >
-          {page.isFollowing ? 'Đang theo dõi' : 'Theo dõi'}
-        </button>
+        <div className="flex flex-wrap gap-2 shrink-0">
+          {page.myRole !== 'owner' && (
+            <ReportButton targetType="page" targetId={page.id} label="Báo cáo trang" className="icon-btn">
+              <Flag className="w-4 h-4" />
+            </ReportButton>
+          )}
+          {page.cta && (
+            <a href={page.cta.url} target="_blank" rel="noreferrer noopener" className="btn-secondary">
+              {CTA_LABELS[page.cta.label]} <ExternalLink className="w-4 h-4" />
+            </a>
+          )}
+          {!page.myRole && (
+            <button onClick={message} className="btn-secondary">
+              <MessageCircle className="w-4 h-4" /> Nhắn tin
+            </button>
+          )}
+          {canInvite && (
+            <button onClick={() => setInviting(true)} className="btn-secondary">
+              <UserPlus className="w-4 h-4" /> Mời bạn bè
+            </button>
+          )}
+          <button
+            onClick={toggleFollow}
+            disabled={busy}
+            aria-pressed={page.isFollowing}
+            className={`${page.isFollowing ? 'btn-secondary' : 'btn-primary'} btn-stable`}
+          >
+            {page.isFollowing ? 'Đang theo dõi' : 'Theo dõi'}
+          </button>
+        </div>
       </div>
+      {inviting && (
+        <InviteFriendsDialog
+          label="Mời bạn bè theo dõi trang"
+          title={`Mời bạn bè theo dõi ${page.name}`}
+          path={`/pages/${page.id}/invites`}
+          onClose={() => setInviting(false)}
+        />
+      )}
     </div>
   );
 };

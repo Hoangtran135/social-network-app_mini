@@ -10,6 +10,7 @@ import { DROPDOWN } from '../../layout/dropdown';
 import { FriendPicker } from '../common/FriendPicker';
 import { toggleId } from '../../utils/toggleId';
 import { textMatches } from '../../utils/textMatch';
+import { conversationLook } from '../../utils/conversationLook';
 
 // Menu "Đoạn chat" thả xuống từ nút tin nhắn trên Navbar: tìm hội thoại, bấm vào để mở cửa sổ chat,
 // nút "+" để tạo tin nhắn mới (chọn 1 người = chat 1-1, chọn từ 2 người = tạo nhóm chat, bắt buộc đặt tên nhóm).
@@ -38,16 +39,11 @@ export const ChatListDropdown: React.FC<ChatListDropdownProps> = ({ onClose }) =
     if (conversationId) open(conversationId); // lỗi thì giữ nguyên danh sách đã chọn để thử lại
   };
 
-  // Tên + ảnh hiển thị của hội thoại: nhóm thì dùng của nhóm, 1-1 thì dùng của người còn lại (ưu tiên biệt danh)
+  // Tên + ảnh hiển thị của hội thoại (1-1, nhóm, tin nhắn với trang): xem utils/conversationLook.ts
   const rows = conversations
     .map((c) => {
-      const other = c.participants.find((p) => p.id !== currentUser?.id);
-      return {
-        c,
-        other,
-        title: (c.isGroup ? c.name : c.nicknames?.[other?.id || ''] || other?.name) || '',
-        avatar: c.isGroup ? c.avatar : other?.avatar,
-      };
+      const look = conversationLook(c, currentUser?.id);
+      return { c, other: look.partner, title: look.title, avatar: look.avatar };
     })
     .filter((r) => textMatches(r.title, search))
     .sort((a, b) => new Date(b.c.updatedAt).getTime() - new Date(a.c.updatedAt).getTime()); // vừa có tin mới thì lên đầu

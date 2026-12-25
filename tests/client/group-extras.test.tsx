@@ -76,7 +76,7 @@ describe('Mời bạn bè vào nhóm', () => {
     await user.click(screen.getByRole('button', { name: 'Mời' }));
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: /Bạn Hai/ }));
     await user.click(screen.getByRole('button', { name: 'Gửi lời mời (1)' }));
-    expect(await screen.findByText('Những người này đã ở trong nhóm hoặc đã được mời rồi.')).toBeTruthy();
+    expect(await screen.findByText('Những người này không cần mời nữa (đã tham gia, đã theo dõi hoặc vừa được mời).')).toBeTruthy();
   });
 
   it('gửi lỗi thì báo lỗi và giữ hộp thoại; đóng bằng nút Đóng', async () => {

@@ -151,10 +151,10 @@ describe('Trang và hook: API lỗi thì ẩn phần đó', () => {
     expect(screen.queryByText(/người theo dõi/)).toBeNull();
   });
 
-  it('quản trị trang: tìm người để thêm làm quản trị viên lỗi → không có kết quả nào', async () => {
+  it('quản trị trang: tìm người để giao vai trò lỗi → không có kết quả nào', async () => {
     const { user } = renderApp('/pages/pg2');
     await user.click(await screen.findByRole('button', { name: 'Quản trị' }));
-    const input = await screen.findByLabelText('Thêm quản trị viên');
+    const input = await screen.findByLabelText('Thêm người quản lý');
     db.failNext.add('GET /users');
     await user.type(input, 'Bạn');
     await failedRequestSent();

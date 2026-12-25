@@ -1,17 +1,17 @@
 import React, { useState } from 'react';
 import { CalendarDays, CalendarPlus } from 'lucide-react';
-import { Group, GroupEvent } from '../../types';
+import { GroupEvent } from '../../types';
 import { api } from '../../utils/api';
 import { useAuth } from '../../context/AuthContext';
 import { useConfirm } from '../../context/ConfirmDialogContext';
 import { useManageAction } from '../../hooks/useManageAction';
 import { EmptyState, ErrorState, ListSkeleton, TabButton } from '../ui';
-import { EventScope, useGroupEvents } from './events/useGroupEvents';
-import { NewEventForm, NewEventData } from './events/NewEventForm';
-import { EventCard, RsvpStatus } from './events/EventCard';
+import { EventOwner, EventScope, useEvents } from './useEvents';
+import { NewEventForm, NewEventData } from './NewEventForm';
+import { EventCard, RsvpStatus } from './EventCard';
 
-// Tab "Sự kiện" của nhóm: sự kiện sắp diễn ra / đã qua, thành viên bấm "Sẽ tham gia" hoặc "Quan tâm", quản trị viên tạo và xoá sự kiện.
-// Tự cập nhật khi người khác tạo / bấm / xoá. Các phần con nằm trong thư mục events/.
+// Tab "Sự kiện" dùng chung cho nhóm và trang: sự kiện sắp diễn ra / đã qua, bấm "Sẽ tham gia" hoặc "Quan tâm",
+// người quản lý tạo và xoá sự kiện. Tự cập nhật khi người khác tạo / bấm / xoá.
 
 /** Câu báo sau khi bấm "Sẽ tham gia" / "Quan tâm" (bấm lại lựa chọn đang chọn = bỏ chọn). */
 function rsvpMessage(isUndo: boolean, status: RsvpStatus) {
@@ -20,38 +20,39 @@ function rsvpMessage(isUndo: boolean, status: RsvpStatus) {
   return 'Đã đánh dấu quan tâm.';
 }
 
-interface GroupEventsTabProps {
-  group: Group;
+interface EventsTabProps {
+  owner: EventOwner;
+  canManage: boolean; // tạo sự kiện và xoá mọi sự kiện (quản trị viên nhóm / người quản lý trang)
+  canRsvp: boolean; // bấm "Sẽ tham gia" / "Quan tâm" được
 }
 
-export const GroupEventsTab: React.FC<GroupEventsTabProps> = ({ group }) => {
+export const EventsTab: React.FC<EventsTabProps> = ({ owner, canManage, canRsvp }) => {
   const { currentUser } = useAuth();
   const confirm = useConfirm();
   const [scope, setScope] = useState<EventScope>('upcoming');
   const [creating, setCreating] = useState(false); // đang mở form tạo sự kiện
-  const { events, failed, load } = useGroupEvents(group.id, scope);
+  const { events, failed, load } = useEvents(owner, scope);
   const { act, busy } = useManageAction(load);
-  const isAdmin = group.myRole === 'owner' || group.myRole === 'admin';
-  const isMember = !!group.myRole;
+  const base = owner.type === 'group' ? `/groups/${owner.id}` : `/pages/${owner.id}`;
 
   const create = async (data: NewEventData) => {
-    const ok = await act(() => api.post(`/groups/${group.id}/events`, data), 'Đã tạo sự kiện.');
+    const ok = await act(() => api.post(`${base}/events`, data), 'Đã tạo sự kiện.');
     if (ok) setCreating(false);
   };
 
   const rsvp = (event: GroupEvent, status: RsvpStatus) => {
     const isUndo = event.myStatus === status;
     const newStatus = isUndo ? 'none' : status;
-    return act(() => api.post(`/groups/${group.id}/events/${event.id}/rsvp`, { status: newStatus }), rsvpMessage(isUndo, status));
+    return act(() => api.post(`${base}/events/${event.id}/rsvp`, { status: newStatus }), rsvpMessage(isUndo, status));
   };
 
   const remove = async (event: GroupEvent) => {
     if (!(await confirm(`Xoá sự kiện "${event.title}"?`))) return;
-    await act(() => api.delete(`/groups/${group.id}/events/${event.id}`), 'Đã xoá sự kiện.');
+    await act(() => api.delete(`${base}/events/${event.id}`), 'Đã xoá sự kiện.');
   };
 
   const emptyTitle = scope === 'upcoming' ? 'Chưa có sự kiện nào sắp diễn ra' : 'Chưa có sự kiện nào đã qua';
-  const emptyDescription = scope === 'upcoming' && isAdmin ? 'Hãy tạo sự kiện đầu tiên để mọi người cùng gặp gỡ.' : undefined;
+  const emptyDescription = scope === 'upcoming' && canManage ? 'Hãy tạo sự kiện đầu tiên để mọi người cùng gặp gỡ.' : undefined;
 
   return (
     <div className="space-y-4">
@@ -64,7 +65,7 @@ export const GroupEventsTab: React.FC<GroupEventsTabProps> = ({ group }) => {
             Đã qua
           </TabButton>
         </div>
-        {isAdmin && !creating && (
+        {canManage && !creating && (
           <button onClick={() => setCreating(true)} className="btn-primary btn-sm">
             <CalendarPlus className="w-4 h-4" /> Tạo sự kiện
           </button>
@@ -81,8 +82,8 @@ export const GroupEventsTab: React.FC<GroupEventsTabProps> = ({ group }) => {
           <EventCard
             key={event.id}
             event={event}
-            canDelete={isAdmin || event.creator?.id === currentUser?.id}
-            canRsvp={isMember}
+            canDelete={canManage || event.creator?.id === currentUser?.id}
+            canRsvp={canRsvp}
             busy={busy}
             onRsvp={(status) => rsvp(event, status)}
             onDelete={() => remove(event)}

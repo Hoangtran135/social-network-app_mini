@@ -256,11 +256,11 @@ describe('Quản trị viên của trang', () => {
     expect((await api(owner).delete(`/api/pages/${p.id}/admins/${owner.id}`)).status).toBe(400);
     expect((await api(owner).delete(`/api/pages/${p.id}/admins/${bogusId}`)).status).toBe(404);
     expect((await api(owner).delete(`/api/pages/${p.id}/admins/${a2.id}`)).body.page.admins).toHaveLength(2);
-    expect((await notifs(a2)).some((n) => /gỡ quyền quản trị viên/.test(n.content))).toBe(true);
+    expect((await notifs(a2)).some((n) => /gỡ vai trò quản trị viên/.test(n.content))).toBe(true);
     const left = await api(a1).delete(`/api/pages/${p.id}/admins/${a1.id}`);
     expect(left.status).toBe(200);
     expect((await page(a1, p)).myRole).toBeNull();
-    expect((await notifs(a1)).some((n) => /gỡ quyền/.test(n.content))).toBe(false); // tự rời → không tự báo
+    expect((await notifs(a1)).some((n) => /gỡ vai trò/.test(n.content))).toBe(false); // tự rời → không tự báo
   });
 });
 

@@ -7,6 +7,9 @@ import { GroupReportModel } from '../models/GroupReport';
 import { PageModel } from '../models/Page';
 import { PageFollowModel } from '../models/PageFollow';
 import { PageReviewModel } from '../models/PageReview';
+import { ConversationModel } from '../models/Conversation';
+import { MessageModel } from '../models/Message';
+import { ScheduledPostModel } from '../models/ScheduledPost';
 import { Doc } from '../format';
 import { decreaseCounter } from '../utils/atomicUpdates';
 
@@ -21,10 +24,19 @@ async function removePostsWhere(filter: Record<string, unknown>) {
   await PostModel.deleteMany({ _id: { $in: postIds } });
 }
 
-/** Xoá một nhóm: bài viết + bình luận, sự kiện, báo cáo, thành viên. */
+/** Xoá các cuộc trò chuyện khớp điều kiện cùng toàn bộ tin nhắn của chúng (chat chung của nhóm, tin nhắn với trang). */
+async function removeConversationsWhere(filter: Record<string, unknown>) {
+  const conversations = await ConversationModel.find(filter).select('_id');
+  const conversationIds = conversations.map((conversation: Doc) => conversation._id);
+  await MessageModel.deleteMany({ conversation: { $in: conversationIds } });
+  await ConversationModel.deleteMany({ _id: { $in: conversationIds } });
+}
+
+/** Xoá một nhóm: bài viết + bình luận, chat chung, sự kiện, báo cáo, thành viên. */
 export async function removeGroup(group: Doc) {
   const ofThisGroup = { group: group._id };
   await removePostsWhere(ofThisGroup);
+  await removeConversationsWhere(ofThisGroup);
   await Promise.all([
     GroupEventModel.deleteMany(ofThisGroup),
     GroupReportModel.deleteMany(ofThisGroup),
@@ -33,11 +45,14 @@ export async function removeGroup(group: Doc) {
   ]);
 }
 
-/** Xoá một trang: bài viết + bình luận, lượt theo dõi, đánh giá. */
+/** Xoá một trang: bài viết + bình luận, bài hẹn giờ, tin nhắn với trang, sự kiện, lượt theo dõi, đánh giá. */
 export async function removePage(page: Doc) {
   const ofThisPage = { page: page._id };
   await removePostsWhere(ofThisPage);
+  await removeConversationsWhere(ofThisPage);
   await Promise.all([
+    ScheduledPostModel.deleteMany(ofThisPage),
+    GroupEventModel.deleteMany(ofThisPage),
     PageFollowModel.deleteMany(ofThisPage),
     PageReviewModel.deleteMany(ofThisPage),
     PageModel.deleteOne({ _id: page._id }),

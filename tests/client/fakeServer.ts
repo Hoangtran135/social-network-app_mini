@@ -1,5 +1,5 @@
 import { seedAdmin, registerAdminRoutes, type AdminDb } from './fakeAdmin';
-import type { GroupEvent, PageInsights, Poll, PageReview, Trending, User, Post, Comment, Story, Conversation, Message, FriendRequest, NotificationItem, Group, GroupMember, Page } from '../../src/types';
+import type { GroupEvent, PageInsights, PageRole, Poll, PageReview, ScheduledPost, Trending, User, Post, Comment, Story, Conversation, Message, FriendRequest, NotificationItem, Group, GroupMember, Page } from '../../src/types';
 import { topicLabel } from '../../src/utils/topics';
 
 // BACKEND GIẢ trong bộ nhớ cho test giao diện: thay module src/utils/api + src/utils/socket.
@@ -28,11 +28,14 @@ interface Db {
   requestsIn: FriendRequest[]; requestsOut: FriendRequest[]; conversations: Conversation[]; messages: Record<string, Message[]>;
   notifications: NotificationItem[]; blocked: string[]; hidden: string[]; following: string[]; passwords: Record<string, string>; failNext: Set<string>; tokenExpired: boolean;
   pages: Page[]; pageFollowers: User[]; pageFollows: string[]; pageAdmins: Record<string, string[]>;
+  pageRoles: Record<string, Record<string, 'editor' | 'moderator'>>; // biên tập viên / kiểm duyệt viên theo id trang
+  scheduled: Record<string, ScheduledPost[]>; // bài hẹn giờ theo id trang
+  pageInvites: { pageId: string; userId: string }[];
   admin: AdminDb;
   suggestionReasons: Record<string, string[]>;
   trending: Trending;
   reviews: Record<string, PageReview[]>; // đánh giá theo id trang
-  events: Record<string, GroupEvent[]>; // sự kiện theo id nhóm
+  events: Record<string, GroupEvent[]>; // sự kiện theo id nhóm hoặc id trang
   insights: PageInsights; // thống kê trả về cho mọi trang
   groups: Group[]; members: Record<string, GroupMember[]>; reports: { id: string; groupId: string; postId: string; reporterId: string; reason: string }[];
 }
@@ -94,7 +97,7 @@ export function resetDb() {
     trending: { topics: [{ id: 'lam-dep', label: 'Làm đẹp', count: 5 }, { id: 'du-lich', label: 'Du lịch', count: 3 }], hashtags: [{ tag: 'dulich', count: 4 }] } as Trending,
     reviews: {} as Record<string, PageReview[]>,
     events: {} as Record<string, GroupEvent[]>,
-    insights: { followers: [], newFollowers: 0, totals: { followers: 0, posts: 0, reactions: 0, comments: 0, shares: 0 }, topPosts: [], rating: { avg: 0, count: 0 } } as PageInsights,
+    insights: { followers: [], comments: [], newFollowers: 0, totals: { followers: 0, posts: 0, reactions: 0, comments: 0, shares: 0 }, topPosts: [], rating: { avg: 0, count: 0 } } as PageInsights,
     ...seedGroups(me, f1, f2, s1, s2),
     ...seedPages(me, f1, f2),
   });
@@ -109,7 +112,15 @@ function seedPages(me: User, f1: User, f2: User) {
     { ...base, id: 'pg2', name: 'Tiệm Của Tôi', ownerId: me.id, followersCount: 1, category: 'brand', address: 'Hà Nội' },
     { ...base, id: 'pg3', name: 'Trang Đã Theo Dõi', ownerId: f2.id, followersCount: 9 },
   ];
-  return { pages, pageFollowers: [f2], pageFollows: ['pg3'], pageAdmins: { pg2: [f2.id] } as Record<string, string[]> };
+  return {
+    pages,
+    pageFollowers: [f2],
+    pageFollows: ['pg3'],
+    pageAdmins: { pg2: [f2.id] } as Record<string, string[]>,
+    pageRoles: {} as Db['pageRoles'],
+    scheduled: {} as Db['scheduled'],
+    pageInvites: [] as Db['pageInvites'],
+  };
 }
 
 /** Hai reel mặc định: của bạn một (công khai) và của người lạ (công khai). */
@@ -797,17 +808,40 @@ route('POST', '/groups/([^/]+)/reports/([^/]+)/resolve', (m, b) => {
 });
 
 // ---------- Trang (fanpage) ----------
-// Mô phỏng luật của server: chủ trang > quản trị viên > người xem; chỉ quản trị viên đăng bài / sửa; theo dõi không trùng.
+// Mô phỏng luật của server: chủ trang > quản trị viên > biên tập viên > kiểm duyệt viên > người xem.
+// Quản trị viên sửa trang; biên tập viên trở lên đăng / hẹn giờ bài, tạo sự kiện; cả đội xem thống kê. Theo dõi không trùng.
 const pgAdminIds = (pg: Page) => [pg.ownerId, ...(db.pageAdmins[pg.id] || [])];
-const pgRole = (pg: Page): Page['myRole'] => (pg.ownerId === db.me.id ? 'owner' : (db.pageAdmins[pg.id] || []).includes(db.me.id) ? 'admin' : null);
+const pgRoleOf = (pg: Page, userId: string): PageRole | null => {
+  if (pg.ownerId === userId) return 'owner';
+  if ((db.pageAdmins[pg.id] || []).includes(userId)) return 'admin';
+  return db.pageRoles[pg.id]?.[userId] ?? null;
+};
+const pgRole = (pg: Page) => pgRoleOf(pg, db.me.id);
+const pgTeam = (pg: Page) => {
+  const ids = [...pgAdminIds(pg), ...Object.keys(db.pageRoles[pg.id] || {})];
+  return ids.map((id) => ({ user: byId(id)!, role: pgRoleOf(pg, id)! })).filter((member) => member.user);
+};
 const findPage = (id: string) => db.pages.find((p) => p.id === id) || fail(404, 'Không tìm thấy trang.');
-const pageJson = (pg: Page): Page => ({
-  ...pg,
-  myRole: pgRole(pg),
-  isFollowing: db.pageFollows.includes(pg.id),
-  admins: pgRole(pg) ? pgAdminIds(pg).map((id) => byId(id)!).filter(Boolean) : undefined,
-});
-const requirePageAdmin = (pg: Page) => pgRole(pg) || fail(403, 'Chỉ quản trị viên của trang mới có quyền này.');
+const pageJson = (pg: Page): Page => {
+  const role = pgRole(pg);
+  const isAdmin = role === 'owner' || role === 'admin';
+  return {
+    ...pg,
+    myRole: role,
+    isFollowing: db.pageFollows.includes(pg.id),
+    admins: isAdmin ? pgAdminIds(pg).map((id) => byId(id)!).filter(Boolean) : undefined,
+    team: role ? pgTeam(pg) : undefined,
+  };
+};
+const requirePageAdmin = (pg: Page) => {
+  const role = pgRole(pg);
+  if (role !== 'owner' && role !== 'admin') fail(403, 'Chỉ quản trị viên của trang mới có quyền này.');
+};
+const requirePageEditor = (pg: Page) => {
+  const role = pgRole(pg);
+  if (!role || role === 'moderator') fail(403, 'Chỉ quản trị viên hoặc biên tập viên của trang mới có quyền này.');
+};
+const requirePageTeam = (pg: Page) => pgRole(pg) || fail(403, 'Chỉ người quản lý trang mới có quyền này.');
 
 route('GET', '/pages', (_m, _b, q) => {
   const scope = q.get('scope');
@@ -857,23 +891,82 @@ route('GET', '/pages/([^/]+)/followers', (m, _b, q) => {
   const skip = Number(q.get('skip') ?? 0);
   return { users: db.pageFollowers.slice(skip, skip + limit), hasMore: skip + limit < db.pageFollowers.length };
 });
+/** Gỡ một người khỏi mọi vai trò (trừ chủ trang). */
+const pullPageRole = (pg: Page, userId: string) => {
+  db.pageAdmins[pg.id] = (db.pageAdmins[pg.id] || []).filter((id) => id !== userId);
+  if (db.pageRoles[pg.id]) delete db.pageRoles[pg.id][userId];
+};
 route('POST', '/pages/([^/]+)/admins', (m, b) => {
   const pg = findPage(m[1]);
   if (pgRole(pg) !== 'owner') fail(403, 'Chỉ chủ trang mới có quyền này.');
-  if (pgAdminIds(pg).includes(b.userId)) fail(409, 'Người này đã là quản trị viên của trang.');
-  (db.pageAdmins[pg.id] ||= []).push(b.userId);
+  const role = b.role ?? 'admin';
+  if (pgRoleOf(pg, b.userId) === role) fail(409, 'Người này đã có vai trò này.');
+  pullPageRole(pg, b.userId);
+  if (role === 'admin') (db.pageAdmins[pg.id] ||= []).push(b.userId);
+  else (db.pageRoles[pg.id] ||= {})[b.userId] = role;
   return { page: pageJson(pg) };
 });
 route('DELETE', '/pages/([^/]+)/admins/([^/]+)', (m) => {
   const pg = findPage(m[1]);
-  if (pgRole(pg) !== 'owner' && m[2] !== db.me.id) fail(403, 'Chỉ chủ trang mới gỡ được quản trị viên khác.');
-  db.pageAdmins[pg.id] = (db.pageAdmins[pg.id] || []).filter((id) => id !== m[2]);
+  if (pgRole(pg) !== 'owner' && m[2] !== db.me.id) fail(403, 'Chỉ chủ trang mới gỡ được vai trò của người khác.');
+  pullPageRole(pg, m[2]);
   return { page: pageJson(pg) };
+});
+
+// Bài hẹn giờ (biên tập viên trở lên)
+const scheduledOf = (pageId: string) => (db.scheduled[pageId] ??= []);
+route('GET', '/pages/([^/]+)/scheduled', (m) => {
+  const pg = findPage(m[1]);
+  requirePageEditor(pg);
+  return { posts: scheduledOf(pg.id) };
+});
+route('POST', '/pages/([^/]+)/scheduled', (m, b) => {
+  const pg = findPage(m[1]);
+  requirePageEditor(pg);
+  if (new Date(b.publishAt).getTime() - Date.now() < 5 * 60_000) fail(400, 'Hãy hẹn giờ đăng sau ít nhất 5 phút nữa.');
+  const post: ScheduledPost = { id: nextId('sp'), content: b.content, images: [], hasPoll: false, publishAt: b.publishAt, author: db.me, createdAt: iso(0) };
+  scheduledOf(pg.id).push(post);
+  return { post };
+});
+route('DELETE', '/pages/([^/]+)/scheduled/([^/]+)', (m) => {
+  const pg = findPage(m[1]);
+  requirePageEditor(pg);
+  db.scheduled[pg.id] = scheduledOf(pg.id).filter((post) => post.id !== m[2]);
+  return { ok: true };
+});
+route('POST', '/pages/([^/]+)/scheduled/([^/]+)/publish', (m) => {
+  const pg = findPage(m[1]);
+  requirePageEditor(pg);
+  const scheduled = scheduledOf(pg.id).find((post) => post.id === m[2]) || fail(404, 'Không tìm thấy bài hẹn giờ.');
+  db.scheduled[pg.id] = scheduledOf(pg.id).filter((post) => post !== scheduled);
+  const post: Post = { id: nextId('p'), author: db.me, content: scheduled.content, privacy: 'public', createdAt: iso(0), reactions: [], commentsCount: 0, sharesCount: 0, pageId: pg.id, pageName: pg.name, pageAvatar: pg.avatar };
+  db.posts.unshift(post);
+  return { post };
+});
+
+// Nhắn tin cho trang (người ngoài đội quản lý) và mời bạn bè theo dõi trang
+route('POST', '/pages/([^/]+)/message', (m) => {
+  const pg = findPage(m[1]);
+  if (pgRole(pg)) fail(400, 'Bạn đang quản lý trang này nên không thể tự nhắn tin cho trang.');
+  let conv = db.conversations.find((c) => c.page?.id === pg.id && c.customerId === db.me.id);
+  if (!conv) {
+    const participants = [db.me, ...pgTeam(pg).map((member) => member.user)];
+    conv = { id: nextId('cv'), isGroup: true, name: pg.name, page: { id: pg.id, name: pg.name, avatar: pg.avatar }, customerId: db.me.id, participants, nicknames: {}, unreadCount: 0, updatedAt: iso(0) };
+    db.conversations.unshift(conv);
+  }
+  return { conversation: conv };
+});
+route('POST', '/pages/([^/]+)/invites', (m, b) => {
+  const pg = findPage(m[1]);
+  if (!pgRole(pg) && !db.pageFollows.includes(pg.id)) fail(403, 'Hãy theo dõi trang trước khi mời bạn bè.');
+  const fresh = (b.userIds as string[]).filter((id) => !db.pageInvites.some((x) => x.pageId === pg.id && x.userId === id));
+  db.pageInvites.push(...fresh.map((userId) => ({ pageId: pg.id, userId })));
+  return { invitedCount: fresh.length };
 });
 route('GET', '/pages/([^/]+)/posts', (m, _b, q) => postPage(db.posts.filter((p) => p.pageId === findPage(m[1]).id).sort(pinnedFirst), q));
 route('POST', '/pages/([^/]+)/posts', (m, b) => {
   const pg = findPage(m[1]);
-  requirePageAdmin(pg);
+  requirePageEditor(pg);
   if (!b.content && !b.images?.length && !b.video && !b.poll) fail(400, 'Bài viết không được để trống.');
   const post: Post = { id: nextId('p'), author: db.me, content: b.content, images: b.images?.length ? b.images : undefined, video: b.video, poll: b.poll ? fakePoll(b.poll) : undefined, feeling: b.feeling, location: b.location, topics: b.topics, privacy: 'public', createdAt: iso(0), reactions: [], commentsCount: 0, sharesCount: 0, pageId: pg.id, pageName: pg.name, pageAvatar: pg.avatar };
   db.posts.unshift(post);
@@ -881,7 +974,7 @@ route('POST', '/pages/([^/]+)/posts', (m, b) => {
 });
 route('DELETE', '/pages/([^/]+)/posts/([^/]+)', (m) => {
   const pg = findPage(m[1]);
-  requirePageAdmin(pg);
+  requirePageEditor(pg);
   const post = db.posts.find((p) => p.id === m[2] && p.pageId === pg.id) || fail(404, 'Không tìm thấy bài viết.');
   db.posts = db.posts.filter((p) => p !== post);
   return { ok: true };
@@ -1132,8 +1225,31 @@ route('DELETE', '/groups/([^/]+)/events/([^/]+)', (m) => {
   return { ok: true };
 });
 route('GET', '/pages/([^/]+)/insights', (m) => {
-  requirePageAdmin(findPage(m[1]));
+  requirePageTeam(findPage(m[1]));
   return db.insights;
+});
+
+// Sự kiện của trang: ai cũng xem và bấm được; biên tập viên trở lên tạo / xoá
+route('GET', '/pages/([^/]+)/events', (m, _b, q) => {
+  const past = q.get('scope') === 'past';
+  return { events: eventsOf(findPage(m[1]).id).filter((e) => e.ended === past) };
+});
+route('POST', '/pages/([^/]+)/events', (m, b) => {
+  const pg = findPage(m[1]);
+  requirePageEditor(pg);
+  const event: GroupEvent = { id: nextId('ev'), pageId: pg.id, title: b.title, description: b.description ?? '', location: b.location ?? '', startsAt: b.startsAt, endsAt: b.endsAt, creator: db.me, goingCount: 0, interestedCount: 0, myStatus: null, ended: false };
+  eventsOf(pg.id).push(event);
+  return { event };
+});
+route('POST', '/pages/([^/]+)/events/([^/]+)/rsvp', (m, b) => {
+  const event = eventsOf(m[1]).find((e) => e.id === m[2]) || fail(404, 'Không tìm thấy sự kiện.');
+  event.myStatus = b.status === 'none' ? null : b.status;
+  return { event };
+});
+route('DELETE', '/pages/([^/]+)/events/([^/]+)', (m) => {
+  requirePageEditor(findPage(m[1]));
+  db.events[m[1]] = eventsOf(m[1]).filter((e) => e.id !== m[2]);
+  return { ok: true };
 });
 
 /** Xử lý một request giả. `db.failNext.add("POST /posts")` làm request kế tiếp tới route đó trả lỗi 500. */

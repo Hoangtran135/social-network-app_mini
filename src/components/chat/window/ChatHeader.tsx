@@ -28,7 +28,8 @@ const MENU_ITEM = 'w-full text-left px-2 py-1.5 rounded hover:bg-slate-50';
 
 /**
  * Thanh tiêu đề (màu chủ đề): bấm vào để thu nhỏ. Menu "..." có: xem trang cá nhân, tìm trong cuộc trò chuyện,
- * file phương tiện, tắt thông báo, biệt danh, màu chủ đề; nhóm chat có thêm thành viên, tuỳ chỉnh nhóm, rời nhóm.
+ * file phương tiện, tắt thông báo, biệt danh, màu chủ đề; nhóm chat có thêm thành viên, tuỳ chỉnh nhóm, rời nhóm;
+ * tin nhắn với trang có thêm "Xem trang".
  * Biệt danh và màu chủ đề lưu trên server, mọi thành viên đều thấy giống nhau.
  */
 export const ChatHeader: React.FC<ChatHeaderProps> = (props) => {
@@ -40,6 +41,7 @@ export const ChatHeader: React.FC<ChatHeaderProps> = (props) => {
   const [nicknameOpen, setNicknameOpen] = useState(false);
   const menuRef = useClickOutside(() => setMenuOpen(false));
   const isMuted = !!currentUser && !!conversation.mutedBy?.includes(currentUser.id);
+  const isGroupChat = conversation.isGroup && !conversation.page; // tin nhắn với trang không có thành viên / đổi tên / rời nhóm
 
   /** Trên điện thoại cửa sổ chiếm cả màn hình nên bấm thanh tiêu đề không thu nhỏ (chỉ có nút đóng). */
   const minimizeUnlessPhone = () => {
@@ -71,7 +73,10 @@ export const ChatHeader: React.FC<ChatHeaderProps> = (props) => {
             {isMuted && <BellOff aria-label="Đã tắt thông báo" className="inline w-3 h-3 ml-1 align-[-2px] opacity-80" />}
           </div>
           {partner && <div className="text-[11px] opacity-80">{activityText(partner)}</div>}
-          {conversation.isGroup && <div className="text-[11px] opacity-80">{conversation.participants.length} thành viên</div>}
+          {conversation.page && <div className="text-[11px] opacity-80">Tin nhắn với trang</div>}
+          {conversation.isGroup && !conversation.page && (
+            <div className="text-[11px] opacity-80">{conversation.participants.length} thành viên</div>
+          )}
         </div>
 
         {/* stopPropagation: bấm các nút bên phải thì không tính là bấm vào thanh tiêu đề */}
@@ -93,7 +98,12 @@ export const ChatHeader: React.FC<ChatHeaderProps> = (props) => {
                 <button onClick={choose(() => onOpenTool('media'))} className={MENU_ITEM}>
                   File phương tiện và tệp
                 </button>
-                {conversation.isGroup && (
+                {conversation.page && (
+                  <Link to={`/pages/${conversation.page.id}`} onClick={onOpenLink} className="block px-2 py-1.5 rounded hover:bg-slate-50">
+                    Xem trang
+                  </Link>
+                )}
+                {isGroupChat && (
                   <>
                     <button onClick={choose(() => onOpenTool('members'))} className={MENU_ITEM}>
                       Thành viên nhóm
@@ -122,7 +132,7 @@ export const ChatHeader: React.FC<ChatHeaderProps> = (props) => {
                     />
                   ))}
                 </div>
-                {conversation.isGroup && !conversation.groupId && (
+                {isGroupChat && !conversation.groupId && (
                   <button onClick={choose(leave)} className={`${MENU_ITEM} text-rose-600`}>
                     Rời nhóm
                   </button>

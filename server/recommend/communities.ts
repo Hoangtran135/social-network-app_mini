@@ -77,6 +77,8 @@ export async function rankPages(viewerId: string, declared: string[], limit: num
     _id: { $nin: myFollows.map((follow: Doc) => follow.page) },
     owner: { $ne: viewerId },
     admins: { $ne: viewerId },
+    editors: { $ne: viewerId },
+    moderators: { $ne: viewerId },
   })
     .sort({ followersCount: -1 })
     .limit(MAX_CANDIDATES);

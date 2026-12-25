@@ -6,6 +6,7 @@ import { connectDatabase } from './server/database';
 import { resetPresence, setupSocketServer } from './server/socketServer';
 import { createApp, errorHandler } from './server/app';
 import { listenOrExit } from './server/listen';
+import { startScheduledPostTimer } from './server/services/pagePosts';
 
 // ĐIỂM KHỞI ĐỘNG CỦA SERVER (chạy bằng `npm run dev`).
 // Thứ tự: kết nối database → dựng Express (server/app.ts: bảo mật, giới hạn request, các nhóm API)
@@ -40,6 +41,7 @@ async function startServer() {
   const httpServer = http.createServer(app);
   setupSocketServer(httpServer);
   listenOrExit(httpServer, Number(process.env.PORT) || 3000);
+  startScheduledPostTimer(); // mỗi phút đăng các bài hẹn giờ của trang đã đến giờ
 }
 
 // Ghi log lỗi không ai bắt thay vì để server tắt đột ngột

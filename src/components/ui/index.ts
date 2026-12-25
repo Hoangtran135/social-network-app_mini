@@ -20,3 +20,4 @@ export { UserLinks } from './UserLinks';
 export { CountBadge } from './CountBadge';
 export { AdminSection, MutedText } from './AdminSection';
 export { DialogShell } from './DialogShell';
+export { DayBars } from './DayBars';

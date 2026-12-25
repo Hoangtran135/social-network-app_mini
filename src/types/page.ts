@@ -2,6 +2,9 @@ import type { User } from './user';
 
 // Trang (fanpage): trang, đánh giá, thống kê.
 
+/** Vai trò quản lý trang: chủ trang → quản trị viên → biên tập viên → kiểm duyệt viên. */
+export type PageRole = 'owner' | 'admin' | 'editor' | 'moderator';
+
 export type PageCategory = 'brand' | 'business' | 'community' | 'public_figure' | 'entertainment' | 'education' | 'nonprofit' | 'other';
 
 export interface Page {
@@ -16,9 +19,10 @@ export interface Page {
   ownerId: string;
   followersCount: number;
   createdAt: string;
-  myRole: 'owner' | 'admin' | null; // vai trò của mình (null = người xem thường)
+  myRole: PageRole | null; // vai trò của mình (null = người xem thường)
   isFollowing: boolean;
   admins?: User[]; // chỉ có khi mình là quản trị viên: chủ trang + các quản trị viên
+  team?: { user: User; role: PageRole }[]; // chỉ có khi mình ở trong đội quản lý: cả đội kèm vai trò
   topics?: string[]; // chủ đề của trang
   phone?: string;
   email?: string;
@@ -27,6 +31,18 @@ export interface Page {
   ratingAvg?: number; // điểm đánh giá trung bình 0–5
   ratingCount?: number;
   reasons?: string[]; // chỉ có ở danh sách gợi ý
+}
+
+/** Một bài hẹn giờ của trang (chưa đăng). */
+export interface ScheduledPost {
+  id: string;
+  content: string;
+  images: string[];
+  video?: string;
+  hasPoll: boolean;
+  publishAt: string;
+  author?: User;
+  createdAt: string;
 }
 
 export interface PageReview {
@@ -47,6 +63,7 @@ export interface ReviewSummary {
 
 export interface PageInsights {
   followers: { date: string; count: number }[]; // 14 ngày gần nhất, cũ → mới
+  comments: { date: string; count: number }[]; // bình luận mới trên bài của trang, cùng 14 ngày
   newFollowers: number;
   totals: { followers: number; posts: number; reactions: number; comments: number; shares: number };
   topPosts: { id: string; content: string; reactions: number; comments: number; shares: number; createdAt: string }[];

@@ -1,10 +1,12 @@
 import { Router } from 'express';
 import { PageFollowModel } from '../../models/PageFollow';
 import { PostModel } from '../../models/Post';
+import { CommentModel } from '../../models/Comment';
 import { getId, Doc } from '../../format';
-import { requirePageAdmin, withPage } from './helpers';
+import { requirePageTeam, withPage } from './helpers';
 
-// Thống kê của trang (chỉ quản trị viên): người theo dõi mới theo từng ngày, tổng tương tác, 3 bài nổi bật, điểm đánh giá.
+// Thống kê của trang (cả đội quản lý trang): người theo dõi mới và bình luận mới theo từng ngày, tổng tương tác,
+// 3 bài nổi bật, điểm đánh giá.
 
 export const pageInsightsRouter = Router();
 
@@ -23,14 +25,14 @@ function recentDays(): string[] {
   return days;
 }
 
-/** Số người theo dõi mới của từng ngày. Ngày không có ai theo dõi vẫn có mặt với số 0 (để biểu đồ đủ cột). */
-async function countNewFollowers(pageId: unknown) {
+/** Đếm số bản ghi theo từng ngày (giờ Việt Nam) trong 14 ngày gần nhất. Ngày không có gì vẫn có mặt với số 0 (để biểu đồ đủ cột). */
+async function countByDay(model: typeof PostModel, match: Record<string, unknown>) {
   const days = recentDays();
   const startOfFirstDay = new Date(`${days[0]}T00:00:00+07:00`);
-  const dayOfFollow = { $dateToString: { format: '%Y-%m-%d', date: '$createdAt', timezone: '+07:00' } };
-  const rows: { _id: string; count: number }[] = await PageFollowModel.aggregate([
-    { $match: { page: pageId, createdAt: { $gte: startOfFirstDay } } },
-    { $group: { _id: dayOfFollow, count: { $sum: 1 } } },
+  const dayOfRecord = { $dateToString: { format: '%Y-%m-%d', date: '$createdAt', timezone: '+07:00' } };
+  const rows: { _id: string; count: number }[] = await model.aggregate([
+    { $match: { ...match, createdAt: { $gte: startOfFirstDay } } },
+    { $group: { _id: dayOfRecord, count: { $sum: 1 } } },
   ]);
   return days.map((date) => ({ date, count: rows.find((row) => row._id === date)?.count ?? 0 }));
 }
@@ -51,11 +53,12 @@ function topPostToJson(post: Doc) {
   };
 }
 
-pageInsightsRouter.get('/:id/insights', withPage, requirePageAdmin, async (_req, res) => {
+pageInsightsRouter.get('/:id/insights', withPage, requirePageTeam, async (_req, res) => {
   const { page } = res.locals;
-  const [followers, posts] = await Promise.all([
-    countNewFollowers(page._id),
-    PostModel.find({ page: page._id }).select('content reactions commentsCount sharesCount createdAt').lean(),
+  const posts = await PostModel.find({ page: page._id }).select('content reactions commentsCount sharesCount createdAt').lean();
+  const [followers, comments] = await Promise.all([
+    countByDay(PageFollowModel, { page: page._id }),
+    countByDay(CommentModel, { post: { $in: posts.map((post: Doc) => post._id) } }),
   ]);
 
   let newFollowers = 0;
@@ -72,6 +75,7 @@ pageInsightsRouter.get('/:id/insights', withPage, requirePageAdmin, async (_req,
   res.json({
     followers,
     newFollowers,
+    comments,
     totals,
     topPosts: bestFirst.slice(0, TOP_POSTS).map(topPostToJson),
     rating: { avg: page.ratingAvg || 0, count: page.ratingCount || 0 },

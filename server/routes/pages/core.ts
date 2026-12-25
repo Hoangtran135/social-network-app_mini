@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { PageModel } from '../../models/Page';
+import { PageModel, PAGE_POPULATE } from '../../models/Page';
 import { PageFollowModel } from '../../models/PageFollow';
 import { UserModel } from '../../models/User';
 import { validate, createPageSchema, updatePageSchema } from '../../validation';
@@ -45,18 +45,20 @@ pageCoreRouter.get('/', async (req, res) => {
   if (keyword) filter.name = containsRegex(keyword);
   if (typeof topic === 'string' && TOPIC_IDS.includes(topic)) filter.topics = topic;
   if (scope === 'mine') {
-    filter.$or = [{ owner: me }, { admins: me }];
+    filter.$or = [{ owner: me }, { admins: me }, { editors: me }, { moderators: me }];
   } else if (scope === 'following') {
     filter._id = { $in: followedIds };
   } else {
     filter._id = { $nin: followedIds };
     filter.owner = { $ne: me };
     filter.admins = { $ne: me };
+    filter.editors = { $ne: me };
+    filter.moderators = { $ne: me };
   }
 
   // Trang của mình: mới tạo trước. Còn lại: đông người theo dõi trước.
   const sort: Record<string, 1 | -1> = scope === 'mine' ? { createdAt: -1 } : { followersCount: -1, createdAt: -1 };
-  const pages = await PageModel.find(filter).sort(sort).limit(limit).skip(skip).populate(['owner', 'admins']);
+  const pages = await PageModel.find(filter).sort(sort).limit(limit).skip(skip).populate(PAGE_POPULATE);
   res.json({ pages: pages.map((page: Doc) => pageToJson(page, me, followedIds.includes(getId(page)))) });
 });
 
@@ -69,7 +71,7 @@ pageCoreRouter.post('/', validate(createPageSchema), async (req, res) => {
     topics: topicsFor(`${name} ${description}`, topics),
     owner: req.userId,
   });
-  await page.populate(['owner', 'admins']);
+  await page.populate(PAGE_POPULATE);
   res.json({ page: pageToJson(page, req.userId, false) });
 });
 

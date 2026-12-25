@@ -2,9 +2,10 @@ import React, { useEffect, useState } from 'react';
 import { BarChart3 } from 'lucide-react';
 import { api } from '../../../utils/api';
 import { Page, PageInsights } from '../../../types';
-import { AdminSection, ErrorState, MutedText } from '../../ui';
+import { AdminSection, DayBars, ErrorState, MutedText } from '../../ui';
 
-// Mục "Thống kê" của tab Quản trị: người theo dõi mới 14 ngày qua (biểu đồ cột), tổng tương tác và 3 bài nổi bật nhất.
+// Mục "Thống kê" của tab Quản trị (cả đội quản lý trang): tổng tương tác, biểu đồ người theo dõi mới và bình luận mới
+// 14 ngày qua (components/ui/DayBars.tsx), 3 bài nổi bật nhất.
 
 const KPI: { key: keyof PageInsights['totals']; label: string }[] = [
   { key: 'followers', label: 'Người theo dõi' },
@@ -13,6 +14,11 @@ const KPI: { key: keyof PageInsights['totals']; label: string }[] = [
   { key: 'comments', label: 'Bình luận' },
   { key: 'shares', label: 'Chia sẻ' },
 ];
+
+/** Server trả { date, count }; biểu đồ dùng { day, count }. */
+function toDayCounts(rows: { date: string; count: number }[]) {
+  return rows.map((row) => ({ day: row.date, count: row.count }));
+}
 
 interface PageInsightsSectionProps {
   page: Page;
@@ -37,7 +43,6 @@ export const PageInsightsSection: React.FC<PageInsightsSectionProps> = ({ page }
 
   if (failed) return <ErrorState title="Không tải được thống kê" onRetry={load} />;
   if (!data) return null;
-  const peak = Math.max(1, ...data.followers.map((d) => d.count));
 
   return (
     <AdminSection icon={BarChart3} title="Thống kê trang">
@@ -52,16 +57,9 @@ export const PageInsightsSection: React.FC<PageInsightsSectionProps> = ({ page }
         ))}
       </dl>
 
-      <h4 className="text-sm font-semibold text-slate-700 mb-2">Người theo dõi mới 14 ngày qua: {data.newFollowers}</h4>
-      <div className="flex items-end gap-1 h-24" role="img" aria-label={`Người theo dõi mới 14 ngày qua: ${data.newFollowers}`}>
-        {data.followers.map((d) => (
-          <div
-            key={d.date}
-            title={`${d.date}: ${d.count}`}
-            className="flex-1 bg-blue-500/80 rounded-t"
-            style={{ height: `${Math.max(4, (d.count / peak) * 100)}%`, opacity: d.count ? 1 : 0.25 }}
-          />
-        ))}
+      <div className="grid sm:grid-cols-2 gap-5">
+        <DayBars title="Người theo dõi mới" days={toDayCounts(data.followers)} />
+        <DayBars title="Bình luận mới" days={toDayCounts(data.comments)} />
       </div>
 
       <h4 className="text-sm font-semibold text-slate-700 mt-4 mb-2">Bài viết nổi bật</h4>

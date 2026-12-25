@@ -1,21 +1,22 @@
 import React, { useState } from 'react';
 import { Check, Search } from 'lucide-react';
 import { useSocial } from '../../context/SocialContext';
-import { Group } from '../../types';
 import { api } from '../../utils/api';
 import { errorText } from '../../utils/errorText';
 import { Avatar, DialogShell } from '../ui';
 
 interface InviteFriendsDialogProps {
-  group: Group;
+  label: string; // tên hộp thoại cho trình đọc màn hình, vd "Mời bạn bè vào nhóm"
+  title: string;
+  path: string; // API nhận { userIds } và trả { invitedCount }, vd `/groups/${id}/invites`
   onClose: () => void;
 }
 
 /**
- * Hộp thoại "Mời bạn bè vào nhóm": tìm theo tên, tích chọn nhiều người rồi bấm Gửi lời mời.
- * Người đã ở trong nhóm / đã được mời / bị cấm thì server tự bỏ qua, ở đây chỉ báo số người mời được.
+ * Hộp thoại mời bạn bè (vào nhóm, theo dõi trang): tìm theo tên, tích chọn nhiều người rồi bấm Gửi lời mời.
+ * Người không cần mời (đã tham gia / đã theo dõi / vừa được mời...) thì server tự bỏ qua, ở đây chỉ báo số người mời được.
  */
-export const InviteFriendsDialog: React.FC<InviteFriendsDialogProps> = ({ group, onClose }) => {
+export const InviteFriendsDialog: React.FC<InviteFriendsDialogProps> = ({ label, title, path, onClose }) => {
   const { friends, showToast } = useSocial();
   const [query, setQuery] = useState('');
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -32,9 +33,9 @@ export const InviteFriendsDialog: React.FC<InviteFriendsDialogProps> = ({ group,
   const send = async () => {
     setSending(true);
     try {
-      const { invitedCount } = await api.post<{ invitedCount: number }>(`/groups/${group.id}/invites`, { userIds: selectedIds });
+      const { invitedCount } = await api.post<{ invitedCount: number }>(path, { userIds: selectedIds });
       if (invitedCount > 0) showToast(`Đã gửi lời mời tới ${invitedCount} người.`, 'success');
-      else showToast('Những người này đã ở trong nhóm hoặc đã được mời rồi.', 'info');
+      else showToast('Những người này không cần mời nữa (đã tham gia, đã theo dõi hoặc vừa được mời).', 'info');
       onClose();
     } catch (err) {
       showToast(errorText(err, 'Không gửi được lời mời.'), 'error');
@@ -43,7 +44,7 @@ export const InviteFriendsDialog: React.FC<InviteFriendsDialogProps> = ({ group,
   };
 
   return (
-    <DialogShell label="Mời bạn bè vào nhóm" title={`Mời bạn bè vào ${group.name}`} onClose={onClose} scroll>
+    <DialogShell label={label} title={title} onClose={onClose} scroll>
       <div className="relative mb-3">
         <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
         <input

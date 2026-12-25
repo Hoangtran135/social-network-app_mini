@@ -37,6 +37,20 @@ export function chatToolsPart(store: SocialStore, myId?: string) {
     });
   };
 
+  /**
+   * Gọi API trả về { conversation } (chat chung của nhóm, tin nhắn với trang) rồi đưa hội thoại lên đầu danh sách.
+   * Đã có trên máy thì giữ tin cuối và số chưa đọc. Trả về id hội thoại.
+   */
+  const openFromServer = async (path: string) => {
+    const { conversation } = await api.post<{ conversation: Conversation }>(path);
+    setConversations((list) => {
+      const old = list.find((c) => c.id === conversation.id);
+      const fresh = old ? { ...conversation, lastMessage: old.lastMessage, unreadCount: old.unreadCount } : conversation;
+      return [fresh, ...list.filter((c) => c.id !== conversation.id)];
+    });
+    return conversation.id;
+  };
+
   return {
     forgetConversation,
 
@@ -106,16 +120,9 @@ export function chatToolsPart(store: SocialStore, myId?: string) {
       }, 'Không thể rời nhóm chat.'),
 
     /** Mở chat chung của một nhóm (server tạo nếu chưa có). Trả về id hội thoại, hoặc undefined nếu lỗi. */
-    openGroupChat: (groupId: string) =>
-      attempt(async () => {
-        const { conversation } = await api.post<{ conversation: Conversation }>(`/groups/${groupId}/chat`);
-        // Đã có trên máy thì giữ tin cuối và số chưa đọc; chưa có thì thêm lên đầu danh sách
-        setConversations((list) => {
-          const old = list.find((c) => c.id === conversation.id);
-          const fresh = old ? { ...conversation, lastMessage: old.lastMessage, unreadCount: old.unreadCount } : conversation;
-          return [fresh, ...list.filter((c) => c.id !== conversation.id)];
-        });
-        return conversation.id;
-      }, 'Không thể mở chat nhóm.'),
+    openGroupChat: (groupId: string) => attempt(() => openFromServer(`/groups/${groupId}/chat`), 'Không thể mở chat nhóm.'),
+
+    /** Mở cuộc trò chuyện với một trang (nhắn tin cho trang). Trả về id hội thoại, hoặc undefined nếu lỗi. */
+    messagePage: (pageId: string) => attempt(() => openFromServer(`/pages/${pageId}/message`), 'Không thể nhắn tin cho trang.'),
   };
 }

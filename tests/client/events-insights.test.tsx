@@ -140,6 +140,7 @@ describe('Sự kiện của nhóm', () => {
 
 const insights = (extra: Partial<PageInsights> = {}): PageInsights => ({
   followers: Array.from({ length: 14 }, (_, i) => ({ date: `2026-11-${String(i + 1).padStart(2, '0')}`, count: i === 13 ? 4 : 0 })),
+  comments: Array.from({ length: 14 }, (_, i) => ({ date: `2026-11-${String(i + 1).padStart(2, '0')}`, count: i === 12 ? 2 : 0 })),
   newFollowers: 4,
   totals: { followers: 12, posts: 3, reactions: 9, comments: 5, shares: 2 },
   topPosts: [{ id: 't1', content: 'Bài hay nhất', reactions: 6, comments: 3, shares: 1, createdAt: new Date().toISOString() }, { id: 't2', content: '', reactions: 1, comments: 0, shares: 0, createdAt: new Date().toISOString() }],
@@ -153,12 +154,13 @@ const openInsights = async (data: PageInsights, seed?: () => void) => {
 };
 
 describe('Thống kê của trang', () => {
-  it('hiện tổng số liệu, người theo dõi mới 14 ngày, bài nổi bật và điểm đánh giá', async () => {
+  it('hiện tổng số liệu, biểu đồ người theo dõi mới và bình luận mới 14 ngày, bài nổi bật và điểm đánh giá', async () => {
     await openInsights(insights());
     expect(await screen.findByText('Thống kê trang')).toBeTruthy();
     expect(screen.getByTestId('insight-followers').textContent).toBe('12');
     expect(screen.getByTestId('insight-reactions').textContent).toBe('9');
-    expect(screen.getByRole('img', { name: 'Người theo dõi mới 14 ngày qua: 4' })).toBeTruthy();
+    expect(screen.getByText('Người theo dõi mới').closest('figure')!.textContent).toContain('Tổng 4');
+    expect(screen.getByText('Bình luận mới').closest('figure')!.textContent).toContain('Tổng 2');
     expect(screen.getByText('Bài hay nhất')).toBeTruthy();
     expect(screen.getByText('(bài chỉ có ảnh / video)')).toBeTruthy();
     expect(screen.getByText(/Điểm đánh giá: 4.5 \/ 5 \(2 lượt\)/)).toBeTruthy();

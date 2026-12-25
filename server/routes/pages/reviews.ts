@@ -5,7 +5,8 @@ import { validate, reviewSchema } from '../../validation';
 import { userToJson, getId, Doc } from '../../format';
 import { isBlockedBetween } from '../../rules/privacyRules';
 import { pageParams } from '../../utils/pagination';
-import { emitToPageAdmins, isAdminOf, notifyAboutPage, withPage } from './helpers';
+import { isAdminOf } from '../../rules/pageRules';
+import { emitToPageAdmins, notifyAboutPage, withPage } from './helpers';
 
 // Đánh giá trang: 1–5 sao kèm nhận xét, mỗi người một đánh giá.
 

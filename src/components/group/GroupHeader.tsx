@@ -8,7 +8,7 @@ import { ReportButton } from '../common/SystemReport';
 import { TopicBadges } from '../common/CommunityUi';
 import { GroupPrivacyBadge, RoleBadge } from './groupUi';
 import { GroupJoinButtons } from './GroupJoinButtons';
-import { InviteFriendsDialog } from './InviteFriendsDialog';
+import { InviteFriendsDialog } from '../common/InviteFriendsDialog';
 
 interface GroupHeaderProps {
   group: Group;
@@ -81,7 +81,14 @@ export const GroupHeader: React.FC<GroupHeaderProps> = ({ group, reload, onLeft 
           <Ban className="w-3.5 h-3.5" /> Bạn đã bị quản trị viên cấm tham gia nhóm này.
         </p>
       )}
-      {inviting && <InviteFriendsDialog group={group} onClose={() => setInviting(false)} />}
+      {inviting && (
+        <InviteFriendsDialog
+          label="Mời bạn bè vào nhóm"
+          title={`Mời bạn bè vào ${group.name}`}
+          path={`/groups/${group.id}/invites`}
+          onClose={() => setInviting(false)}
+        />
+      )}
     </div>
   );
 };

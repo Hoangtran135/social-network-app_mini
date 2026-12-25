@@ -1,6 +1,7 @@
 import { Doc, getId } from './common';
 import { userToJson } from './users';
 import { postToJson } from './posts';
+import { pageRoleOf } from '../rules/pageRules';
 
 // Nhóm và Trang → JSON.
 
@@ -56,17 +57,25 @@ export function reportToJson(r: Doc) {
   };
 }
 
-/** Vai trò của người xem với một trang: chủ trang / quản trị viên / người xem thường (null). */
-function pageRoleOf(isOwner: boolean, isAdmin: boolean) {
-  if (isOwner) return 'owner';
-  if (isAdmin) return 'admin';
-  return null;
+/** Đội quản lý trang kèm vai trò của từng người (chỉ lấy người đã populate). */
+function teamToJson(pg: Doc) {
+  const rows = [
+    { user: pg.owner, role: 'owner' },
+    ...(pg.admins || []).map((user: Doc) => ({ user, role: 'admin' })),
+    ...(pg.editors || []).map((user: Doc) => ({ user, role: 'editor' })),
+    ...(pg.moderators || []).map((user: Doc) => ({ user, role: 'moderator' })),
+  ];
+  return rows.filter((row) => row.user?.name).map((row) => ({ user: userToJson(row.user), role: row.role }));
 }
 
-/** Trang (fanpage) + quan hệ của người xem với trang (myRole: owner / admin / null, isFollowing). */
+/**
+ * Trang (fanpage) + quan hệ của người xem với trang (myRole: owner / admin / editor / moderator / null, isFollowing).
+ * Người trong đội quản lý thấy thêm cả đội (team); quản trị viên thấy admins (chủ trang + quản trị viên).
+ */
 export function pageToJson(pg: Doc, viewerId: string, isFollowing = false) {
   const ownerId = getId(pg.owner);
-  const isAdmin = ownerId === viewerId || pg.admins.some((a: Doc) => getId(a) === viewerId);
+  const myRole = pageRoleOf(pg, viewerId);
+  const isAdmin = myRole === 'owner' || myRole === 'admin';
   return {
     id: getId(pg),
     name: pg.name,
@@ -86,9 +95,10 @@ export function pageToJson(pg: Doc, viewerId: string, isFollowing = false) {
     ratingAvg: pg.ratingAvg || 0,
     ratingCount: pg.ratingCount || 0,
     createdAt: pg.createdAt,
-    myRole: pageRoleOf(ownerId === viewerId, isAdmin),
+    myRole,
     isFollowing,
     // Chỉ quản trị viên thấy danh sách người quản trị (đã populate)
     admins: isAdmin ? [pg.owner, ...pg.admins].filter((u: Doc) => u.name).map(userToJson) : undefined,
+    team: myRole ? teamToJson(pg) : undefined,
   };
 }

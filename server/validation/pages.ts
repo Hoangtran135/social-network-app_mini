@@ -35,7 +35,8 @@ export const updatePageSchema = z.object({
   avatar: url.optional(),
   cover: url.optional(),
 });
-export const pageAdminSchema = z.object({ userId: id });
+// Giao vai trò quản lý trang; không ghi vai trò thì là quản trị viên
+export const pageAdminSchema = z.object({ userId: id, role: z.enum(['admin', 'editor', 'moderator']).default('admin') });
 export const createPagePostSchema = z.object({
   poll: pollInput.optional(),
   content: text(10000).default(''),
@@ -45,5 +46,11 @@ export const createPagePostSchema = z.object({
   location: text(200).optional(),
   topics: topicList.optional(),
 });
+
+// Hẹn giờ đăng bài của trang: như đăng bài thường + thời điểm đăng (chuỗi ngày giờ ISO)
+export const schedulePagePostSchema = createPagePostSchema.extend({ publishAt: z.string().datetime({ offset: true }) });
+
+// Mời bạn bè theo dõi trang
+export const inviteToPageSchema = z.object({ userIds: z.array(id).min(1).max(50) });
 
 export const reviewSchema = z.object({ rating: z.number().int().min(1).max(5), text: text(1000).default('') });
