@@ -183,8 +183,8 @@ describe('Tin nhắn', () => {
   const file = { type: 'file', url: '/u/1', name: 'a.pdf' };
   for (const [len, valid] of [[0, true], [5000, true], [5001, false]] as const) it(`sendMessage content ${len} → ${valid}`, () => expect(ok(sendMessageSchema, { content: 'm'.repeat(len) })).toBe(valid));
   for (let n = 0; n <= 12; n++) it(`sendMessage ${n} tệp đính kèm → ${n <= 10}`, () => expect(ok(sendMessageSchema, { attachments: Array(n).fill(file) })).toBe(n <= 10));
-  for (const t of ['image', 'file']) it(`attachment type ${t} → hợp lệ`, () => expect(ok(sendMessageSchema, { attachments: [{ ...file, type: t }] })).toBe(true));
-  for (const t of ['video', 'audio', '', 'IMAGE', null]) it(`attachment type ${JSON.stringify(t)} → không hợp lệ`, () => expect(ok(sendMessageSchema, { attachments: [{ ...file, type: t }] })).toBe(false));
+  for (const t of ['image', 'file', 'audio']) it(`attachment type ${t} → hợp lệ`, () => expect(ok(sendMessageSchema, { attachments: [{ ...file, type: t }] })).toBe(true));
+  for (const t of ['video', 'AUDIO', '', 'IMAGE', null]) it(`attachment type ${JSON.stringify(t)} → không hợp lệ`, () => expect(ok(sendMessageSchema, { attachments: [{ ...file, type: t }] })).toBe(false));
   for (const [len, valid] of [[300, true], [301, false]] as const) it(`attachment name ${len} → ${valid}`, () => expect(ok(sendMessageSchema, { attachments: [{ ...file, name: 'n'.repeat(len) }] })).toBe(valid));
   for (const [len, valid] of [[50, true], [51, false]] as const) it(`attachment size ${len} ký tự → ${valid}`, () => expect(ok(sendMessageSchema, { attachments: [{ ...file, size: 's'.repeat(len) }] })).toBe(valid));
   for (const [len, valid] of [[1, true], [8, true], [9, false], [0, false]] as const) it(`reactMessage emoji ${len} ký tự → ${valid}`, () => expect(ok(reactMessageSchema, { emoji: 'e'.repeat(len) })).toBe(valid));
