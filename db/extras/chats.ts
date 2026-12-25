@@ -103,10 +103,9 @@ function firstTextMessage(messages: MessageDoc[]) {
 /** Chat chung cho các nhóm xuanhoang tham gia và thêm một số nhóm đông thành viên khác (tổng tối đa 60 nhóm). */
 async function groupChats(people: People): Promise<Thread[]> {
   if (await ConversationModel.exists({ group: { $exists: true } })) return []; // đã tạo ở lần chạy trước
-  const existing = new Set((await ConversationModel.find({ group: { $exists: true } }).select('group').lean()).map((c: { group: Id }) => String(c.group)));
   const mainGroups = (await GroupMemberModel.find({ user: people.main, status: 'active' }).select('group').lean()).map((m: { group: Id }) => String(m.group));
   const bigGroups = (await GroupModel.find({ membersCount: { $gte: 30 } }).select('_id').lean()).map((g: { _id: Id }) => String(g._id));
-  const chosen = [...new Set([...sample(mainGroups, 25), ...sample(bigGroups, 35)])].filter((id) => !existing.has(id));
+  const chosen = [...new Set([...sample(mainGroups, 25), ...sample(bigGroups, 35)])];
 
   const threads: Thread[] = [];
   for (const groupId of chosen) {
