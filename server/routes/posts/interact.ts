@@ -13,6 +13,16 @@ import { emitPostToViewers, findPostIfVisible, GROUP_POST_ERROR, POPULATE, POST_
 
 export const postInteractRouter = Router();
 
+/** Tên tiếng Việt + biểu tượng của 6 loại cảm xúc, để thông báo đọc tự nhiên (giống chữ trên nút ở giao diện). */
+const REACTION_NAMES: Record<string, string> = {
+  like: '👍 Thích',
+  love: '❤️ Yêu thích',
+  haha: '😄 Haha',
+  wow: '😮 Wow',
+  sad: '😢 Buồn',
+  angry: '😡 Phẫn nộ',
+};
+
 /** Thả cảm xúc: chưa có thì thêm, khác loại thì đổi, bấm lại đúng loại cũ thì bỏ. */
 postInteractRouter.post('/:id/react', validate(reactPostSchema), async (req, res) => {
   const me = req.userId;
@@ -31,7 +41,7 @@ postInteractRouter.post('/:id/react', validate(reactPostSchema), async (req, res
   const hadReaction = (oldPost?.reactions || []).some((reaction: Doc) => getId(reaction.userId) === me);
   const authorId = getId(post.author);
   if (!hadReaction && authorId !== me) {
-    const content = `đã thả cảm xúc (${type}) về bài viết của bạn`;
+    const content = `đã thả cảm xúc ${REACTION_NAMES[type]} về bài viết của bạn`;
     await createNotification({ user: authorId, actor: me, type: 'like', content, targetId: post.id, targetType: 'post' });
   }
 

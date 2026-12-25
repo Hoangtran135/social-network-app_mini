@@ -21,7 +21,7 @@ export async function createNotifications(people: People, createdPosts: CreatedP
       user: hoang._id,
       actor: cam._id,
       type: 'like',
-      content: 'đã thả cảm xúc (love) về bài viết của bạn',
+      content: 'đã thả cảm xúc ❤️ Yêu thích về bài viết của bạn',
       targetType: 'post',
       targetId: String(hoangPosts[0].post._id),
       createdAt: ago(40 * MINUTE),

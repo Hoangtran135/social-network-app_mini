@@ -36,6 +36,25 @@ describe('Thông báo bình luận có commentId', () => {
     expect(n?.commentId).toBeUndefined();
     expect(n?.focus).toBeUndefined();
   });
+
+  it('thông báo thả cảm xúc ghi tên cảm xúc bằng tiếng Việt, không lộ mã như "(wow)"', async () => {
+    const cases = [
+      ['like', '👍 Thích'],
+      ['love', '❤️ Yêu thích'],
+      ['haha', '😄 Haha'],
+      ['wow', '😮 Wow'],
+      ['sad', '😢 Buồn'],
+      ['angry', '😡 Phẫn nộ'],
+    ];
+    for (const [type, name] of cases) {
+      const owner = await signUp(app);
+      const other = await signUp(app);
+      const post = await createPost(app, owner);
+      await api(other).post(`/api/posts/${post.id}/react`).send({ type });
+      const n = (await notifs(owner)).find((x) => x.type === 'like');
+      expect(n?.content, type).toBe(`đã thả cảm xúc ${name} về bài viết của bạn`);
+    }
+  });
 });
 
 describe('Thông báo nhóm có focus (mục cần cuộn tới trong tab Quản trị)', () => {
