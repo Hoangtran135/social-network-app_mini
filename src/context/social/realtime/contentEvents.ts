@@ -14,7 +14,7 @@ function keepMyOwnState(newPost: Post, oldPost: Post): Post {
 
 /** Sự kiện về bài viết, bình luận và story. */
 export function contentEvents(store: SocialStore): EventHandlers {
-  const { setPosts, setComments, setStories, updatePosts, changeCommentsCount, removeComment } = store;
+  const { setPosts, setForYouPosts, setComments, setStories, updatePosts, changeCommentsCount, removeComment } = store;
 
   return {
     // Bài mới thì thêm lên đầu; bài đã có (vd bản "chờ duyệt" vừa được duyệt) thì thay bằng bản mới, giữ trạng thái "đã lưu" của mình
@@ -24,6 +24,15 @@ export function contentEvents(store: SocialStore): EventHandlers {
         if (!exists) return [post, ...list];
         return list.map((item) => (item.id === post.id ? { ...post, isSaved: item.isSaved } : item));
       });
+      // Bài thường (không phải bài nhóm, reel, bài trên tường người khác) thì hiện luôn ở đầu bảng tin trang chủ
+      const isFeedPost = !post.groupId && !post.kind && !post.wallOwnerId;
+      if (isFeedPost) {
+        setForYouPosts((list) => {
+          const exists = list.some((item) => item.id === post.id);
+          if (exists) return list;
+          return [post, ...list];
+        });
+      }
     },
     'post:update': ({ post }: { post: Post }) => {
       updatePosts((list) => list.map((item) => (item.id === post.id ? keepMyOwnState(post, item) : item)));

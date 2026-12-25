@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { PostModel } from '../../models/Post';
 import { UserModel } from '../../models/User';
+import { FollowModel } from '../../models/Follow';
 import { postToJson, Doc } from '../../format';
 import { getFriendAndBlockedIds, visibleToViewerFilter } from '../../rules/privacyRules';
 import { pageParams } from '../../utils/pagination';
@@ -16,6 +17,7 @@ export const postFeedRouter = Router();
 /** Bài thường: không phải bài trong nhóm (chỉ xem ở trang nhóm) và không phải reel (chỉ xem ở mục Reels). */
 const NORMAL_POSTS = { group: null, kind: { $ne: 'reel' } };
 const RECOMMEND_CANDIDATES = 300; // chỉ chấm điểm 300 bài mới nhất để luôn nhanh
+const CIRCLE_CANDIDATES = 100; // cộng thêm 100 bài mới nhất của bạn bè và người mình theo dõi
 
 /**
  * Bảng tin, mới nhất trước. Tham số tuỳ chọn:
@@ -49,8 +51,9 @@ postFeedRouter.get('/', async (req, res) => {
 });
 
 /**
- * Bảng tin "Dành cho bạn": lấy các bài xem được mới nhất rồi xếp theo độ hợp với người xem (cách chấm điểm: server/recommend/posts.ts).
- * Mỗi bài kèm chủ đề trùng sở thích và lý do được gợi ý.
+ * Bảng tin ở trang chủ: lấy các bài xem được mới nhất (bài công khai, của chính mình) cộng các bài mới nhất của bạn bè và
+ * người mình theo dõi
+ * rồi xếp theo độ hợp với người xem (cách chấm điểm: server/recommend/posts.ts). Mỗi bài kèm chủ đề trùng sở thích.
  */
 postFeedRouter.get('/recommended', async (req, res) => {
   const me = req.userId;
@@ -59,13 +62,18 @@ postFeedRouter.get('/recommended', async (req, res) => {
   const filter = {
     ...visibleToViewerFilter(me, friendIds, blockedIds),
     ...NORMAL_POSTS,
-    author: { $nin: [...blockedIds, me] }, // bỏ bài của người bị chặn và bài của chính mình (không cần "gợi ý")
     hiddenBy: { $ne: me },
   };
-  const [posts, user] = await Promise.all([
+  const follows = await FollowModel.find({ follower: me }).select('following').lean();
+  const circleIds = [...friendIds, ...follows.map((follow: Doc) => String(follow.following))];
+  const [newestPosts, circlePosts, user] = await Promise.all([
     PostModel.find(filter).sort({ createdAt: -1 }).limit(RECOMMEND_CANDIDATES).populate(POPULATE),
+    // Hệ thống nhiều bài thì 300 bài mới nhất có thể toàn của người lạ → lấy riêng bài của bạn bè / người theo dõi để luôn có mặt
+    PostModel.find({ ...filter, author: { $in: circleIds } }).sort({ createdAt: -1 }).limit(CIRCLE_CANDIDATES).populate(POPULATE),
     UserModel.findById(me).select('interests'),
   ]);
+  const newestIds = new Set(newestPosts.map((post: Doc) => String(post._id)));
+  const posts = [...newestPosts, ...circlePosts.filter((post: Doc) => !newestIds.has(String(post._id)))]; // gộp, bỏ bài trùng
   const candidates = posts.filter((post: Doc) => !post.author?.banned); // không gợi ý bài của tài khoản bị khoá
   const ranked = await rankPosts(me, candidates, user?.interests);
 

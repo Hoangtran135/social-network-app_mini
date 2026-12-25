@@ -316,10 +316,9 @@ describe('Story, chia sẻ, gửi, báo cáo: lỗi thì giữ hộp thoại', (
 });
 
 describe('Ẩn bài, xoá reel, sao chép liên kết', () => {
-  it('Hoàn tác ở tab "Dành cho bạn" đưa bài về đúng vị trí cũ', async () => {
+  it('Hoàn tác ẩn bài ở bảng tin đưa bài về đúng vị trí cũ', async () => {
     const { user } = renderApp('/');
     await feedLoaded();
-    await user.click(screen.getByRole('button', { name: /Dành cho bạn/ }));
     await waitFor(() => expect(post('p3')).toBeTruthy());
     const order = () => [...document.querySelectorAll('article')].map((a) => a.id);
     const before = order();

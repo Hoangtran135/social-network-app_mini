@@ -40,7 +40,7 @@ describe('Cuộn vô hạn', () => {
     await triggerInfiniteScroll();
     await triggerInfiniteScroll();
     await screen.findByText('Bài số 39');
-    const requests = calls.map((c) => c.path).filter((path) => path.startsWith('/posts?limit=20&before='));
+    const requests = calls.map((c) => c.path).filter((path) => path.startsWith('/posts/recommended?limit=20&skip=') && !path.endsWith('skip=0'));
     expect(new Set(requests).size).toBe(requests.length); // không có trang nào bị tải 2 lần
   });
 
@@ -56,14 +56,14 @@ describe('Cuộn vô hạn', () => {
     renderApp('/', { seed: () => void (db.posts = bulk(25)) });
     await screen.findByText('Bài số 0');
     await triggerInfiniteScroll(false);
-    expect(calls.some((c) => c.path.includes('before='))).toBe(false);
+    expect(calls.some((c) => c.path.includes('skip=20'))).toBe(false);
   });
 
   it('tải trang kế bị lỗi → không làm hỏng danh sách đang có', async () => {
     renderApp('/', { seed: () => void (db.posts = bulk(25)) });
     await screen.findByText('Bài số 0');
     const original = apiModule.api.get;
-    apiModule.api.get = (p: string) => (p.includes('before=') ? Promise.reject(new Error('mạng')) : original(p));
+    apiModule.api.get = (p: string) => (p.includes('skip=20') ? Promise.reject(new Error('mạng')) : original(p));
     await triggerInfiniteScroll();
     await waitFor(() => expect(screen.getByRole('button', { name: 'Xem thêm bài viết' })).toBeTruthy());
     expect(screen.getByText('Bài số 0')).toBeTruthy();

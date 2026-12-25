@@ -171,18 +171,6 @@ describe('Bảng tin không bị lẫn bài tải ở trang khác', () => {
     expect(articles()).toEqual([...Array.from({ length: 30 }, (_, i) => `Mới${i}`), 'cu']);
   });
 
-  it('mở thẳng /post/:id mà bảng tin tải xong SAU → bài vẫn còn, không báo "Không tìm thấy"', async () => {
-    let releaseFeed!: () => void;
-    apiModule.api.get = ((p: string) => {
-      if (p !== '/posts?limit=20') return originalGet(p);
-      return new Promise((resolve) => (releaseFeed = () => resolve({ posts: [] })));
-    }) as typeof originalGet;
-    renderApp('/post/p3');
-    await screen.findByText('Bài của người lạ');
-    await act(async () => releaseFeed());
-    expect(screen.getByText('Bài của người lạ')).toBeTruthy();
-    expect(screen.queryByText('Không tìm thấy bài viết')).toBeNull();
-  });
 });
 
 describe('Nhóm và Trang: xem được bài ngoài trang đầu', () => {

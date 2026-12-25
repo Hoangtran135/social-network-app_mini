@@ -14,9 +14,8 @@ export interface Post {
   images?: string[];
   video?: string;
   topics?: string[]; // nhãn chủ đề của bài
-  matchedTopics?: string[]; // chỉ có ở bảng tin "Dành cho bạn": chủ đề của bài trùng sở thích của mình
-  exploration?: boolean; // chỉ có ở bảng tin "Dành cho bạn": bài khám phá (chủ đề ngoài sở thích)
-  why?: string[]; // chỉ có ở bảng tin "Dành cho bạn": các lý do bài được gợi ý ("Vì sao tôi thấy bài này?")
+  matchedTopics?: string[]; // chỉ có ở bảng tin trang chủ: chủ đề của bài trùng sở thích của mình
+  exploration?: boolean; // chỉ có ở bảng tin trang chủ: bài khám phá (chủ đề ngoài sở thích)
   poll?: Poll; // bài có thăm dò ý kiến
   announcement?: boolean; // bài thông báo của quản trị viên nhóm (luôn đứng đầu)
   privacy: Privacy;

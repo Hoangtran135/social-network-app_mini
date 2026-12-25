@@ -164,7 +164,7 @@ describe('Phân quyền vào trang', () => {
 describe('Màn hình lỗi khi tải dữ liệu thất bại → bấm "Thử lại" thì tải lại được', () => {
   // [trang, request bị lỗi lần đầu, câu báo lỗi, có phải trang quản trị không]
   const cases: [string, string, string, boolean][] = [
-    ['/', 'GET /posts', 'Không tải được bảng tin', false],
+    ['/', 'GET /posts/recommended', 'Không tải được bảng tin', false],
     ['/groups', 'GET /groups', 'Không tải được danh sách nhóm', false],
     ['/groups/g1', 'GET /groups/g1', 'Không tải được nhóm', false],
     ['/groups/g1', 'GET /groups/g1/posts', 'Không tải được bài viết của nhóm', false],

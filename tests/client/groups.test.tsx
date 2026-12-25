@@ -883,7 +883,7 @@ describe('Điều hướng, lỗi, thông báo, realtime', () => {
     expect(screen.getByText('Bài vừa được duyệt')).toBeTruthy();
   });
 
-  it('cuộn vô hạn bảng tin tính từ bài cuối của BẢNG TIN, không bị ảnh hưởng bởi bài nhóm đang nằm chung danh sách', async () => {
+  it('cuộn vô hạn bảng tin tải trang kế của bảng tin, bài nhóm đã tải trước đó không lẫn vào', async () => {
     const feedPosts = Array.from({ length: 25 }, (_, i) => () => ({ ...groupPost(`np${i}`, 'g1', 'f1', `Bài bảng tin ${i}`), groupId: undefined, groupName: undefined, groupStatus: undefined, privacy: 'public' as const, createdAt: new Date(Date.now() - i * 60_000).toISOString() }));
     const { user } = renderApp('/groups/g1', { seed: seedPosts(() => groupPost('gA', 'g1', 'f1', 'Bài nhóm A'), () => groupPost('gB', 'g1', 'f1', 'Bài nhóm B'), ...feedPosts) });
     await screen.findByText('Bài nhóm A'); // bài nhóm đã nằm trong danh sách chung
@@ -891,7 +891,7 @@ describe('Điều hướng, lỗi, thông báo, realtime', () => {
     await feedLoaded().catch(() => undefined);
     await screen.findByText('Bài bảng tin 0');
     await triggerInfiniteScroll();
-    await waitFor(() => expect(calls.some((c) => c.path.startsWith('/posts?limit=20&before='))).toBe(true));
+    await waitFor(() => expect(calls.some((c) => c.path === '/posts/recommended?limit=20&skip=20')).toBe(true));
     expect(await screen.findByText('Bài bảng tin 24')).toBeTruthy();
     expect(screen.queryByText('Bài nhóm A')).toBeNull();
   });

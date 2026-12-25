@@ -7,7 +7,6 @@ import { snippet, postHref } from '../../src/utils/searchFormat';
 import { formatBirthday, todayMonthDay } from '../../src/utils/profileInfo';
 import { cleanPoll, emptyPoll, PollDraft } from '../../src/utils/poll';
 import { commentRelevance, RELEVANCE_POINTS, CommentViewer } from '../../src/utils/commentRanking';
-import { postScore } from '../../src/utils/feedScore';
 import { greetingFor, givenName } from '../../src/utils/greeting';
 import { pollTimeLeft, pollEnded } from '../../src/utils/community';
 import { frameClass, AVATAR_FRAMES } from '../../src/utils/avatarFrames';
@@ -338,20 +337,6 @@ describe('commentRelevance — điểm của một bình luận', () => {
   );
   it.each(rows)('bình luận %s, %i cảm xúc, %i trả lời', (_label, reactions, replies, authorId, expected, who) => {
     expect(commentRelevance({ authorId, reactions, replies }, who)).toBe(expected);
-  });
-});
-
-describe('postScore — điểm tương tác của bài (cảm xúc ×1, bình luận ×2, chia sẻ ×3)', () => {
-  it.each([
-    [0, 0, 0, 0],
-    [1, 0, 0, 1],
-    [0, 1, 0, 2],
-    [0, 0, 1, 3],
-    [5, 2, 1, 12],
-    [10, 10, 10, 60],
-  ])('%i cảm xúc, %i bình luận, %i chia sẻ → %i điểm', (reactions, commentsCount, sharesCount, expected) => {
-    const post = { reactions: Array.from({ length: reactions }, (_, i) => ({ type: 'like' as const, userId: `u${i}`, userName: '' })), commentsCount, sharesCount };
-    expect(postScore(post)).toBe(expected);
   });
 });
 

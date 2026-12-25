@@ -17,51 +17,22 @@ const openMenu = async (user: ReturnType<typeof renderApp>['user'], postId: stri
 const manyPosts = (n: number): Post[] => Array.from({ length: n }, (_, i) => ({ id: `bulk${i}`, author: makeUser('f1', 'Bạn Một'), content: `Bài số ${i}`, privacy: 'public', createdAt: new Date(Date.now() - i * 60000).toISOString(), reactions: [], commentsCount: 0, sharesCount: 0 }));
 
 describe('Bảng tin — hiển thị', () => {
-  it('hiện bài của mình, bạn bè, người lạ; ô đăng bài; thanh story', async () => {
+  it('một danh sách trộn chung bài của mình, bạn bè, người lạ; không còn tab lọc; ô đăng bài; thanh story', async () => {
     renderApp('/');
     await feedLoaded();
     for (const text of ['Bài của tôi', 'Bài của người lạ', 'Bài của bạn hai (chỉ bạn bè)']) expect(screen.getByText(text)).toBeTruthy();
     expect(screen.getByText('Trần Xuân Hoàng ơi, bạn đang nghĩ gì thế?')).toBeTruthy();
     expect(screen.getByText('Tạo tin')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Xem tin của Bạn Một' })).toBeTruthy();
-  });
-
-  it('bài mới nhất nằm trên cùng', async () => {
-    renderApp('/');
-    await feedLoaded();
-    const order = Array.from(document.querySelectorAll('article')).map((a) => a.id);
-    expect(order.slice(0, 3)).toEqual(['post-p1', 'post-p2', 'post-p3']);
-  });
-
-  it('bài đăng lên tường người khác KHÔNG hiện ở bảng tin', async () => {
-    renderApp('/', { seed: () => void (db.posts[2].wallOwnerId = 'f1') });
-    await feedLoaded();
-    expect(screen.queryByText('Bài của người lạ')).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Lọc bài viết' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Vì sao tôi thấy bài này/ })).toBeNull();
   });
 
   it('chưa có bài nào → màn hình trống + nút đăng bài', async () => {
     renderApp('/', { seed: () => void (db.posts = []) });
     expect(await screen.findByText('Chưa có bài viết nào')).toBeTruthy();
-    expect(screen.getByText(/Hãy là người đầu tiên/)).toBeTruthy();
+    expect(screen.getByText(/đăng bài đầu tiên của bạn/)).toBeTruthy();
     expect(screen.getByRole('button', { name: '+ Đăng bài ngay' })).toBeTruthy();
-  });
-
-  it('bộ lọc "Bạn bè": chỉ bài của bạn bè và của mình', async () => {
-    const { user } = renderApp('/');
-    await feedLoaded();
-    await user.click(screen.getByRole('button', { name: 'Bạn bè' }));
-    expect(screen.queryByText('Bài của người lạ')).toBeNull();
-    expect(screen.getByText('Bài của bạn một')).toBeTruthy();
-    expect(screen.getByText('Bài của tôi')).toBeTruthy();
-    await user.click(screen.getByRole('button', { name: 'Tất cả bài viết' }));
-    expect(screen.getByText('Bài của người lạ')).toBeTruthy();
-  });
-
-  it('bộ lọc "Bạn bè" khi bạn chưa đăng gì → mô tả riêng', async () => {
-    const { user } = renderApp('/', { seed: () => void (db.posts = db.posts.filter((p) => p.author.id === 's1')) });
-    await screen.findByText('Bài của người lạ');
-    await user.click(screen.getByRole('button', { name: 'Bạn bè' }));
-    expect(screen.getByText(/Bạn bè của bạn chưa đăng bài nào/)).toBeTruthy();
   });
 
   it('tải thêm: đủ trang đầu thì có nút "Xem thêm bài viết"; bấm → tải tiếp, hết thì báo đã xem hết', async () => {
@@ -72,7 +43,7 @@ describe('Bảng tin — hiển thị', () => {
     expect(await screen.findByText('Bài số 24')).toBeTruthy();
     expect(await screen.findByText('Bạn đã xem hết bài viết.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Xem thêm bài viết' })).toBeNull();
-    expect(calls.filter((c) => c.path.startsWith('/posts?')).map((c) => c.path)).toEqual(['/posts?limit=20', `/posts?limit=20&before=${db.posts[19].createdAt}`]); // tải tiếp từ bài cuối đang có
+    expect(calls.filter((c) => c.path.startsWith('/posts/recommended')).map((c) => c.path)).toEqual(['/posts/recommended?limit=20&skip=0', '/posts/recommended?limit=20&skip=20']); // trang kế bỏ qua 20 bài đã có
   });
 
   it('ít hơn 1 trang → không có nút tải thêm, báo đã xem hết', async () => {

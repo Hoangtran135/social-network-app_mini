@@ -59,6 +59,8 @@ export function postActionsPart(store: SocialStore) {
         const { wallOwner, ...fields } = data;
         const { post } = await api.post<{ post: Post }>('/posts', { ...fields, wallOwnerId: wallOwner?.id });
         setPosts((list) => [post, ...list]);
+        // Bài của chính mình hiện ngay đầu bảng tin (bài đăng lên tường người khác chỉ hiện ở trang cá nhân)
+        if (!wallOwner) setForYouPosts((list) => [post, ...list]);
         showToast(wallOwner ? `Đã đăng bài lên tường của ${wallOwner.name}!` : 'Đã đăng bài viết thành công!');
         return true;
       }, 'Không thể đăng bài viết.'),
@@ -102,6 +104,7 @@ export function postActionsPart(store: SocialStore) {
         const { post } = await api.post<{ post: Post }>(`/posts/${postId}/share`, message ? { message } : {});
         const addShare = (item: Post) => (item.id === postId ? { ...item, sharesCount: item.sharesCount + 1 } : item);
         setPosts((list) => [post, ...list.map(addShare)]);
+        setForYouPosts((list) => [post, ...list.map(addShare)]);
         showToast('Đã chia sẻ bài viết lên trang cá nhân của bạn!');
         return true;
       }, 'Không thể chia sẻ bài viết.'),

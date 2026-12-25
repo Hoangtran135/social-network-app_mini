@@ -27,12 +27,8 @@ interface ToastState extends ToastTarget {
 export function useSocialStore() {
   // ----- Bài viết -----
   const [posts, setPosts] = useState<Post[]>([]);
-  const [postsStatus, setPostsStatus] = useState<LoadStatus>('loading'); // trạng thái tải bảng tin lần đầu
-  const [hasMorePosts, setHasMorePosts] = useState(true);
-  const [isLoadingMorePosts, setIsLoadingMorePosts] = useState(false);
-  const [feedOldest, setFeedOldest] = useState(''); // thời điểm đăng của bài cũ nhất mà BẢNG TIN đã tải tới (xem feedPosts trong posts.ts)
   const [memoryPosts, setMemoryPosts] = useState<Post[]>([]); // trang Kỷ niệm
-  const [forYouPosts, setForYouPosts] = useState<Post[]>([]); // bảng tin "Dành cho bạn" (xếp theo sở thích)
+  const [forYouPosts, setForYouPosts] = useState<Post[]>([]); // bảng tin trang chủ (trộn bạn bè, đang theo dõi, sở thích; server xếp hạng)
   const [forYouStatus, setForYouStatus] = useState<LoadStatus>('loading');
   const [hasMoreForYou, setHasMoreForYou] = useState(false);
 
@@ -96,7 +92,7 @@ export function useSocialStore() {
   /** Gộp các bài vừa tải vào danh sách bài chung (bài đã có thì lấy bản mới). */
   const mergePosts = (fresh: Post[]) => setPosts((list) => [...fresh, ...list.filter((p) => !fresh.some((f) => f.id === p.id))]);
 
-  /** Sửa bài viết ở MỌI danh sách bài (danh sách chung, Kỷ niệm, "Dành cho bạn") vì một bài có thể nằm ở nhiều nơi. */
+  /** Sửa bài viết ở MỌI danh sách bài (danh sách chung, Kỷ niệm, bảng tin) vì một bài có thể nằm ở nhiều nơi. */
   const updatePosts = (change: (list: Post[]) => Post[]) => {
     setPosts(change);
     setMemoryPosts(change);
@@ -133,7 +129,7 @@ export function useSocialStore() {
     setConversations((list) => list.map((c) => (c.id === conversationId ? { ...c, lastMessage: message, updatedAt: message.createdAt } : c)));
 
   return {
-    posts, setPosts, postsStatus, setPostsStatus, hasMorePosts, setHasMorePosts, isLoadingMorePosts, setIsLoadingMorePosts, feedOldest, setFeedOldest,
+    posts, setPosts,
     memoryPosts, setMemoryPosts, forYouPosts, setForYouPosts, forYouStatus, setForYouStatus, hasMoreForYou, setHasMoreForYou,
     comments, setComments, stories, setStories,
     friends, setFriends, friendsStatus, setFriendsStatus, friendRequests, setFriendRequests, sentFriendRequests, setSentFriendRequests, following, setFollowing,

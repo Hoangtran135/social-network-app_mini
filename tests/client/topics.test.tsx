@@ -47,14 +47,13 @@ describe('Trang "Làm quen với bạn" (/welcome) sau khi đăng ký', () => {
     await waitFor(() => expect(calls.find((c) => c.method === 'PATCH' && c.path === '/users/me')?.body).toEqual({ interests: ['lam-dep', 'du-lich'], purposes: ['make-friends'], location: 'Đà Nẵng' }));
   });
 
-  it('lưu xong → vào bảng tin, mở sẵn tab "Dành cho bạn"; sở thích đã lưu vào tài khoản', async () => {
+  it('lưu xong → vào bảng tin (xếp theo sở thích vừa chọn); sở thích đã lưu vào tài khoản', async () => {
     const { user, location } = await open();
     await user.click(chip('Du lịch'));
     await submit(user);
     await waitFor(() => expect(location()).toBe('/'));
     expect(db.me.interests).toEqual(['du-lich']);
-    const forYouTab = await screen.findByRole('button', { name: 'Dành cho bạn' });
-    expect(forYouTab.getAttribute('aria-pressed')).toBe('true');
+    await feedLoaded();
     expect(calls.some((c) => c.path.startsWith('/posts/recommended'))).toBe(true);
   });
 
@@ -63,8 +62,7 @@ describe('Trang "Làm quen với bạn" (/welcome) sau khi đăng ký', () => {
     await user.click(screen.getByRole('button', { name: 'Bỏ qua' }));
     await waitFor(() => expect(location()).toBe('/'));
     expect(calls.some((c) => c.path === '/users/me')).toBe(false);
-    const allTab = await screen.findByRole('button', { name: 'Tất cả bài viết' });
-    expect(allTab.getAttribute('aria-pressed')).toBe('true'); // bỏ qua thì vẫn mở tab mặc định
+    expect(await feedLoaded()).toBeTruthy();
   });
 
   it('lưu lỗi → báo lỗi, ở lại trang, bấm lại thì lưu được', async () => {
@@ -143,20 +141,17 @@ describe('Nhãn chủ đề của bài', () => {
   });
 });
 
-describe('Bảng tin "Dành cho bạn"', () => {
+describe('Bảng tin trang chủ (một danh sách trộn chung)', () => {
   const openForYou = async (seed?: () => void) => {
     const ctx = renderApp('/', { seed });
     await feedLoaded();
-    await ctx.user.click(screen.getByRole('button', { name: 'Dành cho bạn' }));
     return ctx;
   };
 
-  it('bài trùng sở thích lên đầu kèm dòng "Vì bạn quan tâm …"; ô sắp xếp ẩn đi', async () => {
+  it('bài trùng sở thích lên đầu kèm dòng "Vì bạn quan tâm …"', async () => {
     await openForYou(() => void (db.me.interests = ['lam-dep']));
     expect(await screen.findByText('Vì bạn quan tâm Làm đẹp')).toBeTruthy();
     expect((document.querySelector('article') as HTMLElement).id).toBe('post-p3');
-    expect(screen.queryByLabelText('Sắp xếp bảng tin')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Dành cho bạn' }).getAttribute('aria-pressed')).toBe('true');
   });
 
   it('bài khám phá có nhãn "Khám phá chủ đề mới" (kèm tên chủ đề nếu bài có), và nhãn này thay cho dòng "Vì bạn quan tâm"', async () => {
@@ -175,37 +170,34 @@ describe('Bảng tin "Dành cho bạn"', () => {
 
   it('chưa có sở thích → vẫn có bài, không có dòng gợi ý; hết bài thì báo đã xem hết', async () => {
     await openForYou();
-    expect(await screen.findByText('Bạn đã xem hết bài viết gợi ý.')).toBeTruthy();
+    expect(await screen.findByText('Bạn đã xem hết bài viết.')).toBeTruthy();
     expect(screen.queryByText(/Vì bạn quan tâm/)).toBeNull();
     expect(document.querySelectorAll('article').length).toBeGreaterThan(0);
   });
 
   it('nhiều bài → "Xem thêm bài viết" nối thêm trang kế, không trùng bài', async () => {
     const { user } = await openForYou(() => {
-      const friendPost = db.posts.find((p) => p.author.id !== db.me.id)!; // bài của người khác (bài của mình không được gợi ý)
+      const friendPost = db.posts.find((p) => p.author.id !== db.me.id)!;
       for (let i = 0; i < 25; i++) db.posts.push({ ...friendPost, id: `x${i}`, content: `Bài thêm ${i}`, createdAt: new Date(Date.now() - (300 + i) * 60_000).toISOString() }); // cũ hơn các bài mẫu
     });
     const more = await screen.findByRole('button', { name: 'Xem thêm bài viết' });
     expect(document.querySelectorAll('article').length).toBe(20);
     await user.click(more);
-    const total = db.posts.filter((p) => !p.groupId && !p.kind && p.author.id !== db.me.id).length;
+    const total = db.posts.filter((p) => !p.groupId && !p.kind).length; // có cả bài của chính mình
     await waitFor(() => expect(document.querySelectorAll('article').length).toBe(total));
     expect(new Set([...document.querySelectorAll('article')].map((a) => a.id)).size).toBe(total);
-    expect(screen.getByText('Bạn đã xem hết bài viết gợi ý.')).toBeTruthy();
+    expect(screen.getByText('Bạn đã xem hết bài viết.')).toBeTruthy();
   });
 
-  it('không có bài nào → màn hình trống hướng dẫn chọn chủ đề', async () => {
-    const { user } = renderApp('/', { seed: () => void (db.posts = []) });
-    await user.click(await screen.findByRole('button', { name: 'Dành cho bạn' }));
-    expect(await screen.findByText('Chưa có gợi ý nào')).toBeTruthy();
+  it('không có bài nào → màn hình trống', async () => {
+    renderApp('/', { seed: () => void (db.posts = []) });
+    expect(await screen.findByText('Chưa có bài viết nào')).toBeTruthy();
   });
 
-  it('tải lỗi → màn hình lỗi, "Thử lại" tải lại được; quay lại tab khác vẫn dùng được', async () => {
-    const { user } = await openForYou(() => void db.failNext.add('GET /posts/recommended'));
+  it('tải lỗi → màn hình lỗi, "Thử lại" tải lại được', async () => {
+    const { user } = renderApp('/', { seed: () => void db.failNext.add('GET /posts/recommended') });
     await user.click(within(await screen.findByRole('alert')).getByRole('button', { name: 'Thử lại' }));
-    expect(await screen.findByText('Bạn đã xem hết bài viết gợi ý.')).toBeTruthy();
-    await user.click(screen.getByRole('button', { name: 'Tất cả bài viết' }));
-    expect(screen.getByLabelText('Sắp xếp bảng tin')).toBeTruthy();
+    expect(await screen.findByText('Bạn đã xem hết bài viết.')).toBeTruthy();
   });
 
   it('thả cảm xúc ở bài gợi ý → gọi server và hiện ngay trên thẻ', async () => {

@@ -36,7 +36,7 @@ async function renderSocial(seed?: () => void) {
       </AppProviders>
     </MemoryRouter>
   );
-  await waitFor(() => expect(social.posts.length).toBeGreaterThan(0));
+  await waitFor(() => expect(social.friends.length).toBeGreaterThan(0));
 }
 
 /** Chờ request bị đánh dấu lỗi đã thực sự được gửi đi (và đã bị trả lỗi). */
@@ -90,11 +90,11 @@ describe('Hàm trong SocialContext: API lỗi thì bỏ qua', () => {
     expect(social.memoryPosts).toEqual([]);
   });
 
-  it('dữ liệu ban đầu: story lỗi → story trống nhưng bảng tin vẫn có bài', async () => {
+  it('dữ liệu ban đầu: story lỗi → story trống nhưng danh sách bạn bè vẫn có', async () => {
     await renderSocial(() => db.failNext.add('GET /stories'));
     await failedRequestSent();
     expect(social.stories).toEqual([]);
-    expect(social.posts.length).toBeGreaterThan(0);
+    expect(social.friends.length).toBeGreaterThan(0);
   });
 });
 

@@ -95,7 +95,7 @@ export const EditProfilePage: React.FC = () => {
 
       <div className="card rounded-2xl p-5 sm:p-6 space-y-3">
         <h3 className="section-title">Chủ đề bạn quan tâm</h3>
-        <p className="text-xs text-slate-500">Dùng để gợi ý bài viết và bạn bè phù hợp ở mục "Dành cho bạn" (chọn tối đa 8).</p>
+        <p className="text-xs text-slate-500">Dùng để gợi ý bài viết và bạn bè phù hợp trên bảng tin (chọn tối đa 8).</p>
         <TopicPicker value={interests} onChange={setInterests} label="Chủ đề quan tâm" />
       </div>
 

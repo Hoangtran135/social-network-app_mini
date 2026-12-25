@@ -2,7 +2,6 @@ import { useEffect } from 'react';
 import { Conversation, Story, User } from '../../types';
 import { api } from '../../utils/api';
 import { SocialStore } from './store';
-import { loadFirstPosts } from './posts';
 import { loadFriendsData } from './friends';
 import { loadFirstNotifications } from './notifications';
 
@@ -28,7 +27,6 @@ export function useInitialLoad(store: SocialStore, myId?: string) {
       store.setComments({});
       store.setMessages({});
       store.setTyping({});
-      store.setPostsStatus('loading');
       store.setForYouStatus('loading');
       store.setNotificationsStatus('loading');
       store.setFriendsStatus('loading');
@@ -43,7 +41,6 @@ export function useInitialLoad(store: SocialStore, myId?: string) {
         // lỗi thì phần này để trống, các phần khác vẫn hiển thị
       }
     };
-    loadFirstPosts(store);
     load<{ users: User[] }>('/users/me/following', (d) => store.setFollowing(d.users));
     load<{ stories: Story[] }>('/stories', (d) => store.setStories(d.stories));
     loadFriendsData(store);

@@ -266,9 +266,9 @@ route('GET', '/posts/recommended', (_m, _b, q) => {
   const limit = Number(q.get('limit')) || 20;
   const mine = db.me.interests ?? [];
   const ranked = db.posts
-    // giống server: không gợi ý bài của chính mình, người bị chặn, bài đã ẩn, bài nhóm, reel
-    .filter((p) => !p.groupId && !p.kind && p.author.id !== db.me.id && !db.blocked.includes(p.author.id) && !db.hidden.includes(p.id))
-    .map((p) => ({ ...withSaved(p), matchedTopics: (p.topics ?? []).filter((t) => mine.includes(t)), why: ['Bài của bạn bè', 'Bài mới đăng'] }))
+    // giống server: có cả bài của chính mình; bỏ người bị chặn, bài đã ẩn, bài nhóm, reel
+    .filter((p) => !p.groupId && !p.kind && !db.blocked.includes(p.author.id) && !db.hidden.includes(p.id))
+    .map((p) => ({ ...withSaved(p), matchedTopics: (p.topics ?? []).filter((t) => mine.includes(t)) }))
     .sort((a, b) => b.matchedTopics.length - a.matchedTopics.length);
   return { posts: ranked.slice(skip, skip + limit), hasMore: skip + limit < ranked.length };
 });

@@ -13,7 +13,7 @@ import { addTo, toCountMap } from '../utils/counting';
 //   • họ thả cảm xúc bài của mình ................. +0,5
 //   • họ bình luận vào bài của mình ............... +1
 //   • mỗi tin nhắn mình gửi trong chat riêng với họ +0,2 (tối đa 4 điểm, để chat nhiều không lấn át hết)
-// Điểm càng cao = càng thân. Dùng để xếp: story, danh sách bạn bè / người liên hệ, bảng tin "Dành cho bạn" và Reels.
+// Điểm càng cao = càng thân. Dùng để xếp: story, danh sách bạn bè / người liên hệ, bảng tin trang chủ và Reels.
 
 const CLOSENESS_POINTS = {
   iReacted: 1,

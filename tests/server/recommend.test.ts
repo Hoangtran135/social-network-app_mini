@@ -6,6 +6,7 @@ import { buildApp, connectTestDb, disconnectTestDb, signUp, signUpWithProfile, a
 import { classifyText, topicsFor, topicLabel, topicIdByLabel, TOPIC_LIST } from '../../server/utils/topics';
 import { TOPICS as CLIENT_TOPICS } from '../../src/utils/topics';
 import { getInterestProfile } from '../../server/recommend';
+import { shuffleValue } from '../../server/recommend/posts';
 import { PostModel } from '../../server/models/Post';
 import { UserModel } from '../../server/models/User';
 
@@ -20,7 +21,7 @@ afterAll(disconnectTestDb);
 
 const api = (u: Pick<TestUser, 'token'>) => as(app, u);
 const post = async (u: TestUser, content: string, extra: Record<string, unknown> = {}) => (await api(u).post('/api/posts').send({ content, ...extra })).body.post as { id: string; topics: string[] };
-const recommended = async (u: Pick<TestUser, 'token'>, q = '') => (await api(u).get(`/api/posts/recommended${q}`)).body as { posts: { id: string; topics: string[]; matchedTopics: string[]; content: string }[]; hasMore: boolean };
+const recommended = async (u: Pick<TestUser, 'token'>, q = '?limit=100') => (await api(u).get(`/api/posts/recommended${q}`)).body as { posts: { id: string; topics: string[]; matchedTopics: string[]; content: string }[]; hasMore: boolean };
 /** Trả lời câu hỏi làm quen như trang /welcome: PATCH /api/users/me. */
 const answerWelcome = (u: TestUser, answers: Record<string, unknown>) => api(u).patch('/api/users/me').send(answers);
 
@@ -164,7 +165,7 @@ describe('Hồ sơ sở thích (getInterestProfile)', () => {
   });
 });
 
-describe('Bảng tin "Dành cho bạn" (/api/posts/recommended)', () => {
+describe('Bảng tin trang chủ (/api/posts/recommended)', () => {
   it('bài trùng sở thích đã chọn được đẩy lên đầu dù cũ hơn; kèm matchedTopics', async () => {
     const author = await signUp(app);
     const viewer = await signUpWithProfile(app, { interests: ['lam-dep'] });
@@ -181,14 +182,31 @@ describe('Bảng tin "Dành cho bạn" (/api/posts/recommended)', () => {
     }
   });
 
-  it('không gợi ý bài của chính người xem (kể cả bài đúng sở thích của họ)', async () => {
+  it('bảng tin trộn cả bài của chính người xem (lý do "Bài của bạn") cùng bài người khác', async () => {
     const author = await signUp(app);
     const viewer = await signUpWithProfile(app, { interests: ['lam-dep'] });
     const mine = await post(viewer, 'Mẹo trang điểm nhẹ nhàng đi học, kem chống nắng và son dưỡng');
     const theirs = await post(author, 'Chia sẻ cách chọn son dưỡng và kem lót cho da dầu');
-    const ids = (await recommended({ token: viewer.token }, '?limit=100')).posts.map((p) => p.id);
+    const { posts } = await recommended({ token: viewer.token }, '?limit=100');
+    const ids = posts.map((p) => p.id);
     expect(ids).toContain(theirs.id);
-    expect(ids).not.toContain(mine.id);
+    expect(ids).toContain(mine.id);
+    expect((posts.find((p) => p.id === mine.id) as { why?: string[] }).why).toEqual(['Bài của bạn']);
+  });
+
+  it('shuffleValue: số ngẫu nhiên 0..1, giữ nguyên trong cùng một giờ, đổi khi sang giờ khác', () => {
+    const hour = 60 * 60 * 1000;
+    const start = Date.UTC(2026, 11, 25, 8, 0, 0);
+    const values = Array.from({ length: 50 }, (_, i) => shuffleValue('viewer', `post${i}`, start));
+    for (const value of values) {
+      expect(value).toBeGreaterThanOrEqual(0);
+      expect(value).toBeLessThanOrEqual(1);
+    }
+    expect(new Set(values).size).toBeGreaterThan(40); // các bài nhận số khác nhau
+    expect(shuffleValue('viewer', 'post1', start + 59 * 60 * 1000)).toBe(values[1]); // cùng giờ → như cũ
+    const nextHour = Array.from({ length: 50 }, (_, i) => shuffleValue('viewer', `post${i}`, start + hour));
+    expect(nextHour).not.toEqual(values); // sang giờ khác → thứ tự ngẫu nhiên đổi
+    expect(shuffleValue('nguoi-khac', 'post1', start)).not.toBe(values[1]); // mỗi người xem một kiểu trộn
   });
 
   it('hay thích bài chủ đề nào thì chủ đề đó được ưu tiên (học từ hành vi, không cần chọn lúc đăng ký)', async () => {
@@ -213,6 +231,25 @@ describe('Bảng tin "Dành cho bạn" (/api/posts/recommended)', () => {
     const strangerPost = await post(stranger, 'Bài của người lạ');
     const ids = (await recommended(viewer)).posts.map((p) => p.id);
     expect(ids.indexOf(friendPost.id)).toBeLessThan(ids.indexOf(strangerPost.id));
+  });
+
+  it('hệ thống có hơn 300 bài mới của người lạ → bài cũ hơn của bạn bè và người đang theo dõi vẫn có trên bảng tin', async () => {
+    const friend = await signUp(app);
+    const followed = await signUp(app);
+    const stranger = await signUp(app);
+    const viewer = await signUp(app);
+    await befriend(app, viewer, friend);
+    await api(viewer).post(`/api/users/${followed.id}/follow`);
+    const friendPost = await post(friend, 'Bài cũ của bạn bè');
+    const followedPost = await post(followed, 'Bài cũ của người đang theo dõi');
+    // 320 bài công khai mới hơn của người lạ (ghi thẳng vào DB cho nhanh)
+    const later = Date.now() + 60_000;
+    const strangerPosts = Array.from({ length: 320 }, (_, i) => ({ author: new mongoose.Types.ObjectId(stranger.id), content: `Bài người lạ ${i}`, privacy: 'public', topics: [], createdAt: new Date(later + i * 1000) }));
+    await PostModel.insertMany(strangerPosts);
+    const ids = (await recommended(viewer, '?limit=100')).posts.map((p) => p.id);
+    await PostModel.deleteMany({ author: stranger.id }); // xoá ngay để không ảnh hưởng các test sau (bài "tương lai" luôn mới nhất)
+    expect(ids).toContain(friendPost.id);
+    expect(ids).toContain(followedPost.id);
   });
 
   it('người đang theo dõi (chưa kết bạn) được ưu tiên hơn người lạ dù bài cũ hơn một chút', async () => {
@@ -240,7 +277,13 @@ describe('Bảng tin "Dành cho bạn" (/api/posts/recommended)', () => {
     await api(author).post('/api/reels').send({ video: '/uploads/v.mp4', caption: 'reel' });
     const group = (await api(author).post('/api/groups').send({ name: 'Nhóm' })).body.group;
     await api(author).post(`/api/groups/${group.id}/posts`).send({ content: 'Bài trong nhóm' });
-    const contents = (await recommended(viewer)).posts.map((p) => p.content);
+    // DB test dùng chung, có phần ngẫu nhiên → đọc HẾT các trang thay vì chỉ trang đầu
+    const contents: string[] = [];
+    for (let skip = 0; ; skip += 100) {
+      const page = await recommended(viewer, `?limit=100&skip=${skip}`);
+      contents.push(...page.posts.map((p) => p.content));
+      if (!page.hasMore) break;
+    }
     expect(contents).toContain('Công khai thì thấy');
     for (const hiddenText of ['Chỉ bạn bè', 'Chỉ mình tôi', 'Bài của người bị chặn', 'Bài đã ẩn', 'Bài trong nhóm', 'reel']) expect(contents).not.toContain(hiddenText);
   });

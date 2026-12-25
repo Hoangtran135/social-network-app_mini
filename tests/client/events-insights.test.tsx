@@ -4,11 +4,11 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 vi.mock('../../src/utils/api', async () => (await import('./fakeServer')).apiModule);
 vi.mock('../../src/utils/socket', async () => (await import('./fakeServer')).socketModule);
 
-import { installBrowserStubs, renderApp, feedLoaded, screen, waitFor, within, act } from './harness';
+import { installBrowserStubs, renderApp, screen, waitFor, within, act } from './harness';
 import { db, calls, serverEmit } from './fakeServer';
 import type { GroupEvent, PageInsights } from '../../src/types';
 
-// "Vì sao tôi thấy bài này?", sự kiện của nhóm (RSVP, tạo, xoá, realtime) và thống kê của trang.
+// Sự kiện của nhóm (RSVP, tạo, xoá, realtime) và thống kê của trang.
 
 beforeEach(() => installBrowserStubs());
 
@@ -20,23 +20,6 @@ const openEvents = async (groupId = 'g1', seed?: () => void) => {
   await ctx.user.click(await screen.findByRole('button', { name: /Sự kiện/ }));
   return ctx;
 };
-
-describe('Vì sao tôi thấy bài này?', () => {
-  it('mọi bài gợi ý đều có nút; bấm hiện các lý do, bấm lại thì ẩn; không gợi ý bài của chính mình', async () => {
-    const { user } = renderApp('/');
-    await feedLoaded();
-    await user.click(screen.getByRole('button', { name: 'Dành cho bạn' }));
-    const [first] = await screen.findAllByRole('button', { name: /Vì sao tôi thấy bài này/ });
-    await user.click(first);
-    const list = screen.getByRole('list', { name: 'Lý do gợi ý' });
-    expect(within(list).getByText(/Bài của bạn bè/)).toBeTruthy();
-    expect(first.getAttribute('aria-expanded')).toBe('true');
-    await user.click(first);
-    expect(screen.queryByRole('list', { name: 'Lý do gợi ý' })).toBeNull();
-    expect(screen.getAllByRole('button', { name: /Vì sao tôi thấy bài này/ }).length).toBe(document.querySelectorAll('article').length);
-    for (const mine of db.posts.filter((p) => p.author.id === db.me.id)) expect(document.getElementById(`post-${mine.id}`)).toBeNull();
-  });
-});
 
 describe('Sự kiện của nhóm', () => {
   it('liệt kê sự kiện sắp diễn ra; tab "Đã qua" hiện sự kiện đã kết thúc không có nút phản hồi', async () => {

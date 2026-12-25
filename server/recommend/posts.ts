@@ -9,10 +9,13 @@ import { arrangePosts } from './arrange';
 import { Closeness, closenessLevel, getCloseness } from './closeness';
 import { DAY_MS, dislikeMatch, getInterestProfile, InterestProfile, interestMatch, likedTopics } from './profile';
 
-// CHẤM ĐIỂM BÀI VIẾT cho bảng tin "Dành cho bạn". Bài nào điểm cao thì lên trước:
+// CHẤM ĐIỂM BÀI VIẾT cho bảng tin trang chủ. Bài nào điểm cao thì lên trước:
 //
 //   điểm = 3 × hợp sở thích + 1,5 × quan hệ với người đăng + 1,5 × độ thân thiết + 2 × độ mới + tương tác + thịnh hành
-//          − 1,2 (nếu đã xem) − 2 × mức né chủ đề − điểm phạt spam
+//          + 1 × ngẫu nhiên − 1,2 (nếu đã xem) − 1,5 (nếu là bài của chính mình) − 2 × mức né chủ đề − điểm phạt spam
+//
+// Phần "ngẫu nhiên" làm bảng tin đổi thứ tự theo thời gian (trộn bài bạn bè / người theo dõi / theo sở thích),
+// nhưng giữ nguyên trong cùng một giờ để cuộn tải thêm trang không bị trùng hay sót bài.
 //
 // Mỗi thành phần (trừ tương tác, spam) nằm trong khoảng 0..1 nên các hệ số 3, 1,5, 2... chính là mức quan trọng của nó.
 
@@ -25,6 +28,8 @@ const IMPORTANCE = {
   trendingForNewcomer: 3, // người mới chưa có sở thích gì → dựa nhiều vào bài đang thịnh hành
   alreadySeen: 1.2,
   dislike: 2,
+  random: 1,
+  ownPost: 1.5, // bài của chính mình chỉ thỉnh thoảng hiện lại (bài vừa đăng thì giao diện đã tự đưa lên đầu)
 };
 
 /** Chống spam: mỗi báo cáo đang chờ xử lý trừ 1,5 điểm (tối đa 4); ai đăng dồn quá 5 bài thì mỗi bài vượt trừ 0,3 điểm (tối đa 2). */
@@ -46,6 +51,7 @@ export interface ScoredPost {
 
 /** Mọi thứ cần biết để chấm điểm, lấy một lần cho cả danh sách. */
 interface ScoringData {
+  viewerId: string;
   now: number;
   profile: InterestProfile;
   isNewcomer: boolean; // chưa có chủ đề nào yêu thích
@@ -87,6 +93,7 @@ async function loadScoringData(viewerId: string, posts: Doc[], declaredTopics: s
   }
 
   return {
+    viewerId,
     now,
     profile,
     isNewcomer: ![...profile.values()].some((points) => points > 0),
@@ -98,6 +105,24 @@ async function loadScoringData(viewerId: string, posts: Doc[], declaredTopics: s
     postsPerAuthor,
     maxHeat,
   };
+}
+
+/**
+ * Số "ngẫu nhiên" trong khoảng 0..1 cho một bài với một người xem, không đổi trong cùng một giờ
+ * (băm chuỗi người xem + bài + giờ hiện tại thành một số). Nhờ vậy tải trang 2, 3... vẫn khớp thứ tự với trang 1.
+ */
+export function shuffleValue(viewerId: string, postId: string, now: number) {
+  const hour = Math.floor(now / 3_600_000);
+  const text = `${viewerId}:${postId}:${hour}`;
+  let hash = 0;
+  for (let i = 0; i < text.length; i++) {
+    hash = (Math.imul(hash, 31) + text.charCodeAt(i)) >>> 0; // >>> 0: giữ trong phạm vi số nguyên không âm 32 bit
+  }
+  // Trộn bit lần cuối (bước "fmix" của MurmurHash): chỉ đổi 1 ký tự (vd giờ 8 → 9) cũng ra số khác hẳn
+  hash = Math.imul(hash ^ (hash >>> 16), 0x85ebca6b) >>> 0;
+  hash = Math.imul(hash ^ (hash >>> 13), 0xc2b2ae35) >>> 0;
+  hash = (hash ^ (hash >>> 16)) >>> 0;
+  return hash / 0xffffffff;
 }
 
 /** Điểm quan hệ với người đăng: bạn bè = 1, người mình theo dõi = 0,7, người lạ = 0. */
@@ -161,13 +186,16 @@ function scorePost(post: Doc, data: ScoringData): ScoredPost {
     IMPORTANCE.closeness * parts.closeness +
     IMPORTANCE.freshness * parts.freshness +
     trendingImportance * parts.heat +
+    IMPORTANCE.random * shuffleValue(data.viewerId, getId(post), data.now) +
     engagement -
     seenPenalty -
+    (authorId === data.viewerId ? IMPORTANCE.ownPost : 0) -
     IMPORTANCE.dislike * dislikeMatch(post.topics, data.profile) -
     spamPenalty(post, data);
 
   const matchedTopics = likedTopics(post.topics, data.profile);
-  return { post, score, matchedTopics, exploration: false, why: explain(matchedTopics, parts) };
+  const why = authorId === data.viewerId ? ['Bài của bạn'] : explain(matchedTopics, parts);
+  return { post, score, matchedTopics, exploration: false, why };
 }
 
 /** Xếp hạng các bài cho một người xem: chấm điểm từng bài, xếp điểm cao trước, rồi sắp lại cho đa dạng. */
