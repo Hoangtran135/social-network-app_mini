@@ -18,6 +18,7 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "db:seed-bulk": "tsx db/seedBulk.ts",
+    "db:seed-extras": "tsx db/seedExtras.ts",
     "make-admin": "tsx db/makeAdmin.ts"
   },
   "dependencies": {

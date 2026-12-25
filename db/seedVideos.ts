@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { topicIdByLabel } from '../server/utils/topics';
+import { topicIdByLabel, topicLabel } from '../server/utils/topics';
 import { sample } from './seedRandom';
 
 // Kho video ngắn THẬT cho dữ liệu mẫu: lấy từ Wikimedia Commons (giấy phép tự do), lưu sẵn trong db/seedVideos.json
@@ -43,6 +43,14 @@ export function nextVideo(topicLabel?: string) {
   if (!video) throw new Error('db/seedVideos.json chưa có video nào');
   used.add(video.url);
   return video.url;
+}
+
+/** Chủ đề (nhãn chữ thường, vd "du lịch") của một video trong kho; video không có trong kho thì trả về undefined. */
+export function videoTopic(url: string) {
+  for (const [topicId, videos] of Object.entries(VIDEOS_BY_TOPIC)) {
+    if (videos.some((video) => video.url === url)) return topicLabel(topicId).toLowerCase();
+  }
+  return undefined;
 }
 
 /** Tổng số video trong kho (để in ra cho biết). */

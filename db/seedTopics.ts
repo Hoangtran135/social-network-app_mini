@@ -118,7 +118,7 @@ export const TOPIC_DATA: Record<string, Topic> = {
       'Tuần thi cuối kỳ, mình áp dụng phương pháp Pomodoro 25 phút học – 5 phút nghỉ và hiệu quả hơn hẳn.',
       'Chia sẻ cách ghi chép bằng sơ đồ tư duy: nhớ lâu hơn và ôn bài cũng nhanh hơn nhiều.',
       'Vừa hoàn thành khoá học tiếng Anh online, mục tiêu tiếp theo là chứng chỉ IELTS 7.0.',
-      'Thư viện sáng nay yên tĩnh lắm, học một mạch được 4 tiếng. Cà phê và tai nghe chống ồn là đủ.',
+      'Sáng nay ôn thi cuối kỳ một mạch được 4 tiếng ở góc học tập yên tĩnh, tai nghe chống ồn là đủ.',
       'Ai có tài liệu ôn thi môn này chia sẻ mình với, cảm ơn cả nhà trước nhé!',
     ],
     imageTags: ['study', 'students', 'university', 'notebook', 'classroom'],
@@ -227,8 +227,6 @@ export const CITY_IMAGE_TAG: Record<string, string> = {
   'Nha Trang': 'beach', 'Đà Lạt': 'pine', 'Vũng Tàu': 'seaside', 'Hội An': 'lantern', 'Sa Pa': 'terraces', 'Phú Quốc': 'island',
 };
 
-/** Câu check-in nhắc đúng địa điểm. */
-export const CHECKIN_LINES = ['Đang có mặt tại {c}, không khí hôm nay thật dễ chịu!', 'Một ngày thong thả ở {c}, chụp vài tấm làm kỷ niệm.', 'Lần đầu ghé {c}, ấn tượng hơn mình tưởng nhiều.', 'Cuối tuần trốn lên {c} nạp lại năng lượng.'];
 export const CHECKIN_COMMENTS = ['Ở đó có gì ăn ngon không bạn?', 'Nhìn là muốn đến ngay!', 'Đi chơi vui nhé!', 'Chụp thêm ảnh đăng cho mọi người xem nhé.', 'Mình cũng từng đến, rất thích nơi đó.'];
 
 /** Bình luận chung cho bài không thuộc chủ đề nào (trạng thái ngắn, trích dẫn, chia sẻ, đăng tường). KHÔNG nhắc tới ảnh vì bài có thể không có ảnh. */
@@ -239,8 +237,32 @@ export const WALL_COMMENTS = ['Cảm ơn bạn nhiều nhé ❤️', 'Lâu quá 
 /** Ảnh thật theo từ khoá, lấy từ Wikimedia Commons và lưu sẵn trong db/seedImages.json. */
 const IMAGES: Record<string, string[]> = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'db', 'seedImages.json'), 'utf8'));
 
-/** URL ảnh đúng từ khoá; `n` chọn ảnh nào trong số ảnh của từ khoá đó (từ khoá chưa có ảnh thì lấy ảnh của từ khoá bất kỳ để không bao giờ vỡ). */
+/**
+ * Từ khoá gần nghĩa: kho ảnh đã bỏ những ảnh lạc đề (vd "reading" toàn ảnh thị trấn Reading ở Anh),
+ * nên từ khoá còn ít ảnh sẽ mượn thêm ảnh của từ khoá gần nghĩa này.
+ */
+const SIMILAR_TAG: Record<string, string> = {
+  arcade: 'videogame', gaming: 'gamingpc', tournament: 'esports',
+  baby: 'children', family: 'picnic', parents: 'children', mother: 'children', kindergarten: 'children',
+  coding: 'laptop', desk: 'laptop', gadget: 'smartphone',
+  film: 'cinema', movie: 'cinema', garden: 'succulent', hairstyle: 'beauty', microphone: 'headphones',
+  money: 'business', startup: 'business', pets: 'cat', pine: 'landscape', portrait: 'photography',
+  reading: 'bookshelf', street: 'cityscape', study: 'notebook', sunscreen: 'skincare',
+};
+
+/** Tất cả ảnh dùng được cho một từ khoá: ảnh của chính nó + ảnh của từ khoá gần nghĩa (nếu có). */
+export function imagesOfTag(tag: string) {
+  const own = IMAGES[tag] ?? [];
+  const similar = IMAGES[SIMILAR_TAG[tag]] ?? [];
+  return [...own, ...similar];
+}
+
+/** Mọi URL ảnh trong kho (để nhận ra ảnh cũ đã bị loại khỏi kho). */
+export const ALL_IMAGE_URLS = new Set(Object.values(IMAGES).flat());
+
+/** URL ảnh đúng từ khoá; `n` chọn ảnh nào trong số ảnh của từ khoá đó (không có ảnh nào thì lấy ảnh phong cảnh để không bao giờ vỡ). */
 export function imageUrl(tag: string, n: number) {
-  const list = IMAGES[tag]?.length ? IMAGES[tag] : Object.values(IMAGES).find((l) => l.length) ?? [];
+  let list = imagesOfTag(tag);
+  if (list.length === 0) list = imagesOfTag('landscape');
   return list[n % list.length];
 }

@@ -1,5 +1,6 @@
 import { chance, pick, rand, randInt, sample, weighted, daysAgo, DAY } from './seedRandom';
-import { TOPIC_DATA, TOPICS, GROUP_TOPIC, PAGE_IMAGE_TAG, PAGE_COMMENTS, CITY_IMAGE_TAG, CHECKIN_LINES, CHECKIN_COMMENTS, GENERAL_COMMENTS, WALL_COMMENTS, imageUrl } from './seedTopics';
+import { TOPIC_DATA, TOPICS, GROUP_TOPIC, PAGE_IMAGE_TAG, PAGE_COMMENTS, CITY_IMAGE_TAG, CHECKIN_COMMENTS, GENERAL_COMMENTS, WALL_COMMENTS, imageUrl } from './seedTopics';
+import { TOPIC_EXTRAS, checkinText, composeTopicText, pageAnnouncement, pollQuestion, quoteText, shortStatus } from './seedPhrases';
 import { nextVideo } from './seedVideos';
 
 export { TOPICS };
@@ -22,23 +23,23 @@ export const GROUP_NAMES = ['Hội yêu du lịch', 'Dân công nghệ', 'Ẩm t
 export const PAGE_NAMES = ['Tiệm bánh Hạnh Phúc', 'Cà phê Góc Phố', 'Tin công nghệ 24h', 'Nhà sách Trẻ', 'Phòng gym Fit+', 'Studio Ảnh Cưới', 'Quán phở Gia Truyền', 'Thời trang Minimal', 'Học viện Lập trình', 'Du lịch Việt Xanh', 'Cửa hàng Hoa Tươi', 'Podcast Chuyện Đêm', 'Nhạc viện Mini', 'Điện máy Số 1', 'Spa Thư Giãn', 'Nội thất Gỗ Ấm', 'Tiệm Sửa Xe Anh Ba', 'Kênh Review Phim', 'Trường Mầm Non Hoa Mai', 'Thú Y Pet Care'];
 
 // ---------- Mẫu câu ----------
-const SHORT_STATUSES = ['Thứ Hai rồi, cố lên cả nhà 💪', 'Mưa quá, ở nhà thôi ☔', 'Vừa xong deadline, thở phào 😮‍💨', 'Cà phê sáng và một ngày mới ☕', 'Đói quá, ai rủ đi ăn không? 🍜', 'Chúc mọi người cuối tuần vui vẻ!', 'Nhớ nhà ghê 🥲', 'Hôm nay là một ngày tuyệt vời ☀️', 'Đang nghe lại playlist cũ 🎧', 'Tập xong buổi chạy 5km 🏃', 'Cuối cùng cũng xong! 🎉', 'Ngủ sớm thôi nào 😴', 'Ai còn thức không?', 'Trời nóng chảy mỡ 🥵', 'Mới đổi kiểu tóc, mọi người thấy sao? 💇'];
-const QUOTES = ['"Hành trình vạn dặm bắt đầu từ một bước chân."', '"Điều quan trọng không phải là bạn ngã bao nhiêu lần, mà là bạn đứng dậy bao nhiêu lần."', '"Làm việc bạn yêu thích và bạn sẽ không phải làm việc ngày nào trong đời."', '"Hạnh phúc không phải đích đến, mà là cách ta đi."', '"Mỗi ngày là một trang giấy trắng, hãy viết thật đẹp."'];
-const WALL_MESSAGES = ['Chúc mừng sinh nhật bạn nhé! 🎂🎉', 'Lâu quá không gặp, cuối tuần cà phê nhé?', 'Cảm ơn bạn đã giúp mình hôm trước ❤️', 'Chúc mừng bạn nhận việc mới! 🎊', 'Nhớ bạn quá, bao giờ về chơi?'];
+const WALL_MESSAGES = ['Chúc mừng sinh nhật {name} nhé! 🎂🎉', 'Lâu quá không gặp {name}, cuối tuần cà phê nhé?', 'Cảm ơn {name} đã giúp mình hôm trước ❤️', 'Chúc mừng {name} nhận việc mới! 🎊', 'Nhớ {name} quá, bao giờ về chơi?', '{name} ơi, tuổi mới thật nhiều niềm vui nha 🎈', 'Chúc {name} một tuần làm việc suôn sẻ!', 'Ảnh hôm trước chụp đẹp ghê, gửi {name} nè 📸', 'Hôm nào rảnh qua nhà mình chơi nha {name}!', 'Chúc mừng {name} tốt nghiệp! 🎓'];
 const SHARE_MESSAGES = ['Hay quá nên chia sẻ lại!', 'Mọi người đọc thử nhé 👇', 'Đồng ý với quan điểm này.', 'Lưu lại để đọc sau.', 'Thông tin hữu ích cho ai cần.'];
 const OLD_VERSIONS = ['Bản nháp đầu tiên của bài viết này.', 'Mới đăng, sẽ bổ sung sau.', 'Viết vội quá, sửa lại cho rõ ý.'];
 const GROUP_QUESTIONS = ['Mọi người ơi, có ai biết chỗ nào tốt cho {t} không?', 'Mình mới tham gia nhóm, xin được chỉ giáo về {t} ạ!', 'Tuần này nhóm mình có buổi giao lưu về {t} không nhỉ?', 'Chia sẻ kinh nghiệm {t} của bạn trong 1 câu nào!'];
-const PAGE_ANNOUNCEMENTS = ['Khai trương chi nhánh mới! 🎉 Giảm {n}% cho 100 khách đầu tiên.', 'Thông báo lịch hoạt động tuần này, mời mọi người ghé thăm.', 'Sản phẩm mới đã có mặt! Xem chi tiết ở phần bình luận 👇', 'Cảm ơn {n}.000 lượt theo dõi! Tri ân bằng ưu đãi đặc biệt.', 'Câu chuyện đằng sau thương hiệu của chúng tôi.', 'Góc khách hàng chia sẻ: những phản hồi đáng nhớ nhất tháng này.'];
 const FEELINGS = ['hạnh phúc 😊', 'hào hứng 🌟', 'thư giãn ☕', 'tuyệt vời 🌄', 'biết ơn 🙏', 'mệt mỏi 😴'];
 export const REACTION_TYPES = ['like', 'love', 'haha', 'wow', 'sad', 'angry'] as const;
 
 // ---------- Story ----------
 export const STORY_GRADIENTS = ['from-indigo-500 via-purple-500 to-pink-500', 'from-amber-500 via-rose-500 to-purple-600', 'from-emerald-400 via-teal-500 to-cyan-600', 'from-blue-600 via-indigo-600 to-violet-800', 'from-rose-500 via-red-500 to-orange-500', 'from-slate-900 via-purple-900 to-slate-900'];
 export const STORY_EMOJIS = ['❤️', '🔥', '👏', '😮', '😂'] as const;
-const STORY_TEXTS = [...SHORT_STATUSES, ...QUOTES, 'Hôm nay ăn gì đây? 🤔', 'Góc làm việc của mình ✨', 'Chill cuối ngày 🌇', 'Cảm ơn mọi người đã động viên ❤️', 'Bắt đầu một tuần mới!'];
-/** Nội dung một story dạng chữ. */
+const STORY_TEXTS = ['Hôm nay ăn gì đây? 🤔', 'Góc làm việc của mình ✨', 'Chill cuối ngày 🌇', 'Cảm ơn mọi người đã động viên ❤️', 'Bắt đầu một tuần mới!'];
+/** Chữ trên story: câu ngắn có sẵn, trạng thái ngắn ghép hoặc một trích dẫn. */
 export function storyText() {
-  return pick(STORY_TEXTS);
+  const roll = rand();
+  if (roll < 0.3) return pick(STORY_TEXTS);
+  if (roll < 0.8) return shortStatus();
+  return quoteText();
 }
 
 // ---------- Dựng nội dung ----------
@@ -52,7 +53,7 @@ const REEL_COMMENTS = ['Video hay quá!', 'Quay đẹp ghê, bạn dựng bằng
 let imageSeq = 0; // đếm toàn cục: mỗi ảnh một khoá riêng nên không bị trùng ảnh
 
 /** `count` ảnh: ảnh đầu theo từ khoá của chính câu chú thích (`first`), các ảnh sau thêm từ khoá khác cùng chủ đề. */
-function imagesFor(first: string, others: string[], count: number) {
+export function imagesFor(first: string, others: string[], count: number) {
   const order = [first, ...sample(others.filter((t) => t !== first), count - 1)];
   return order.slice(0, count).map((tag) => imageUrl(tag, ++imageSeq));
 }
@@ -61,12 +62,15 @@ function imageCount() {
   return weighted([[1, 60], [2, 25], [3, 10], [4, 5]] as const);
 }
 
-/** Một câu chú thích về chủ đề (kèm từ khoá ảnh khớp với câu đó) + hashtag chủ đề (thường có) và vài hashtag chung. */
-function topicText(topic: string) {
+/**
+ * Một đoạn về chủ đề: câu chính (kèm từ khoá ảnh khớp với câu đó) ghép thêm câu mở đầu / kể thêm / kết (seedPhrases.ts)
+ * + hashtag chủ đề (thường có) và vài hashtag chung. Số cách ghép rất lớn nên các bài hầu như không trùng nhau.
+ */
+export function topicText(topic: string) {
   const { lines, lineTags } = TOPIC_DATA[topic];
   const i = Math.floor(rand() * lines.length);
-  const tags = chance(0.7) ? [hashtagOf(topic), ...sample(['#cuoctuan', '#chiase', '#vui'], randInt(0, 1))] : [];
-  return { text: [lines[i], ...tags].join(' '), imageTag: lineTags[i] };
+  const tags = chance(0.7) ? [hashtagOf(topic), ...sample(['#cuoctuan', '#chiase', '#vui', '#nhatky', '#camxuc'], randInt(0, 2))] : [];
+  return { text: [composeTopicText(topic, lines[i]), ...tags].join(' '), imageTag: lineTags[i] };
 }
 
 /** Bài về chủ đề: nội dung `text`, có ảnh với xác suất p (ảnh đầu khớp câu chú thích), kèm kho bình luận (thêm bình luận về ảnh nếu có ảnh). */
@@ -77,16 +81,44 @@ function topicPost(topic: string, p: number, { text, imageTag }: { text: string;
 
 /** Một reel: chú thích riêng của reel + hashtag chủ đề, và một video (chưa dùng) đúng chủ đề đó. */
 export function reelPost() {
-  const captions = ['Khoảnh khắc hôm nay 🎬', 'Chuyến đi cuối tuần ✈️', 'Làm cùng mình nhé!', 'POV: buổi sáng của mình ☕', 'Thử thách 30 ngày, ngày thứ {n}', 'Góc nhỏ yêu thích của mình 🌿', 'Mẹo nhanh cho người mới bắt đầu', 'Tiếng nhạc này nghe là nghiện 🎶', 'Review nhanh sau 1 tuần dùng', 'Cùng đi dạo phố nào 🚶'];
   const topic = pick(TOPICS);
-  const caption = pick(captions).replace('{n}', String(randInt(1, 30)));
-  return { content: `${caption} ${hashtagOf(topic)} #reel`, video: nextVideo(topic), comments: REEL_COMMENTS };
+  return { content: reelCaption(topic), video: nextVideo(topic), comments: REEL_COMMENTS };
+}
+
+/** Chú thích ngắn của reel; {n} là một con số ngẫu nhiên. */
+const REEL_CAPTIONS = [
+  'Khoảnh khắc hôm nay 🎬', 'Chuyến đi cuối tuần ✈️', 'Làm cùng mình nhé!', 'POV: buổi sáng của mình ☕', 'Thử thách 30 ngày, ngày thứ {n}',
+  'Góc nhỏ yêu thích của mình 🌿', 'Mẹo nhanh cho người mới bắt đầu', 'Tiếng nhạc này nghe là nghiện 🎶', 'Review nhanh sau {n} ngày dùng', 'Cùng đi dạo phố nào 🚶',
+  '{n} giây thư giãn mỗi ngày', 'Một ngày của mình trong {n} giây', 'Thử làm theo trend xem sao 😆', 'Hậu trường buổi quay hôm nay', 'Mẹo số {n} mà ít ai biết',
+];
+
+/** Chú thích reel về một chủ đề: câu ngắn + (đôi khi) một câu kể thêm của chủ đề + hashtag. */
+export function reelCaption(topic: string) {
+  const caption = pick(REEL_CAPTIONS).replace('{n}', String(randInt(2, 60)));
+  const extras = TOPIC_EXTRAS[topic] ?? [];
+  const parts = [caption];
+  if (extras.length > 0 && chance(0.5)) parts.push(pick(extras));
+  parts.push(`${hashtagOf(topic)} #reel`);
+  return parts.join(' ');
+}
+
+/** Câu hỏi kiểu cộng đồng về chủ đề: câu hỏi + (thường có) một câu kể hoàn cảnh của mình. */
+function groupQuestion(topic: string) {
+  const question = pick(GROUP_QUESTIONS).replace('{t}', topic);
+  const extras = TOPIC_EXTRAS[topic] ?? [];
+  if (extras.length === 0 || !chance(0.9)) return question;
+  return `${question} ${pick(extras)}`;
 }
 
 /** Bài trong nhóm: đúng chủ đề của nhóm; ~30% là câu hỏi kiểu cộng đồng (không ảnh), còn lại 75% có ảnh. */
 export function groupPost(groupName: string) {
   const topic = GROUP_TOPIC[groupName] ?? pick(TOPICS);
-  if (chance(0.3)) return { fields: { content: pick(GROUP_QUESTIONS).replace('{t}', topic) }, comments: TOPIC_DATA[topic].comments };
+  return groupPostAbout(topic);
+}
+
+/** Bài trong một nhóm có chủ đề `topic` (vd "du lịch"). */
+export function groupPostAbout(topic: string) {
+  if (chance(0.3)) return { fields: { content: groupQuestion(topic) }, comments: TOPIC_DATA[topic].comments };
   return topicPost(topic, 0.75, topicText(topic));
 }
 
@@ -94,7 +126,7 @@ export function groupPost(groupName: string) {
 export function pagePost(pageName: string) {
   const tag = PAGE_IMAGE_TAG[pageName] ?? 'shop';
   const images = chance(0.6) ? imagesFor(tag, [], 1) : undefined;
-  return { fields: { content: pick(PAGE_ANNOUNCEMENTS).replace('{n}', String(randInt(5, 50))), ...(images && { images }) }, comments: [...PAGE_COMMENTS, ...(images ? IMAGE_COMMENTS : [])] };
+  return { fields: { content: pageAnnouncement(pageName), ...(images && { images }) }, comments: [...PAGE_COMMENTS, ...(images ? IMAGE_COMMENTS : [])] };
 }
 
 /** Ngữ cảnh để dựng một bài thường. */
@@ -115,7 +147,7 @@ function normalPostBody({ authorId, userIds, names }: PostContext): Built {
   const topic = pick(TOPICS);
   switch (weighted(POST_KINDS)) {
     case 'short':
-      return { fields: { content: chance(0.25) ? pick(QUOTES) : pick(SHORT_STATUSES) }, comments: GENERAL_COMMENTS };
+      return { fields: { content: chance(0.25) ? quoteText() : shortStatus() }, comments: GENERAL_COMMENTS };
     case 'long': {
       const main = topicText(topic);
       const more = sample(TOPIC_DATA[topic].lines, randInt(1, 2));
@@ -132,7 +164,7 @@ function normalPostBody({ authorId, userIds, names }: PostContext): Built {
     case 'checkin': {
       const city = pick(CITIES);
       const images = chance(0.8) ? imagesFor(CITY_IMAGE_TAG[city], [], 1) : undefined;
-      return { fields: { content: pick(CHECKIN_LINES).replace('{c}', city), feeling: pick(FEELINGS), location: city, ...(images && { images }) }, comments: [...CHECKIN_COMMENTS, ...(images ? IMAGE_COMMENTS : [])] };
+      return { fields: { content: checkinText(city), feeling: pick(FEELINGS), location: city, ...(images && { images }) }, comments: [...CHECKIN_COMMENTS, ...(images ? IMAGE_COMMENTS : [])] };
     }
     case 'tagged':
       return topicPost(topic, 0.7, topicText(topic), { taggedUsers: sample(others, randInt(1, 3)) });
@@ -140,11 +172,19 @@ function normalPostBody({ authorId, userIds, names }: PostContext): Built {
       const source = pick(others);
       return { fields: { content: `${pick(SHARE_MESSAGES)}\n\n[Chia sẻ từ @${names.get(source)}]:\n${topicText(topic).text}` }, comments: GENERAL_COMMENTS };
     }
-    case 'wall':
-      return { fields: { content: pick(WALL_MESSAGES), wallOwner: pick(others) }, comments: WALL_COMMENTS };
+    case 'wall': {
+      const wallOwner = pick(others);
+      return { fields: { content: wallMessage(names.get(wallOwner)), wallOwner }, comments: WALL_COMMENTS };
+    }
     default:
       return topicPost(topic, 0.7, topicText(topic));
   }
+}
+
+/** Lời nhắn lên tường bạn bè, gọi tên người nhận (lấy tên cuối, vd "Nguyễn Văn An" → "An"). */
+export function wallMessage(fullName = '') {
+  const name = fullName.split(' ').pop() || 'bạn';
+  return pick(WALL_MESSAGES).replace('{name}', name);
 }
 
 /** Quyền riêng tư theo tỉ lệ: 70% công khai, 25% bạn bè, 5% chỉ mình tôi. roll = số ngẫu nhiên từ 0 tới 1. */
@@ -199,6 +239,13 @@ const POLL_BANK = [
   { question: 'Bạn dùng kem chống nắng bao lâu một lần?', options: ['Mỗi ngày', 'Khi đi nắng', 'Hiếm khi'] },
 ];
 
+/** Câu hỏi gốc trong POLL_BANK nằm trong nội dung bài thăm dò (bỏ câu dẫn / câu nói thêm); không thấy thì trả về nguyên nội dung. */
+export function basePollQuestion(content: string) {
+  const found = POLL_BANK.find((item) => content.includes(item.question));
+  if (found) return found.question;
+  return content;
+}
+
 /** Một bài thăm dò: câu hỏi làm nội dung, mỗi lựa chọn có số phiếu ngẫu nhiên từ các tài khoản cho trước. */
 export function pollPostFields(voters: string[]) {
   const { question, options } = pick(POLL_BANK);
@@ -206,7 +253,7 @@ export function pollPostFields(voters: string[]) {
   const buckets: string[][] = options.map(() => []);
   for (const voter of pool) buckets[randInt(0, options.length - 1)].push(voter);
   return {
-    content: question,
+    content: pollQuestion(question),
     poll: { options: options.map((text, i) => ({ text, votes: buckets[i] })), multiple: chance(0.15), endsAt: chance(0.3) ? new Date(Date.now() + randInt(1, 6) * DAY) : undefined },
   };
 }
