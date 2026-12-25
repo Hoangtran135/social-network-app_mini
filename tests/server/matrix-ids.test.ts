@@ -37,6 +37,7 @@ beforeAll(async () => {
   // Hội thoại + tin nhắn, story, reel
   real.conversation = (await api.post('/api/messages/conversations').send({ participantId: other.id })).body.conversation.id;
   real.message = (await api.post(`/api/messages/conversations/${real.conversation}/messages`).send({ content: 'chào' })).body.message.id;
+  real.groupChat = (await api.post('/api/messages/conversations').send({ participantIds: [other.id, stranger.id], name: 'Nhóm chat' })).body.conversation.id;
   real.story = (await api.post('/api/stories').send({ type: 'text', textContent: 'story' })).body.story.id;
   real.reel = (await api.post('/api/reels').send({ video: '/uploads/v.mp4' })).body.reel.id;
 
@@ -65,6 +66,7 @@ afterAll(disconnectTestDb);
 /** Id thật cho tham số `name` của route `path` (cùng tên ":id" nhưng mỗi nhóm route là một loại dữ liệu khác). */
 function realValueFor(path: string, name: string): string {
   if (name === 'userId') return other.id;
+  if (path.startsWith('/api/messages/conversations/:id/members')) return real.groupChat; // thêm / xoá thành viên chỉ có ở nhóm chat
   if (name === 'messageId') return real.message;
   if (name === 'eventId') return real.event;
   if (name === 'reportId') return real.groupReport;
@@ -90,6 +92,9 @@ function validBody(path: string): Record<string, unknown> {
     [/\/pin-comment$/, { commentId: real.comment }],
     [/\/api\/comments\/:id$/, { content: 'sửa' }],
     [/\/nickname$/, { userId: other.id, nickname: 'biệt danh' }],
+    [/\/conversations\/:id\/messages\/:messageId$/, { content: 'sửa' }],
+    [/\/mute$/, { muted: true }],
+    [/\/conversations\/:id\/members$/, { userIds: [admin.id] }],
     [/\/theme$/, { color: '#2563eb' }],
     [/\/conversations\/:id\/messages$/, { content: 'x' }],
     [/\/share-post$/, { postId: real.post }],

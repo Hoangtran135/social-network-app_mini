@@ -20,6 +20,20 @@ export function activityText(partner: { isOnline?: boolean; lastActive?: string 
   return 'Không hoạt động';
 }
 
+/** Cuộn tới một tin trong cửa sổ chat (tin chưa tải về máy thì thôi). */
+export function scrollToMessage(messageId: string) {
+  document.getElementById(`message-${messageId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+/** Dòng trích dẫn ngắn của một tin (tin được trả lời, tin được ghim). */
+export function quoteText(message: { content: string; isRecalled?: boolean; hasAttachment?: boolean; attachments?: unknown[] }) {
+  if (message.isRecalled) return 'Tin nhắn đã được thu hồi';
+  if (message.content) return message.content;
+  const hasFile = message.hasAttachment || !!message.attachments?.length;
+  if (hasFile) return 'Tệp đính kèm';
+  return '';
+}
+
 /** Trạng thái của tin mình gửi: đã xem > đã nhận > đã gửi. */
 export function deliveryStatus(message: Message) {
   if (message.isRead) return 'Đã xem';

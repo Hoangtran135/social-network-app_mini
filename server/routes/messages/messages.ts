@@ -1,12 +1,18 @@
 import { Request, Response, Router } from 'express';
 import { MessageModel } from '../../models/Message';
 import { PostModel } from '../../models/Post';
-import { validate, reactMessageSchema, sendMessageSchema, sharePostToChatSchema } from '../../validation';
-import { messageToJson, getId, Doc } from '../../format';
+import { UserModel } from '../../models/User';
+import { validate, reactMessageSchema, sendMessageSchema, sharePostToChatSchema, editMessageSchema } from '../../validation';
+import { conversationToJson, messageToJson, getId, Doc } from '../../format';
+import { containsRegex } from '../../utils/regex';
 import { canViewPost } from '../../rules/groupRules';
 import {
+  broadcastConversation,
   broadcastMessage,
+  CONVERSATION_POPULATE,
+  createSystemMessage,
   getMemberIds,
+  MESSAGE_POPULATE,
   markAsRead,
   requireMember,
   requireNotBlocked,
@@ -14,7 +20,8 @@ import {
   touchConversation,
 } from './helpers';
 
-// Tin nhắn trong một cuộc trò chuyện: đọc, gửi, chia sẻ bài viết, thu hồi, xoá với tôi, thả cảm xúc.
+// Tin nhắn trong một cuộc trò chuyện: đọc, gửi (có thể trả lời một tin), chia sẻ bài viết, sửa, thu hồi, xoá với tôi,
+// thả cảm xúc, ghim, tìm kiếm, xem kho ảnh / tệp đã gửi.
 
 export const chatMessagesRouter = Router();
 
@@ -30,7 +37,7 @@ function findMessage(req: Request) {
 async function sendMessage(req: Request, res: Response, data: Record<string, unknown>) {
   const { conversation } = res.locals;
   const message = await MessageModel.create({ conversation: conversation._id, sender: req.userId, readBy: [req.userId], ...data });
-  await message.populate('sender');
+  await message.populate(MESSAGE_POPULATE);
   await touchConversation(conversation._id);
   const json = messageToJson(message, getMemberIds(conversation));
   broadcastMessage(conversation, json, req.userId);
@@ -43,7 +50,7 @@ chatMessagesRouter.get('/conversations/:id/messages', requireMember, async (req,
   const newestFirst = await MessageModel.find({ conversation: conversation._id, deletedFor: { $ne: req.userId } })
     .sort({ createdAt: -1 })
     .limit(MAX_MESSAGES)
-    .populate('sender');
+    .populate(MESSAGE_POPULATE);
   await markAsRead(conversation, req.userId);
   const memberIds = getMemberIds(conversation);
   res.json({ messages: newestFirst.reverse().map((message: Doc) => messageToJson(message, memberIds)) });
@@ -55,10 +62,87 @@ chatMessagesRouter.post('/conversations/:id/read', requireMember, async (req, re
   res.json({ ok: true });
 });
 
-/** Gửi tin nhắn: chữ và / hoặc ảnh, video đính kèm. */
-chatMessagesRouter.post('/conversations/:id/messages', validate(sendMessageSchema), requireMember, requireNotBlocked, (req, res) =>
-  sendMessage(req, res, { content: req.body.content, attachments: req.body.attachments })
-);
+/** Gửi tin nhắn: chữ và / hoặc ảnh, video, ghi âm đính kèm. Có replyToId = trả lời một tin trong cùng cuộc trò chuyện. */
+chatMessagesRouter.post('/conversations/:id/messages', validate(sendMessageSchema), requireMember, requireNotBlocked, async (req, res) => {
+  const { content, attachments, replyToId } = req.body;
+  if (replyToId) {
+    const repliedMessage = await MessageModel.exists({ _id: replyToId, conversation: req.params.id });
+    if (!repliedMessage) return res.status(404).json({ error: 'Không tìm thấy tin nhắn được trả lời.' });
+  }
+  await sendMessage(req, res, { content, attachments, replyTo: replyToId });
+});
+
+/** Tìm tin nhắn theo nội dung (tối đa 50 tin, mới nhất trước). Bỏ tin đã thu hồi và tin mình đã "xoá với tôi". */
+chatMessagesRouter.get('/conversations/:id/messages/search', requireMember, async (req, res) => {
+  const query = typeof req.query.q === 'string' ? req.query.q.trim() : '';
+  if (!query) return res.json({ messages: [] });
+  const found = await MessageModel.find({
+    conversation: req.params.id,
+    kind: 'text',
+    isRecalled: false,
+    deletedFor: { $ne: req.userId },
+    content: containsRegex(query),
+  })
+    .sort({ createdAt: -1 })
+    .limit(50)
+    .populate(MESSAGE_POPULATE);
+  const memberIds = getMemberIds(res.locals.conversation);
+  res.json({ messages: found.map((message: Doc) => messageToJson(message, memberIds)) });
+});
+
+/** Kho ảnh, video, ghi âm đã gửi trong cuộc trò chuyện (mới nhất trước, tối đa 200 tệp). */
+chatMessagesRouter.get('/conversations/:id/media', requireMember, async (req, res) => {
+  const withFiles = await MessageModel.find({
+    conversation: req.params.id,
+    isRecalled: false,
+    deletedFor: { $ne: req.userId },
+    'attachments.0': { $exists: true },
+  })
+    .sort({ createdAt: -1 })
+    .limit(200)
+    .populate('sender');
+  const media = withFiles.flatMap((message: Doc) =>
+    message.attachments.map((file: Doc) => ({
+      type: file.type,
+      url: file.url,
+      name: file.name,
+      messageId: getId(message),
+      senderName: message.sender?.name,
+      createdAt: message.createdAt,
+    }))
+  );
+  res.json({ media: media.slice(0, 200) });
+});
+
+/** Sửa nội dung tin nhắn chữ của mình (tin đã thu hồi thì không sửa được). Mọi thành viên thấy nhãn "đã chỉnh sửa". */
+chatMessagesRouter.patch('/conversations/:id/messages/:messageId', validate(editMessageSchema), requireMember, requireNotBlocked, async (req, res) => {
+  const message = await findMessage(req);
+  if (!message) return res.status(404).json({ error: MESSAGE_NOT_FOUND });
+  if (getId(message.sender) !== req.userId) return res.status(403).json({ error: 'Bạn chỉ có thể sửa tin nhắn của chính mình.' });
+  if (message.isRecalled || message.kind !== 'text') return res.status(400).json({ error: 'Không thể sửa tin nhắn này.' });
+  message.content = req.body.content;
+  message.editedAt = new Date();
+  res.json({ message: await saveAndBroadcast(res.locals.conversation, message) });
+});
+
+/** Ghim / bỏ ghim một tin nhắn (mỗi cuộc trò chuyện ghim được 1 tin). Ghim tin đang ghim lần nữa = bỏ ghim. */
+chatMessagesRouter.post('/conversations/:id/messages/:messageId/pin', requireMember, requireNotBlocked, async (req, res) => {
+  const { conversation } = res.locals;
+  const message = await findMessage(req);
+  if (!message) return res.status(404).json({ error: MESSAGE_NOT_FOUND });
+  if (message.isRecalled || message.kind !== 'text') return res.status(400).json({ error: 'Không thể ghim tin nhắn này.' });
+
+  const isPinned = getId(conversation.pinnedMessage) === getId(message);
+  conversation.pinnedMessage = isPinned ? undefined : message._id;
+  await conversation.save();
+  await conversation.populate(CONVERSATION_POPULATE);
+  const actor = await UserModel.findById(req.userId);
+  const text = isPinned ? `${actor?.name} đã bỏ ghim một tin nhắn.` : `${actor?.name} đã ghim một tin nhắn.`;
+  const systemMessage = await createSystemMessage(conversation.id, req.userId, text);
+  broadcastConversation(conversation, req.userId);
+  broadcastMessage(conversation, messageToJson(systemMessage, getMemberIds(conversation)), req.userId);
+  res.json({ conversation: conversationToJson(conversation), systemMessage: messageToJson(systemMessage) });
+});
 
 /** Chia sẻ một bài viết vào chat, có thể kèm lời nhắn. */
 chatMessagesRouter.post('/conversations/:id/share-post', validate(sharePostToChatSchema), requireMember, requireNotBlocked, async (req, res) => {
@@ -80,7 +164,17 @@ chatMessagesRouter.delete('/conversations/:id/messages/:messageId', requireMembe
   message.attachments = [];
   message.sharedPostId = undefined;
   message.reactions = new Map();
-  res.json({ message: await saveAndBroadcast(res.locals.conversation, message) });
+  const json = await saveAndBroadcast(res.locals.conversation, message);
+
+  // Tin đang ghim bị thu hồi → bỏ ghim, báo cho mọi người để banner ghim biến mất
+  const { conversation } = res.locals;
+  if (getId(conversation.pinnedMessage) === getId(message)) {
+    conversation.pinnedMessage = undefined;
+    await conversation.save();
+    await conversation.populate(CONVERSATION_POPULATE);
+    broadcastConversation(conversation, req.userId);
+  }
+  res.json({ message: json });
 });
 
 /** "Xoá với tôi": ẩn tin nhắn khỏi phía mình, người khác vẫn thấy (khác với thu hồi). */

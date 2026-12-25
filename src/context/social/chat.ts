@@ -3,13 +3,14 @@ import { api } from '../../utils/api';
 import { getSocket } from '../../utils/socket';
 import { SocialStore } from './store';
 
-// PHẦN TIN NHẮN: danh sách hội thoại, tin nhắn của từng hội thoại, "đang gõ…", gửi / thu hồi / xoá phía mình / thả cảm xúc,
-// tạo chat 1-1 hoặc chat nhóm, biệt danh, màu chủ đề, gửi bài viết qua tin nhắn.
+// PHẦN TIN NHẮN: danh sách hội thoại, tin nhắn của từng hội thoại, "đang gõ…", gửi (có thể trả lời một tin) / sửa / thu hồi /
+// xoá phía mình / thả cảm xúc / ghim, tạo chat 1-1 hoặc chat nhóm, biệt danh, màu chủ đề, gửi bài viết qua tin nhắn.
+// Quản lý nhóm chat, tìm kiếm, kho tệp, tắt thông báo nằm ở chatTools.ts.
 
-const BASE = '/messages/conversations';
+export const BASE = '/messages/conversations';
 
 /** Server trả hội thoại đã cập nhật kèm tin nhắn hệ thống (vd "A đã đặt biệt danh..."). */
-interface ConversationChange {
+export interface ConversationChange {
   conversation: Conversation;
   systemMessage: Message;
 }
@@ -50,10 +51,11 @@ export function chatPart(store: SocialStore) {
       api.post(`${BASE}/${conversationId}/read`).catch(() => {});
     },
 
-    /** Gửi tin nhắn. Trả về true nếu thành công (nơi gọi dựa vào đó để giữ lại nội dung khi lỗi). */
-    sendMessage: (conversationId: string, content: string, attachments?: Message['attachments']) =>
+    /** Gửi tin nhắn (replyToId = trả lời một tin). Trả về true nếu thành công (nơi gọi dựa vào đó để giữ lại nội dung khi lỗi). */
+    sendMessage: (conversationId: string, content: string, attachments?: Message['attachments'], replyToId?: string) =>
       attempt(async () => {
-        const { message } = await api.post<{ message: Message }>(`${BASE}/${conversationId}/messages`, { content, attachments });
+        const body = { content, attachments, replyToId };
+        const { message } = await api.post<{ message: Message }>(`${BASE}/${conversationId}/messages`, body);
         upsertMessage(conversationId, message);
         setLastMessage(conversationId, message);
         return true;
@@ -83,7 +85,27 @@ export function chatPart(store: SocialStore) {
       attempt(async () => {
         const { message } = await api.delete<{ message: Message }>(`${BASE}/${conversationId}/messages/${messageId}`);
         updateMessage(conversationId, message);
+        // tin đang ghim bị thu hồi thì server đã bỏ ghim
+        const unpin = (c: Conversation) => (c.id === conversationId && c.pinnedMessage?.id === messageId ? { ...c, pinnedMessage: undefined } : c);
+        setConversations((list) => list.map(unpin));
       }, 'Không thể thu hồi tin nhắn.'),
+
+    /** Sửa nội dung tin của mình. Trả về true nếu thành công. */
+    editMessage: (conversationId: string, messageId: string, content: string) =>
+      attempt(async () => {
+        const { message } = await api.patch<{ message: Message }>(`${BASE}/${conversationId}/messages/${messageId}`, { content });
+        updateMessage(conversationId, message);
+        setConversations((list) => list.map((c) => (c.lastMessage?.id === messageId ? { ...c, lastMessage: message } : c)));
+        return true;
+      }, 'Không thể sửa tin nhắn.'),
+
+    /** Ghim / bỏ ghim một tin (ghim tin đang ghim = bỏ ghim). */
+    togglePinMessage: (conversationId: string, messageId: string) =>
+      attempt(async () => {
+        const d = await api.post<ConversationChange>(`${BASE}/${conversationId}/messages/${messageId}/pin`);
+        setConversations((list) => list.map((c) => (c.id === conversationId ? { ...c, pinnedMessage: d.conversation.pinnedMessage } : c)));
+        upsertMessage(conversationId, d.systemMessage);
+      }, 'Không thể ghim tin nhắn.'),
 
     reactToMessage: (conversationId: string, messageId: string, emoji: string) =>
       attempt(async () => {

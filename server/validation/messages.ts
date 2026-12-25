@@ -14,9 +14,14 @@ export const setNicknameSchema = z.object({ userId: id, nickname: text(60).optio
 export const sendMessageSchema = z.object({
   content: text(5000).default(''),
   attachments: z
-    .array(z.object({ type: z.enum(['image', 'file']), url, name: z.string().max(300), size: z.string().max(50).optional() }))
+    .array(z.object({ type: z.enum(['image', 'file', 'audio']), url, name: z.string().max(300), size: z.string().max(50).optional() }))
     .max(10)
     .optional(),
+  replyToId: id.optional(),
 });
+export const editMessageSchema = z.object({ content: text(5000).min(1, 'Nội dung tin nhắn không được để trống.') });
+export const muteSchema = z.object({ muted: z.boolean() });
+export const updateGroupChatSchema = z.object({ name: text(150).min(1).optional(), avatar: url.optional() });
+export const addChatMembersSchema = z.object({ userIds: z.array(id).min(1).max(50) });
 export const sharePostToChatSchema = z.object({ postId: id, message: text(2000).optional() });
 export const reactMessageSchema = z.object({ emoji: z.string().min(1).max(8).optional() });

@@ -9,6 +9,11 @@ import { isBlockedBetween } from '../../rules/privacyRules';
 
 export const CANNOT_MESSAGE = 'Không thể nhắn tin với người dùng này.';
 
+/** Khi đọc tin nhắn: kèm người gửi, và tin đang được trả lời (cùng người gửi tin đó) để hiện trích dẫn. */
+export const MESSAGE_POPULATE = ['sender', { path: 'replyTo', populate: { path: 'sender' } }];
+/** Khi đọc cuộc trò chuyện: kèm thành viên, tin đang ghim (cùng người gửi) và trang (nếu là tin nhắn với trang). */
+export const CONVERSATION_POPULATE = ['participants', { path: 'pinnedMessage', populate: { path: 'sender' } }, 'page'];
+
 /** Id các thành viên của cuộc trò chuyện. */
 export function getMemberIds(conversation: Doc): string[] {
   return conversation.participants.map(getId);
@@ -30,11 +35,18 @@ export const requireMember: RequestHandler = async (req, res, next) => {
   next();
 };
 
+/** Middleware (sau requireMember): chỉ dùng cho nhóm chat. */
+export const requireGroupChat: RequestHandler = (_req, res, next) => {
+  if (!res.locals.conversation.isGroup) return res.status(400).json({ error: 'Chỉ nhóm chat mới có chức năng này.' });
+  next();
+};
+
 /** Middleware (sau requireMember): chat 1-1 mà hai bên chặn nhau thì không gửi tin, đổi biệt danh / màu, thả cảm xúc được nữa. */
 export const requireNotBlocked: RequestHandler = async (req, res, next) => {
   const { conversation } = res.locals;
   const [otherId] = getOtherIds(conversation, req.userId);
-  if (!conversation.isGroup && (await isBlockedBetween(req.userId, otherId))) {
+  // Tin nhắn với trang: đã kiểm tra chặn lúc bắt đầu cuộc trò chuyện
+  if (!conversation.isGroup && !conversation.page && (await isBlockedBetween(req.userId, otherId))) {
     return res.status(403).json({ error: CANNOT_MESSAGE });
   }
   next();
@@ -73,7 +85,7 @@ export async function markAsRead(conversation: Doc, userId: string) {
 /** Lưu tin nhắn cũ vừa thay đổi (cảm xúc, thu hồi) và báo cho MỌI thành viên, kể cả mình (để các tab khác cũng cập nhật). */
 export async function saveAndBroadcast(conversation: Doc, message: Doc) {
   await message.save();
-  await message.populate('sender');
+  await message.populate(MESSAGE_POPULATE);
   const memberIds = getMemberIds(conversation);
   const json = messageToJson(message, memberIds);
   emitToUsers(memberIds, 'message:update', { conversationId: conversation.id, message: json });

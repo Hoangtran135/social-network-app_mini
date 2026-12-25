@@ -480,7 +480,74 @@ route('POST', '/messages/conversations/([^/]+)/read', (m) => {
   db.conversations.find((c) => c.id === m[1])!.unreadCount = 0;
   return { ok: true };
 });
-route('POST', '/messages/conversations/([^/]+)/messages', (m, b) => ({ message: addMessage(m[1], { content: b.content, attachments: b.attachments }) }));
+/** Trích dẫn rút gọn của một tin (giống server): dùng cho tin được trả lời và tin được ghim. */
+const quoteOf = (message: Message) => ({
+  id: message.id,
+  senderId: message.senderId,
+  senderName: message.senderName,
+  content: message.isRecalled ? '' : message.content,
+  hasAttachment: !message.isRecalled && !!message.attachments?.length,
+  isRecalled: !!message.isRecalled,
+});
+const findConversation = (id: string) => db.conversations.find((c) => c.id === id) || fail(404, 'Không tìm thấy cuộc trò chuyện.');
+const findChatMessage = (convId: string, id: string) => (db.messages[convId] || []).find((x) => x.id === id) || fail(404, 'Không tìm thấy tin nhắn.');
+const systemChange = (convId: string, content: string) => ({ conversation: findConversation(convId), systemMessage: addMessage(convId, { kind: 'system', senderId: '', content }) });
+route('POST', '/messages/conversations/([^/]+)/messages', (m, b) => {
+  const replied = b.replyToId ? (db.messages[m[1]] || []).find((x) => x.id === b.replyToId) || fail(404, 'Không tìm thấy tin nhắn được trả lời.') : undefined;
+  return { message: addMessage(m[1], { content: b.content, attachments: b.attachments, replyTo: replied && quoteOf(replied) }) };
+});
+route('GET', '/messages/conversations/([^/]+)/messages/search', (m, _b, q) => {
+  const text = (q.get('q') || '').trim().toLowerCase();
+  const found = (db.messages[m[1]] || []).filter((x) => text && x.kind !== 'system' && !x.isRecalled && x.content.toLowerCase().includes(text));
+  return { messages: [...found].reverse() };
+});
+route('GET', '/messages/conversations/([^/]+)/media', (m) => ({
+  media: (db.messages[m[1]] || [])
+    .filter((x) => !x.isRecalled)
+    .flatMap((x) => (x.attachments || []).map((a) => ({ type: a.type, url: a.url, name: a.name, messageId: x.id, senderName: x.senderName, createdAt: x.createdAt })))
+    .reverse(),
+}));
+route('PATCH', '/messages/conversations/([^/]+)/messages/([^/]+)', (m, b) => {
+  const message = findChatMessage(m[1], m[2]);
+  Object.assign(message, { content: b.content, editedAt: iso(0) });
+  return { message };
+});
+route('POST', '/messages/conversations/([^/]+)/messages/([^/]+)/pin', (m) => {
+  const conversation = findConversation(m[1]);
+  const message = findChatMessage(m[1], m[2]);
+  const isPinned = conversation.pinnedMessage?.id === message.id;
+  conversation.pinnedMessage = isPinned ? undefined : quoteOf(message);
+  return systemChange(m[1], isPinned ? `${db.me.name} đã bỏ ghim một tin nhắn.` : `${db.me.name} đã ghim một tin nhắn.`);
+});
+route('POST', '/messages/conversations/([^/]+)/mute', (m, b) => {
+  const conversation = findConversation(m[1]);
+  const others = (conversation.mutedBy || []).filter((id) => id !== db.me.id);
+  conversation.mutedBy = b.muted ? [...others, db.me.id] : others;
+  return { muted: b.muted };
+});
+route('PATCH', '/messages/conversations/([^/]+)', (m, b) => {
+  const conversation = findConversation(m[1]);
+  if (b.name) conversation.name = b.name;
+  if (b.avatar) conversation.avatar = b.avatar;
+  return systemChange(m[1], b.name ? `${db.me.name} đã đổi tên nhóm thành "${b.name}".` : `${db.me.name} đã đổi ảnh nhóm.`);
+});
+route('POST', '/messages/conversations/([^/]+)/members', (m, b) => {
+  const conversation = findConversation(m[1]);
+  const users = (b.userIds as string[]).map(byId).filter(Boolean) as User[];
+  conversation.participants = [...conversation.participants, ...users];
+  return systemChange(m[1], `${db.me.name} đã thêm ${users.map((u) => u.name).join(', ')} vào nhóm.`);
+});
+route('DELETE', '/messages/conversations/([^/]+)/members/([^/]+)', (m) => {
+  const conversation = findConversation(m[1]);
+  const target = conversation.participants.find((p) => p.id === m[2]) || fail(404, 'Người này không ở trong nhóm chat.');
+  conversation.participants = conversation.participants.filter((p) => p.id !== m[2]);
+  return systemChange(m[1], `${db.me.name} đã xoá ${target.name} khỏi nhóm.`);
+});
+route('POST', '/messages/conversations/([^/]+)/leave', (m) => {
+  findConversation(m[1]);
+  db.conversations = db.conversations.filter((c) => c.id !== m[1]);
+  return { ok: true };
+});
 route('POST', '/messages/conversations/([^/]+)/share-post', (m, b) => ({ message: addMessage(m[1], { sharedPostId: b.postId }) }));
 route('PATCH', '/messages/conversations/([^/]+)/nickname', (m, b) => {
   const conversation = db.conversations.find((c) => c.id === m[1])!;
@@ -499,6 +566,8 @@ route('PATCH', '/messages/conversations/([^/]+)/theme', (m, b) => {
 route('DELETE', '/messages/conversations/([^/]+)/messages/([^/]+)', (m) => {
   const message = db.messages[m[1]].find((x) => x.id === m[2])!;
   Object.assign(message, { isRecalled: true, content: '', attachments: undefined, reactions: undefined });
+  const conversation = db.conversations.find((c) => c.id === m[1]);
+  if (conversation?.pinnedMessage?.id === message.id) conversation.pinnedMessage = undefined; // tin đang ghim bị thu hồi → bỏ ghim
   return { message };
 });
 route('POST', '/messages/conversations/([^/]+)/messages/([^/]+)/delete-for-me', (m) => {
@@ -1007,7 +1076,11 @@ export const apiModule = {
     patch: (p: string, b?: unknown) => handle('PATCH', p, b),
     delete: (p: string) => handle('DELETE', p),
   },
-  uploadFile: async (file: File) => ({ url: `/uploads/${file.name}`, name: file.name, size: file.size }),
+  uploadFile: async (file: File) => {
+    // db.failNext.add('POST /upload') → lần tải tệp kế tiếp bị lỗi
+    if (db.failNext.delete('POST /upload')) throw new ApiError(500, 'Tải tệp lỗi giả lập');
+    return { url: `/uploads/${file.name}`, name: file.name, size: file.size };
+  },
 };
 
 const listeners = new Map<string, Set<(payload: unknown) => void>>();

@@ -64,14 +64,17 @@ export function chatEvents(store: SocialStore, myId: string, socket: Socket): Ev
       }
       reloadConversationsIfNew(conversationId);
       updateConversationPreview(conversationId, message, fromOther ? 1 : 0);
-      if (fromOther) {
+      // Cuộc trò chuyện đã tắt thông báo thì vẫn nhận tin, chỉ không hiện thông báo nổi
+      const conversation = conversationsRef.current.find((item) => item.id === conversationId);
+      const isMuted = !!conversation?.mutedBy?.includes(myId);
+      if (fromOther && !isMuted) {
         // Tin hệ thống ("A đã đổi màu chủ đề...") không có người gửi nên chỉ hiện nội dung
         const notice = message.kind === 'system' ? message.content : `${message.senderName}: ${messagePreview(message)}`;
         showToast(notice, 'info', undefined, { conversationId });
       }
     },
 
-    // Tin cũ vừa được thả cảm xúc / thu hồi
+    // Tin cũ vừa được thả cảm xúc / sửa / thu hồi
     'message:update': ({ conversationId, message }: { conversationId: string; message: Message }) => {
       updateMessage(conversationId, message);
     },
@@ -111,15 +114,28 @@ export function chatEvents(store: SocialStore, myId: string, socket: Socket): Ev
       });
     },
 
-    // Người kia đổi biệt danh / màu chủ đề / tên nhóm → cập nhật ngay, giữ nguyên tin cuối và số chưa đọc của mình
+    // Người kia đổi biệt danh / màu chủ đề / tên, ảnh nhóm / thành viên / tin ghim → cập nhật ngay,
+    // giữ nguyên tin cuối, số chưa đọc và cài đặt tắt thông báo của mình. Vừa được thêm vào nhóm chat → thêm vào danh sách.
     'conversation:update': ({ conversation: changed }: { conversation: Conversation }) => {
-      setConversations((list) =>
-        list.map((conversation) => {
+      setConversations((list) => {
+        const isKnown = list.some((conversation) => conversation.id === changed.id);
+        if (!isKnown) return [{ ...changed, unreadCount: 0 }, ...list];
+        return list.map((conversation) => {
           if (conversation.id !== changed.id) return conversation;
-          const { nicknames, themeColor, name, avatar } = changed;
-          return { ...conversation, nicknames, themeColor, name, avatar };
-        })
-      );
+          const { nicknames, themeColor, name, avatar, participants, pinnedMessage, createdById } = changed;
+          return { ...conversation, nicknames, themeColor, name, avatar, participants, pinnedMessage, createdById };
+        });
+      });
+    },
+
+    // Mình bị xoá khỏi nhóm chat → cuộc trò chuyện biến khỏi danh sách (và cửa sổ chat đang mở tự đóng)
+    'conversation:remove': ({ conversationId }: { conversationId: string }) => {
+      setConversations((list) => list.filter((conversation) => conversation.id !== conversationId));
+      setMessages((prev) => {
+        const rest = { ...prev };
+        delete rest[conversationId];
+        return rest;
+      });
     },
 
     // Ai đó online / offline → cập nhật trạng thái ở danh sách bạn bè, đang theo dõi và các hội thoại

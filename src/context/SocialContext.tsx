@@ -8,6 +8,7 @@ import { commentsPart } from './social/comments';
 import { storiesPart } from './social/stories';
 import { friendsPart } from './social/friends';
 import { chatPart } from './social/chat';
+import { chatToolsPart } from './social/chatTools';
 import { communityPart } from './social/community';
 import { reelsPart } from './social/reels';
 import { notificationsPart } from './social/notifications';
@@ -20,7 +21,7 @@ import { notificationsPart } from './social/notifications';
 //   store.ts          toàn bộ state + hàm tiện ích dùng chung (toast, attempt, cập nhật bài viết...)
 //   effects.ts        tải dữ liệu khi đăng nhập, ẩn người bị chặn
 //   realtime/         nhận sự kiện Socket.io (tin nhắn mới, thông báo, bài viết được sửa...)
-//   posts/ (loading.ts: tải bảng tin, actions.ts: đăng / sửa / xoá...), comments.ts, stories.ts, friends.ts, chat.ts,
+//   posts/ (loading.ts: tải bảng tin, actions.ts: đăng / sửa / xoá...), comments.ts, stories.ts, friends.ts, chat.ts, chatTools.ts,
 //   community.ts, reels.ts, notifications.ts
 //                     dữ liệu + hàm thao tác của từng phần
 
@@ -42,6 +43,7 @@ function useSocialState() {
     ...storiesPart(store, myId),
     ...friendsPart(store),
     ...chatPart(store),
+    ...chatToolsPart(store, myId),
     ...communityPart(store),
     ...reelsPart(store),
     ...notificationsPart(store),

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Plus, Search } from 'lucide-react';
+import { BellOff, Plus, Search } from 'lucide-react';
 import { useSocial } from '../../context/SocialContext';
 import { useAuth } from '../../context/AuthContext';
 import { useChatWindows } from '../../context/ChatWindowsContext';
@@ -111,7 +111,10 @@ export const ChatListDropdown: React.FC<ChatListDropdownProps> = ({ onClose }) =
                 <Avatar src={avatar} size="w-11 h-11" online={!c.isGroup && other?.isOnline} />
                 <div className="flex-1 min-w-0 text-xs">
                   <div className="flex justify-between gap-2">
-                    <b className="truncate text-slate-800">{title}</b>
+                    <b className="truncate text-slate-800 flex items-center gap-1">
+                      <span className="truncate">{title}</span>
+                      {c.mutedBy?.includes(currentUser?.id || '') && <BellOff aria-label="Đã tắt thông báo" className="w-3 h-3 shrink-0 text-slate-400" />}
+                    </b>
                     <span className="text-[11px] text-slate-400 shrink-0">{timeAgo(c.lastMessage?.createdAt || c.updatedAt)}</span>
                   </div>
                   <p className={`truncate ${c.unreadCount > 0 ? 'text-slate-800 font-semibold' : 'text-slate-400'}`}>
