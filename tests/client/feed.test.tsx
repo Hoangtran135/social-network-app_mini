@@ -264,8 +264,8 @@ describe('Thẻ bài viết — cảm xúc', () => {
 });
 
 describe('Thẻ bài viết — bình luận', () => {
-  const open = async (postId = 'p2') => {
-    const ctx = renderApp('/');
+  const open = async (postId = 'p2', seed?: () => void) => {
+    const ctx = renderApp('/', { seed });
     await feedLoaded();
     await ctx.user.click(within(post(postId)).getByRole('button', { name: 'Bình luận' }));
     return { ...ctx, card: within(post(postId)) };
@@ -305,13 +305,44 @@ describe('Thẻ bài viết — bình luận', () => {
     expect(calls.find((c) => c.path === '/comments' && c.method === 'POST')?.body).toMatchObject({ parentId: 'c1' });
   });
 
-  it('câu trả lời không có nút "Trả lời" (chỉ 2 cấp)', async () => {
+  it('bình luận lồng tối đa 3 cấp: trả lời câu cấp 3 thì câu mới vẫn ở cấp 3; xoá câu cấp 2 thì mất cả nhánh', async () => {
     const { user, card } = await open();
-    await user.click(await card.findByRole('button', { name: 'Trả lời' }));
-    await user.type(card.getByPlaceholderText('Trả lời Bạn Một...'), 'Rep');
+    await user.click((await card.findAllByRole('button', { name: 'Trả lời' }))[0]);
+    await user.type(card.getByPlaceholderText('Trả lời Bạn Một...'), 'Cấp hai');
     await user.click(card.getByRole('button', { name: 'Gửi trả lời' }));
-    await card.findByText('Rep');
-    expect(card.getAllByRole('button', { name: 'Trả lời' })).toHaveLength(1);
+    const level2 = (await card.findByText('Cấp hai')).closest('[id^="comment-"]') as HTMLElement;
+
+    // trả lời câu của chính mình: ô trống, không viết sẵn tên
+    await user.click(within(level2).getByRole('button', { name: 'Trả lời' }));
+    const input = within(level2).getByPlaceholderText(/^Trả lời /) as HTMLInputElement;
+    expect(input.value).toBe('');
+    await user.type(input, 'Cấp ba');
+    await user.click(within(level2).getByRole('button', { name: 'Gửi trả lời' }));
+    const level3 = (await card.findByText('Cấp ba')).closest('[id^="comment-"]') as HTMLElement;
+    expect(level2.contains(level3)).toBe(true);
+
+    await user.click(within(level3).getByRole('button', { name: 'Trả lời' }));
+    await user.type(within(level3).getByPlaceholderText(/^Trả lời /), 'Vẫn cấp ba');
+    await user.click(within(level3).getByRole('button', { name: 'Gửi trả lời' }));
+    const sibling = (await card.findByText('Vẫn cấp ba')).closest('[id^="comment-"]') as HTMLElement;
+    expect(level3.contains(sibling)).toBe(false);
+    expect(level2.contains(sibling)).toBe(true);
+
+    await user.click(within(level2).getAllByRole('button', { name: 'Xoá' })[0]);
+    await user.click(await screen.findByRole('button', { name: 'Đồng ý' }));
+    await waitFor(() => expect(card.queryByText('Cấp hai')).toBeNull());
+    expect(card.queryByText('Cấp ba')).toBeNull();
+    expect(card.queryByText('Vẫn cấp ba')).toBeNull();
+  });
+
+  it('trả lời câu trả lời của người khác thì ô viết sẵn tên người đó (giống Facebook)', async () => {
+    const seed = () => {
+      db.comments.push({ id: 'cr', postId: 'p2', author: makeUser('f1', 'Bạn Một'), content: 'Câu trả lời của bạn', createdAt: new Date().toISOString(), likes: [], parentId: 'c1' });
+    };
+    const { user, card } = await open('p2', seed);
+    const reply = (await card.findByText('Câu trả lời của bạn')).closest('[id^="comment-"]') as HTMLElement;
+    await user.click(within(reply).getByRole('button', { name: 'Trả lời' }));
+    expect((within(reply).getByPlaceholderText('Trả lời Bạn Một...') as HTMLInputElement).value).toBe('Bạn Một ');
   });
 
   it('thích / bỏ thích bình luận', async () => {

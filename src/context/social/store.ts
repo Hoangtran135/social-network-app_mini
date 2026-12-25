@@ -100,10 +100,15 @@ export function useSocialStore() {
   const changeCommentsCount = (postId: string, delta: number) =>
     updatePosts((list) => list.map((p) => (p.id === postId ? { ...p, commentsCount: Math.max(0, p.commentsCount + delta) } : p)));
 
-  /** Xoá một bình luận cùng các câu trả lời của nó khỏi màn hình; removedCount = số bình luận server đã xoá. */
+  /** Xoá một bình luận cùng các câu trả lời của nó (cả cấp 2 và cấp 3) khỏi màn hình; removedCount = số bình luận server đã xoá. */
   const removeComment = (postId: string, commentId: string, removedCount: number) => {
-    const isRemoved = (c: Comment) => c.id === commentId || c.parentId === commentId;
-    setComments((prev) => ({ ...prev, [postId]: (prev[postId] || []).filter((c) => !isRemoved(c)) }));
+    setComments((prev) => {
+      const list = prev[postId] || [];
+      const replyIds = list.filter((c) => c.parentId === commentId).map((c) => c.id);
+      const parentIds = [commentId, ...replyIds];
+      const isRemoved = (c: Comment) => c.id === commentId || (!!c.parentId && parentIds.includes(c.parentId));
+      return { ...prev, [postId]: list.filter((c) => !isRemoved(c)) };
+    });
     changeCommentsCount(postId, -removedCount);
   };
 

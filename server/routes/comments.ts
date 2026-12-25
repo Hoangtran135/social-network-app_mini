@@ -47,13 +47,19 @@ function commentNotice(content: string) {
 }
 
 /**
- * Tìm bình luận GỐC mà câu trả lời sẽ nằm dưới. Giao diện chỉ có 2 cấp, nên trả lời một câu trả lời vẫn xếp dưới bình luận gốc.
+ * Tìm bình luận mà câu trả lời sẽ nằm dưới. Bình luận có tối đa 3 cấp (gốc → trả lời → trả lời của trả lời):
+ * trả lời một bình luận cấp 3 thì câu mới vẫn nằm ở cấp 3, xếp dưới cùng bình luận cấp 2 với nó.
  * Trả về null nếu bình luận được trả lời không thuộc bài viết này.
  */
-async function findRootCommentId(parentId: string, postId: string): Promise<string | null> {
+async function findReplyParentId(parentId: string, postId: string): Promise<string | null> {
   const parent = await CommentModel.findById(parentId).select('post parent');
   if (!parent || getId(parent.post) !== postId) return null;
-  return parent.parent ? getId(parent.parent) : parentId;
+  if (!parent.parent) return parentId; // trả lời bình luận gốc → cấp 2
+
+  const grandParent = await CommentModel.findById(parent.parent).select('parent');
+  const parentIsLevel3 = !!grandParent?.parent;
+  if (parentIsLevel3) return getId(parent.parent);
+  return parentId; // trả lời bình luận cấp 2 → cấp 3
 }
 
 /** Những người gắn thẻ được: phải xem được bài; bài trong nhóm thì phải là thành viên (người ngoài không được nhận nội dung bình luận). */
@@ -72,12 +78,12 @@ commentsRouter.post('/', validate(createCommentSchema), async (req, res) => {
   if (!post || !(await canInteractPost(post, me))) return res.status(404).json({ error: 'Không tìm thấy bài viết.' });
   if (post.commentsDisabled) return res.status(403).json({ error: 'Chủ bài viết đã tắt bình luận.' });
 
-  const rootId = parentId ? await findRootCommentId(parentId, postId) : undefined; // undefined = đây là bình luận gốc
-  if (rootId === null) return res.status(400).json({ error: 'Bình luận được trả lời không thuộc bài viết này.' });
+  const replyParentId = parentId ? await findReplyParentId(parentId, postId) : undefined; // undefined = đây là bình luận gốc
+  if (replyParentId === null) return res.status(400).json({ error: 'Bình luận được trả lời không thuộc bài viết này.' });
   if (!content && !image) return res.status(400).json({ error: EMPTY_COMMENT });
 
   const taggedIds = await allowedTags(post, taggedUserIds, me);
-  const comment = await CommentModel.create({ post: postId, author: me, content, image, parent: rootId, taggedUsers: taggedIds });
+  const comment = await CommentModel.create({ post: postId, author: me, content, image, parent: replyParentId, taggedUsers: taggedIds });
   await comment.populate(['author', 'taggedUsers']);
   await PostModel.updateOne({ _id: post._id }, { $inc: { commentsCount: 1 } }); // $inc: nhiều người bình luận cùng lúc vẫn đếm đúng
 
@@ -95,7 +101,7 @@ commentsRouter.post('/', validate(createCommentSchema), async (req, res) => {
   res.json({ comment: json });
 });
 
-/** Xoá bình luận. Xoá bình luận gốc thì các câu trả lời của nó cũng bị xoá theo. */
+/** Xoá bình luận. Các câu trả lời bên dưới (cả cấp 2 và cấp 3) cũng bị xoá theo. */
 commentsRouter.delete('/:id', async (req, res) => {
   const me = req.userId;
   const comment = await CommentModel.findById(req.params.id);

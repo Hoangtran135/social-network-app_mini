@@ -101,6 +101,37 @@ describe('Trả lời bình luận', () => {
     expect(reply.body.comment.parentId).toBe(parent.id);
   });
 
+  it('tối đa 3 cấp: trả lời câu cấp 2 thành cấp 3; trả lời câu cấp 3 thì vẫn ở cấp 3 (cùng cha cấp 2)', async () => {
+    const a = await signUp(app);
+    const post = await createPost(app, a);
+    const root = (await comment(a, post.id, { content: 'gốc' })).body.comment;
+    const level2 = (await comment(a, post.id, { content: 'cấp 2', parentId: root.id })).body.comment;
+    const level3 = (await comment(a, post.id, { content: 'cấp 3', parentId: level2.id })).body.comment;
+    expect(level3.parentId).toBe(level2.id);
+    const replyToLevel3 = (await comment(a, post.id, { content: 'trả lời cấp 3', parentId: level3.id })).body.comment;
+    expect(replyToLevel3.parentId).toBe(level2.id);
+  });
+
+  it('xoá bình luận gốc thì xoá cả câu trả lời cấp 2 và cấp 3; xoá câu cấp 2 thì chỉ xoá nhánh của nó', async () => {
+    const a = await signUp(app);
+    const post = await createPost(app, a);
+    const root = (await comment(a, post.id)).body.comment;
+    const level2 = (await comment(a, post.id, { parentId: root.id })).body.comment;
+    const otherLevel2 = (await comment(a, post.id, { parentId: root.id })).body.comment;
+    await comment(a, post.id, { parentId: level2.id });
+    await comment(a, post.id, { parentId: otherLevel2.id });
+    expect(await countOf(a, post.id)).toBe(5);
+
+    const removeBranch = await as(app, a).delete(`/api/comments/${level2.id}`);
+    expect(removeBranch.body.removedCount).toBe(2);
+    expect(await countOf(a, post.id)).toBe(3);
+
+    const removeAll = await as(app, a).delete(`/api/comments/${root.id}`);
+    expect(removeAll.body.removedCount).toBe(3);
+    expect(await countOf(a, post.id)).toBe(0);
+    expect((await as(app, a).get(`/api/comments?postId=${post.id}`)).body.comments).toEqual([]);
+  });
+
   it('parentId thuộc BÀI KHÁC → 400', async () => {
     const a = await signUp(app);
     const post1 = await createPost(app, a);

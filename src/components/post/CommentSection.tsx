@@ -79,7 +79,11 @@ export const CommentSection: React.FC<CommentSectionProps> = ({ post, canManage,
           canManage={canManage}
         >
           {repliesOf(comment.id).map((reply) => (
-            <CommentItem key={reply.id} comment={reply} postId={post.id} canReply={false} canManage={canManage} />
+            <CommentItem key={reply.id} comment={reply} postId={post.id} level={2} canReply={!disabled} canManage={canManage}>
+              {repliesOf(reply.id).map((subReply) => (
+                <CommentItem key={subReply.id} comment={subReply} postId={post.id} level={3} canReply={!disabled} canManage={canManage} />
+              ))}
+            </CommentItem>
           ))}
         </CommentItem>
       ))}

@@ -420,12 +420,12 @@ describe('Bình luận', () => {
     expect(events['comment:delete']).toEqual([{ postId: post.id, commentId: root.id, removedCount: 3 }]);
   });
 
-  it('trả lời một câu trả lời → xếp dưới bình luận gốc (giao diện chỉ có 2 cấp)', async () => {
+  it('trả lời một câu trả lời → thành cấp 3, nằm dưới câu trả lời đó (bình luận có tối đa 3 cấp)', async () => {
     const a = await signUp(app);
     const post = await createPost(app, a);
     const root = await comment(a, post.id, { content: 'gốc' });
     const reply = await comment(a, post.id, { content: 'trả lời', parentId: root.id });
-    expect((await comment(a, post.id, { content: 'trả lời của trả lời', parentId: reply.id })).parentId).toBe(root.id);
+    expect((await comment(a, post.id, { content: 'trả lời của trả lời', parentId: reply.id })).parentId).toBe(reply.id);
   });
 
   it.each([

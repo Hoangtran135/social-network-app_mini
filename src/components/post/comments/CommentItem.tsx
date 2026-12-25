@@ -16,22 +16,27 @@ import { CommentEditForm } from './CommentEditForm';
 interface CommentItemProps {
   comment: Comment;
   postId: string;
+  level?: 1 | 2 | 3; // cấp của bình luận: 1 = bình luận gốc, 2 = trả lời, 3 = trả lời của trả lời
   canReply?: boolean;
   isPinned?: boolean; // bình luận này đang được ghim
   canManage?: boolean; // người xem quản lý bài: được ghim và xoá bình luận của người khác
-  children?: React.ReactNode; // các câu trả lời (chỉ bình luận gốc mới có)
+  children?: React.ReactNode; // các câu trả lời nằm ngay dưới bình luận này
 }
 
 interface ReplyFormProps {
   postId: string;
   comment: Comment;
+  mentionAuthor: boolean; // viết sẵn tên người được trả lời ở đầu ô
   onDone: () => void;
 }
 
-/** Ô trả lời một bình luận. Gửi lỗi thì giữ nguyên nội dung để không phải gõ lại. */
-const ReplyForm: React.FC<ReplyFormProps> = ({ postId, comment, onDone }) => {
+/**
+ * Ô trả lời một bình luận. Gửi lỗi thì giữ nguyên nội dung để không phải gõ lại.
+ * Giống Facebook: trả lời một câu trả lời của người khác thì ô viết sẵn tên người đó ở đầu, để rõ đang nói với ai.
+ */
+const ReplyForm: React.FC<ReplyFormProps> = ({ postId, comment, mentionAuthor, onDone }) => {
   const { addComment } = useSocial();
-  const [reply, setReply] = useState('');
+  const [reply, setReply] = useState(mentionAuthor ? `${comment.author.name} ` : '');
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!reply.trim()) return;
@@ -77,6 +82,7 @@ const CommentBubble: React.FC<CommentBubbleProps> = ({ comment }) => (
 export const CommentItem: React.FC<CommentItemProps> = ({
   comment,
   postId,
+  level = 1,
   canReply = true,
   isPinned = false,
   canManage = false,
@@ -87,7 +93,7 @@ export const CommentItem: React.FC<CommentItemProps> = ({
   const confirm = useConfirm();
   const [replying, setReplying] = useState(false);
   const [editing, setEditing] = useState(false);
-  const isReply = !!comment.parentId;
+  const isReply = level > 1;
   const isMine = currentUser?.id === comment.author.id;
   const reactions = reactionsOf(comment);
   const topEmojis = [...new Set(reactions.map((reaction) => reaction.type))]
@@ -125,7 +131,7 @@ export const CommentItem: React.FC<CommentItemProps> = ({
               {topEmojis} {reactions.length}
             </span>
           )}
-          {!isReply && canReply && (
+          {canReply && (
             <button onClick={() => setReplying(!replying)} className="hover:underline">
               Trả lời
             </button>
@@ -152,7 +158,7 @@ export const CommentItem: React.FC<CommentItemProps> = ({
           )}
         </div>
 
-        {replying && <ReplyForm postId={postId} comment={comment} onDone={() => setReplying(false)} />}
+        {replying && <ReplyForm postId={postId} comment={comment} mentionAuthor={isReply && !isMine} onDone={() => setReplying(false)} />}
         {children && <div className="mt-2.5 pl-2 space-y-2.5 border-l-2 border-slate-100">{children}</div>}
       </div>
     </div>

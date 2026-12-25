@@ -49,7 +49,10 @@ export async function removePage(page: Doc) {
  * Trả về số bình luận đã xoá (để giao diện trừ đúng con số đang hiện).
  */
 export async function removeComment(comment: Doc): Promise<{ removedCount: number }> {
-  const { deletedCount } = await CommentModel.deleteMany({ $or: [{ _id: comment._id }, { parent: comment._id }] });
+  // Bình luận có 3 cấp: xoá chính nó, các câu trả lời trực tiếp và các câu trả lời của những câu đó
+  const replies = await CommentModel.find({ parent: comment._id }).select('_id');
+  const parentIds = [comment._id, ...replies.map((reply: Doc) => reply._id)];
+  const { deletedCount } = await CommentModel.deleteMany({ $or: [{ _id: comment._id }, { parent: { $in: parentIds } }] });
   await PostModel.updateOne({ _id: comment.post, pinnedComment: comment._id }, { $unset: { pinnedComment: 1 } });
   const decrease = decreaseCounter('commentsCount', deletedCount);
   await PostModel.updateOne({ _id: comment.post }, decrease, { updatePipeline: true });

@@ -353,15 +353,23 @@ route('POST', '/posts/([^/]+)/share', (m, b) => {
 
 // ---------- Bình luận ----------
 route('GET', '/comments', (_m, _b, q) => ({ comments: db.comments.filter((c) => c.postId === q.get('postId')) }));
+/** Giống server: bình luận có tối đa 3 cấp; trả lời một bình luận cấp 3 thì câu mới xếp dưới bình luận cấp 2 của nó. */
+const replyParentId = (parentId?: string) => {
+  const parent = db.comments.find((c) => c.id === parentId);
+  const grandParent = db.comments.find((c) => c.id === parent?.parentId);
+  if (grandParent?.parentId) return parent?.parentId;
+  return parentId;
+};
 route('POST', '/comments', (_m, b) => {
   if (db.posts.find((p) => p.id === b.postId)?.commentsDisabled) fail(403, 'Chủ bài viết đã tắt bình luận.');
-  const comment: Comment = { id: nextId('c'), postId: b.postId, author: db.me, content: b.content, image: b.image, createdAt: iso(0), likes: [], parentId: b.parentId, taggedUsers: (b.taggedUserIds || []).map(byId).filter(Boolean) as User[] };
+  const comment: Comment = { id: nextId('c'), postId: b.postId, author: db.me, content: b.content, image: b.image, createdAt: iso(0), likes: [], parentId: replyParentId(b.parentId), taggedUsers: (b.taggedUserIds || []).map(byId).filter(Boolean) as User[] };
   db.comments.push(comment);
   return { comment };
 });
 route('DELETE', '/comments/([^/]+)', (m) => {
   const before = db.comments.length;
-  db.comments = db.comments.filter((c) => c.id !== m[1] && c.parentId !== m[1]); // xoá luôn câu trả lời
+  const replyIds = db.comments.filter((c) => c.parentId === m[1]).map((c) => c.id);
+  db.comments = db.comments.filter((c) => c.id !== m[1] && c.parentId !== m[1] && !replyIds.includes(c.parentId ?? '')); // xoá luôn câu trả lời cấp 2, 3
   return { ok: true, removedCount: before - db.comments.length };
 });
 route('PATCH', '/comments/([^/]+)', (m, b) => {
