@@ -8,7 +8,7 @@ import { installBrowserStubs, renderApp, screen, waitFor, within, fireEvent } fr
 import { db, calls, makeUser, apiModule } from './fakeServer';
 import type { NotificationItem } from '../../src/types';
 
-// Các trang: hồ sơ, bạn bè, thông báo, cài đặt, sửa hồ sơ, danh sách chặn, đã lưu, kỷ niệm.
+// Các trang: hồ sơ, bạn bè, thông báo, cài đặt, sửa hồ sơ, danh sách chặn, đã lưu.
 
 beforeEach(() => installBrowserStubs());
 type Ctx = ReturnType<typeof renderApp>;
@@ -506,7 +506,7 @@ describe('Trang Danh sách chặn', () => {
   });
 });
 
-describe('Trang Đã lưu và Kỷ niệm', () => {
+describe('Trang Đã lưu', () => {
   it('đã lưu: chỉ hiện bài đã lưu', async () => {
     renderApp('/saved', { seed: () => void (db.posts[0].isSaved = true) });
     expect(await screen.findByText('Bài của bạn một')).toBeTruthy();
@@ -524,16 +524,5 @@ describe('Trang Đã lưu và Kỷ niệm', () => {
     await screen.findByText('Bài của bạn một');
     await user.click(screen.getByRole('button', { name: 'Bỏ lưu bài viết' }));
     expect(await screen.findByText('Chưa có bài viết nào được lưu')).toBeTruthy();
-  });
-
-  it('kỷ niệm: hiện "1 năm trước, vào ngày này"', async () => {
-    renderApp('/memories');
-    expect(await screen.findByText('Kỷ niệm năm ngoái')).toBeTruthy();
-    expect(screen.getByText(/1 năm trước, vào ngày này/)).toBeTruthy();
-  });
-
-  it('không có kỷ niệm → màn hình trống', async () => {
-    renderApp('/memories', { seed: () => void (db.memories = []) });
-    expect(await screen.findByText('Chưa có kỷ niệm nào cho ngày hôm nay')).toBeTruthy();
   });
 });

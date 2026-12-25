@@ -17,7 +17,6 @@ const EXACT_TITLES: Record<string, string> = {
   '/friends': 'Bạn bè',
   '/notifications': 'Thông báo',
   '/saved': 'Đã lưu',
-  '/memories': 'Kỷ niệm',
   '/groups': 'Nhóm',
   '/pages': 'Trang',
   '/reels': 'Reels',

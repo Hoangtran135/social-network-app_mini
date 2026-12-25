@@ -43,7 +43,7 @@ function putBack(postId: string, oldList: Post[]) {
  * Server trả về bài viết đã cập nhật → replacePost thay bài đó trong mọi danh sách đang có trên máy.
  */
 export function postActionsPart(store: SocialStore) {
-  const { posts, setPosts, forYouPosts, setForYouPosts, memoryPosts, setMemoryPosts } = store;
+  const { posts, setPosts, forYouPosts, setForYouPosts } = store;
   const { attempt, showToast, replacePost, updatePosts, setToast } = store;
 
   /** Gọi một API trả về { post } rồi thay bài đó trên máy; trả về bài mới. */
@@ -142,10 +142,9 @@ export function postActionsPart(store: SocialStore) {
         const undo = () =>
           attempt(async () => {
             await api.delete(`/posts/${postId}/hide`);
-            // `posts`, `forYouPosts`, `memoryPosts` ở đây vẫn là danh sách lúc CHƯA ẩn bài
+            // `posts`, `forYouPosts` ở đây vẫn là danh sách lúc CHƯA ẩn bài
             setPosts(putBack(postId, posts));
             setForYouPosts(putBack(postId, forYouPosts));
-            setMemoryPosts(putBack(postId, memoryPosts));
             setToast(null);
           }, 'Không thể hoàn tác.');
 

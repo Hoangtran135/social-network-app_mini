@@ -572,7 +572,7 @@ describe('Navbar & sidebar', () => {
     const { user, location } = renderApp('/');
     await feedLoaded();
     await user.click(screen.getByRole('button', { name: 'Tài khoản' }));
-    for (const t of ['Bài viết đã lưu', 'Kỷ niệm', 'Cài đặt tài khoản']) expect(screen.getByText(t, { selector: 'a' })).toBeTruthy();
+    for (const t of ['Bài viết đã lưu', 'Cài đặt tài khoản']) expect(screen.getByText(t, { selector: 'a' })).toBeTruthy();
     await user.click(screen.getAllByRole('link', { name: 'Trang cá nhân' }).at(-1)!);
     expect(location()).toBe('/profile/u1');
   });

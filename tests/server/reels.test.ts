@@ -42,7 +42,7 @@ describe('Đăng reel', () => {
 });
 
 describe('Reel KHÔNG lọt ra ngoài mục Reels', () => {
-  it('không có ở bảng tin, lọc hashtag, kỷ niệm; không chia sẻ lên trang cá nhân được', async () => {
+  it('không có ở bảng tin, lọc hashtag; không chia sẻ lên trang cá nhân được', async () => {
     const a = await signUp(app);
     const b = await signUp(app);
     const reel = await mkReel(a, { caption: 'Reel riêng #bimat' });
@@ -51,7 +51,6 @@ describe('Reel KHÔNG lọt ra ngoài mục Reels', () => {
     expect(feed).toContain(normal.id);
     expect(feed).not.toContain(reel.id);
     expect(((await api(b).get('/api/posts?tag=bimat')).body.posts as { id: string }[]).map((p) => p.id)).toEqual([normal.id]);
-    expect((await api(a).get('/api/posts/memories')).body.posts).toEqual([]);
     const share = await api(b).post(`/api/posts/${reel.id}/share`).send({});
     expect(share.status).toBe(400);
     expect(share.body.error).toMatch(/Reel/);

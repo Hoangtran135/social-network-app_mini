@@ -26,7 +26,7 @@ export const makeUser = (id: string, name: string, extra: Partial<User> = {}): U
 interface Db {
   me: User; users: User[]; friends: string[]; posts: Post[]; comments: Comment[]; stories: Story[];
   requestsIn: FriendRequest[]; requestsOut: FriendRequest[]; conversations: Conversation[]; messages: Record<string, Message[]>;
-  notifications: NotificationItem[]; memories: Post[]; blocked: string[]; hidden: string[]; following: string[]; passwords: Record<string, string>; failNext: Set<string>; tokenExpired: boolean;
+  notifications: NotificationItem[]; blocked: string[]; hidden: string[]; following: string[]; passwords: Record<string, string>; failNext: Set<string>; tokenExpired: boolean;
   pages: Page[]; pageFollowers: User[]; pageFollows: string[]; pageAdmins: Record<string, string[]>;
   admin: AdminDb;
   suggestionReasons: Record<string, string[]>;
@@ -83,7 +83,6 @@ export function resetDb() {
       { id: 'n3', userId: 'u1', actor: f2, type: 'comment', content: 'đã bình luận bài viết của bạn', targetId: 'p2', targetType: 'post', isRead: true, createdAt: iso(50) },
       { id: 'n4', userId: 'u1', actor: f2, type: 'friend_accept', content: 'đã chấp nhận lời mời', targetId: 'f2', targetType: 'profile', isRead: true, createdAt: iso(70) },
     ],
-    memories: [post('mem1', me, 'Kỷ niệm năm ngoái', { createdAt: new Date(Date.now() - 365 * 86400000).toISOString() })],
     blocked: [],
     hidden: [],
     following: [],
@@ -287,7 +286,6 @@ route('GET', '/posts/recommended', (_m, _b, q) => {
     .sort((a, b) => b.matchedTopics.length - a.matchedTopics.length);
   return { posts: ranked.slice(skip, skip + limit), hasMore: skip + limit < ranked.length };
 });
-route('GET', '/posts/memories', () => ({ posts: db.memories }));
 route('GET', '/posts/([^/]+)', (m) => ({ post: withSaved(findPost(m[1])) }));
 route('POST', '/posts', (_m, b) => {
   const wall = b.wallOwnerId ? byId(b.wallOwnerId) : undefined;

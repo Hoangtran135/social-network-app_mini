@@ -14,12 +14,11 @@ function appendNew(list: Post[], newPosts: Post[]) {
 /** Các danh sách bài và hàm tải bài. */
 export function postLoadingPart(store: SocialStore) {
   const { posts, forYouPosts, setForYouPosts, setForYouStatus, setHasMoreForYou } = store;
-  const { memoryPosts, setMemoryPosts, mergePosts } = store;
+  const { mergePosts } = store;
 
   return {
     /** Mọi bài đã tải về máy, KHÔNG theo thứ tự: nơi nào dùng thì tự lọc và sắp xếp. */
     posts,
-    memoryPosts,
     forYouPosts,
     forYouStatus: store.forYouStatus,
     hasMoreForYou: store.hasMoreForYou,
@@ -47,15 +46,6 @@ export function postLoadingPart(store: SocialStore) {
         return { count: data.posts.length, total: data.total };
       } catch {
         return null;
-      }
-    },
-
-    loadMemoryPosts: async () => {
-      try {
-        const data = await api.get<{ posts: Post[] }>('/posts/memories');
-        setMemoryPosts(data.posts);
-      } catch {
-        // không tải được thì trang Kỷ niệm hiện trống
       }
     },
 

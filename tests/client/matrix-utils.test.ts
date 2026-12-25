@@ -31,7 +31,6 @@ const EXACT_TITLES: [path: string, title: string][] = [
   ['/friends', 'Bạn bè'],
   ['/notifications', 'Thông báo'],
   ['/saved', 'Đã lưu'],
-  ['/memories', 'Kỷ niệm'],
   ['/groups', 'Nhóm'],
   ['/pages', 'Trang'],
   ['/reels', 'Reels'],

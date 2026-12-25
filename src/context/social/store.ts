@@ -27,7 +27,6 @@ interface ToastState extends ToastTarget {
 export function useSocialStore() {
   // ----- Bài viết -----
   const [posts, setPosts] = useState<Post[]>([]);
-  const [memoryPosts, setMemoryPosts] = useState<Post[]>([]); // trang Kỷ niệm
   const [forYouPosts, setForYouPosts] = useState<Post[]>([]); // bảng tin trang chủ (trộn bạn bè, đang theo dõi, sở thích; server xếp hạng)
   const [forYouStatus, setForYouStatus] = useState<LoadStatus>('loading');
   const [hasMoreForYou, setHasMoreForYou] = useState(false);
@@ -92,10 +91,9 @@ export function useSocialStore() {
   /** Gộp các bài vừa tải vào danh sách bài chung (bài đã có thì lấy bản mới). */
   const mergePosts = (fresh: Post[]) => setPosts((list) => [...fresh, ...list.filter((p) => !fresh.some((f) => f.id === p.id))]);
 
-  /** Sửa bài viết ở MỌI danh sách bài (danh sách chung, Kỷ niệm, bảng tin) vì một bài có thể nằm ở nhiều nơi. */
+  /** Sửa bài viết ở MỌI danh sách bài (danh sách chung và bảng tin) vì một bài có thể nằm ở nhiều nơi. */
   const updatePosts = (change: (list: Post[]) => Post[]) => {
     setPosts(change);
-    setMemoryPosts(change);
     setForYouPosts(change);
   };
   const replacePost = (post: Post) => updatePosts((list) => list.map((p) => (p.id === post.id ? post : p)));
@@ -130,7 +128,7 @@ export function useSocialStore() {
 
   return {
     posts, setPosts,
-    memoryPosts, setMemoryPosts, forYouPosts, setForYouPosts, forYouStatus, setForYouStatus, hasMoreForYou, setHasMoreForYou,
+    forYouPosts, setForYouPosts, forYouStatus, setForYouStatus, hasMoreForYou, setHasMoreForYou,
     comments, setComments, stories, setStories,
     friends, setFriends, friendsStatus, setFriendsStatus, friendRequests, setFriendRequests, sentFriendRequests, setSentFriendRequests, following, setFollowing,
     conversations, setConversations, messages, setMessages, typing, setTyping, typingTimers, conversationsRef,

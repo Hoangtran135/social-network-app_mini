@@ -17,7 +17,7 @@ describe('Mọi API riêng tư đều yêu cầu đăng nhập', () => {
     ['get', '/api/auth/me'], ['post', '/api/auth/logout'],
     ['get', '/api/users'], ['get', `/api/users/${bogusId}`], ['patch', '/api/users/me'], ['patch', '/api/users/me/password'], ['get', '/api/users/me/blocked'],
     ['post', `/api/users/${bogusId}/block`], ['delete', `/api/users/${bogusId}/block`],
-    ['get', '/api/posts'], ['get', '/api/posts/memories'], ['get', `/api/posts/${bogusId}`], ['post', '/api/posts'],
+    ['get', '/api/posts'], ['get', `/api/posts/${bogusId}`], ['post', '/api/posts'],
     ['patch', `/api/posts/${bogusId}`], ['delete', `/api/posts/${bogusId}`], ['post', `/api/posts/${bogusId}/react`], ['post', `/api/posts/${bogusId}/pin`],
     ['post', `/api/posts/${bogusId}/save`], ['post', `/api/posts/${bogusId}/share`],
     ['get', '/api/comments'], ['post', '/api/comments'], ['delete', `/api/comments/${bogusId}`], ['post', `/api/comments/${bogusId}/react`],

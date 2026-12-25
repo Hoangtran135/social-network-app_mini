@@ -42,7 +42,6 @@ const MAIN_ROUTES: RouteCase[] = [
   { path: '/friends', heading: 'Bạn bè', tab: 'Bạn bè · SocialNet' },
   { path: '/notifications', heading: 'Thông báo', tab: 'Thông báo · SocialNet' },
   { path: '/saved', heading: 'Bài viết đã lưu', tab: 'Đã lưu · SocialNet' },
-  { path: '/memories', heading: 'Kỷ niệm', tab: 'Kỷ niệm · SocialNet' },
   { path: '/hashtag/dulich', heading: '#dulich', tab: 'Hashtag · SocialNet' },
   { path: '/groups', heading: 'Nhóm', tab: 'Nhóm · SocialNet' },
   { path: '/groups/g1', heading: 'Nhóm Công Khai', tab: 'Nhóm · SocialNet' },

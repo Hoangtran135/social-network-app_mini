@@ -1,11 +1,10 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import request from 'supertest';
 import type { Express } from 'express';
-import { PostModel } from '../../server/models/Post';
 import { buildApp, connectTestDb, disconnectTestDb, signUp, as, befriend, createPost, bogusId, TestUser } from './helpers';
 
 // Test bài viết: đăng / sửa / xoá, quyền riêng tư (công khai / bạn bè / chỉ mình tôi), bài lên tường, cảm xúc,
-// ghim, lưu, chia sẻ, kỷ niệm, phân trang, thông báo kèm theo.
+// ghim, lưu, chia sẻ, phân trang, thông báo kèm theo.
 
 let app: Express;
 beforeAll(async () => {
@@ -399,25 +398,3 @@ describe('Chia sẻ', () => {
   });
 });
 
-describe('Kỷ niệm', () => {
-  it('chỉ hiện bài MÌNH đăng đúng ngày + tháng hôm nay của các năm trước', async () => {
-    const a = await signUp(app);
-    const b = await signUp(app);
-    const now = new Date();
-    const sameDayLastYear = new Date(now.getFullYear() - 1, now.getMonth(), now.getDate(), 12);
-    const otherDayLastYear = new Date(now.getFullYear() - 1, now.getMonth(), now.getDate() === 1 ? 2 : 1, 12);
-    const memory = await PostModel.create({ author: a.id, content: 'kỷ niệm', createdAt: sameDayLastYear });
-    await PostModel.create({ author: a.id, content: 'ngày khác', createdAt: otherDayLastYear });
-    await PostModel.create({ author: b.id, content: 'của người khác', createdAt: sameDayLastYear });
-    await createPost(app, a, { content: 'hôm nay' });
-
-    const res = await as(app, a).get('/api/posts/memories');
-    expect(res.status).toBe(200);
-    expect(res.body.posts.map((p: { id: string }) => p.id)).toEqual([memory.id]);
-  });
-
-  it('không có kỷ niệm → mảng rỗng', async () => {
-    const a = await signUp(app);
-    expect((await as(app, a).get('/api/posts/memories')).body.posts).toEqual([]);
-  });
-});

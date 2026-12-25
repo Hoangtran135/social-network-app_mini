@@ -82,14 +82,6 @@ describe('Hàm trong SocialContext: API lỗi thì bỏ qua', () => {
     expect(db.failNext.size).toBe(0);
   });
 
-  it('tải Kỷ niệm lỗi → danh sách kỷ niệm vẫn trống', async () => {
-    await renderSocial();
-    db.failNext.add('GET /posts/memories');
-    await act(() => social.loadMemoryPosts());
-    expect(db.failNext.size).toBe(0);
-    expect(social.memoryPosts).toEqual([]);
-  });
-
   it('dữ liệu ban đầu: story lỗi → story trống nhưng danh sách bạn bè vẫn có', async () => {
     await renderSocial(() => db.failNext.add('GET /stories'));
     await failedRequestSent();

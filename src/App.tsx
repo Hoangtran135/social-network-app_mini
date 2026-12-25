@@ -18,7 +18,6 @@ import { NotificationsPage } from './pages/NotificationsPage';
 import { SettingsPage } from './pages/settings/SettingsPage';
 import { BlockedUsersPage } from './pages/settings/BlockedUsersPage';
 import { SavedPostsPage } from './pages/SavedPostsPage';
-import { MemoriesPage } from './pages/MemoriesPage';
 import { HashtagPage } from './pages/HashtagPage';
 import { GroupsPage } from './pages/GroupsPage';
 import { GroupPage } from './pages/GroupPage';
@@ -133,7 +132,6 @@ export const AppRoutes: React.FC = () => (
       <Route path="/friends" element={<FriendsPage />} />
       <Route path="/notifications" element={<NotificationsPage />} />
       <Route path="/saved" element={<SavedPostsPage />} />
-      <Route path="/memories" element={<MemoriesPage />} />
       <Route path="/hashtag/:tag" element={<HashtagPage />} />
       <Route path="/groups" element={<GroupsPage />} />
       <Route path="/groups/:id" element={<GroupPage />} />

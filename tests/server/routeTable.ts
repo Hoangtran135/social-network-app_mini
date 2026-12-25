@@ -59,7 +59,6 @@ export const USER_ROUTES: Route[] = [
   ['get', '/api/posts'],
   ['get', '/api/posts/saved'],
   ['get', '/api/posts/recommended'],
-  ['get', '/api/posts/memories'],
   ['post', '/api/posts'],
   ['get', '/api/posts/:id'],
   ['patch', '/api/posts/:id'],

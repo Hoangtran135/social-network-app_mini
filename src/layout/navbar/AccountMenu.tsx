@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Bookmark, Clapperboard, Clock, Flag, LogOut, Moon, Settings, ShieldCheck, Sun, User as UserIcon, UsersRound } from 'lucide-react';
+import { Bookmark, Clapperboard, Flag, LogOut, Moon, Settings, ShieldCheck, Sun, User as UserIcon, UsersRound } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import { DROPDOWN } from '../dropdown';
@@ -61,9 +61,6 @@ export const AccountMenu: React.FC<AccountMenuProps> = ({ open, onToggle, onClos
           </Link>
           <Link to="/saved" className={`${MENU_ITEM} text-slate-700 lg:hidden`}>
             <Bookmark className={ICON} /> Bài viết đã lưu
-          </Link>
-          <Link to="/memories" className={`${MENU_ITEM} text-slate-700 lg:hidden`}>
-            <Clock className={ICON} /> Kỷ niệm
           </Link>
           {currentUser?.role === 'admin' && (
             <Link to="/admin" className={`${MENU_ITEM} text-blue-600`}>

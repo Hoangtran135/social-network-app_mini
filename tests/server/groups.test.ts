@@ -691,13 +691,12 @@ describe('BÀI NHÓM KHÔNG LỌT RA NGOÀI (các route cũ phải đóng)', () 
     return { owner, member, stranger, g, post };
   }
 
-  it('không xuất hiện ở bảng tin, lọc hashtag, kỷ niệm — kể cả với chính tác giả và thành viên', async () => {
+  it('không xuất hiện ở bảng tin, lọc hashtag — kể cả với chính tác giả và thành viên', async () => {
     const { owner, member, stranger, post } = await setup();
     for (const u of [owner, member, stranger]) {
       expect(await feedIds(u)).not.toContain(post.id);
       expect(((await api(u).get('/api/posts?tag=bimat')).body.posts as unknown[]).length).toBe(0);
     }
-    expect((await api(member).get('/api/posts/memories')).body.posts).toEqual([]);
     const normal = await createPost(app, member, { content: 'bài thường' });
     expect(await feedIds(member)).toContain(normal.id);
   });

@@ -13,7 +13,6 @@ export function useInitialLoad(store: SocialStore, myId?: string) {
     if (!myId) {
       const listSetters = [
         store.setPosts,
-        store.setMemoryPosts,
         store.setForYouPosts,
         store.setStories,
         store.setFriends,

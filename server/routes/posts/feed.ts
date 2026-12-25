@@ -11,7 +11,7 @@ import { normalizeTag } from '../../utils/hashtags';
 import { rankPosts, ScoredPost } from '../../recommend';
 import { POPULATE } from './helpers';
 
-// Các DANH SÁCH bài viết: bảng tin, "Dành cho bạn", kỷ niệm, đã lưu.
+// Các DANH SÁCH bài viết: bảng tin, "Dành cho bạn", đã lưu.
 // Quyền xem được viết thẳng vào điều kiện tìm (filter) chứ không lọc sau khi lấy: nhờ vậy mỗi trang luôn đủ số bài.
 
 export const postFeedRouter = Router();
@@ -109,18 +109,6 @@ postFeedRouter.get('/recommended', async (req, res) => {
     feedSource: source,
   });
   res.json({ posts: ranked.slice(skip, skip + limit).map(toJson), hasMore: skip + limit < ranked.length });
-});
-
-/** Kỷ niệm: bài của mình đăng đúng ngày này của các năm trước. */
-postFeedRouter.get('/memories', async (req, res) => {
-  const now = new Date();
-  const startOfThisYear = new Date(now.getFullYear(), 0, 1);
-  const oldPosts = await PostModel.find({ ...NORMAL_POSTS, author: req.userId, createdAt: { $lt: startOfThisYear } })
-    .sort({ createdAt: -1 })
-    .populate(POPULATE);
-  const isSameDay = (date: Date) => date.getDate() === now.getDate() && date.getMonth() === now.getMonth();
-  const memories = oldPosts.filter((post: Doc) => isSameDay(post.createdAt));
-  res.json({ posts: memories.map((post: Doc) => postToJson(post, req.userId)) });
 });
 
 /** Bài viết mình đã lưu, mới nhất trước. total = tổng số bài đã lưu, để giao diện biết còn bài chưa tải. */

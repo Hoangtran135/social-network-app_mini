@@ -7,7 +7,7 @@ import { postInteractRouter } from './interact';
 import { postSettingsRouter } from './settings';
 
 // API bài viết (/api/posts), chia theo việc:
-//   feed.ts     — các danh sách: bảng tin, "Dành cho bạn", kỷ niệm, đã lưu
+//   feed.ts     — các danh sách: bảng tin, "Dành cho bạn", đã lưu
 //   manage.ts   — xem một bài, đăng bài, xoá bài
 //   edit.ts     — sửa bài (có lịch sử chỉnh sửa, có luật riêng cho bài trong nhóm)
 //   interact.ts — người xem tương tác: cảm xúc, bình chọn, lưu, ẩn, chia sẻ

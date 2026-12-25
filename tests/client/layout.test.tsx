@@ -41,7 +41,6 @@ describe('LeftSidebar — mục đang mở', () => {
     ['/profile/u1?tab=photos', ['Ảnh của tôi']], // KHÔNG được sáng cả "Trang cá nhân"
     ['/friends', ['Bạn bè & Lời mời']],
     ['/notifications', ['Thông báo']],
-    ['/memories', ['Kỷ niệm']],
     ['/saved', ['Đã lưu']],
     ['/settings', ['Cài đặt tài khoản']],
     ['/settings/profile', ['Cài đặt tài khoản']], // trang con của cài đặt
@@ -90,10 +89,10 @@ describe('LeftSidebar — mục đang mở', () => {
     expect(screen.getByText('99+')).toBeTruthy();
   });
 
-  it('đủ 8 lối tắt: bảng tin, cá nhân, bạn bè, thông báo, kỷ niệm, ảnh, đã lưu, cài đặt', () => {
+  it('đủ 7 lối tắt: bảng tin, cá nhân, bạn bè, thông báo, ảnh, đã lưu, cài đặt', () => {
     at('/', <LeftSidebar />);
     const hrefs = screen.getAllByRole('link').map((l) => l.getAttribute('href'));
-    expect(hrefs).toEqual(expect.arrayContaining(['/', '/profile/u1', '/friends', '/notifications', '/memories', '/profile/u1?tab=photos', '/saved', '/settings']));
+    expect(hrefs).toEqual(expect.arrayContaining(['/', '/profile/u1', '/friends', '/notifications', '/profile/u1?tab=photos', '/saved', '/settings']));
   });
 });
 
