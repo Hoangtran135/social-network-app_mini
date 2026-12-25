@@ -13,7 +13,6 @@ export const PUBLIC_ROUTES: Route[] = [
   ['post', '/api/auth/login'],
   ['post', '/api/auth/forgot-password'],
   ['post', '/api/auth/reset-password'],
-  ['post', '/api/auth/verify-email'],
 ];
 
 /** Chỉ quản trị viên hệ thống (role = admin). */
@@ -41,7 +40,6 @@ export const ADMIN_ROUTES: Route[] = [
 /** Cần đăng nhập (người dùng thường). */
 export const USER_ROUTES: Route[] = [
   // Tài khoản
-  ['post', '/api/auth/resend-verification'],
   ['post', '/api/auth/logout'],
   ['get', '/api/auth/me'],
   // Người dùng

@@ -25,7 +25,6 @@ const EXACT_TITLES: [path: string, title: string][] = [
   ['/register', 'Đăng ký'],
   ['/forgot-password', 'Quên mật khẩu'],
   ['/reset-password', 'Đặt lại mật khẩu'],
-  ['/verify-email', 'Xác minh email'],
   ['/settings/profile', 'Chỉnh sửa hồ sơ'],
   ['/settings', 'Cài đặt'],
   ['/settings/blocked', 'Danh sách chặn'],

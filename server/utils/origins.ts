@@ -9,7 +9,7 @@ export function allowedOrigins(): string[] {
 }
 
 /**
- * Địa chỉ trang web dùng để ghép liên kết trong email (đặt lại mật khẩu, xác minh email).
+ * Địa chỉ trang web dùng để ghép liên kết trong email (đặt lại mật khẩu).
  * KHÔNG tin header Origin / Host do client gửi: kẻ xấu có thể xin đặt lại mật khẩu cho người khác kèm "Origin: https://trang-gia.com",
  * nạn nhân bấm link trong email thì mã bí mật bay sang trang giả. Vì vậy chỉ dùng địa chỉ nằm trong danh sách đã cấu hình.
  */

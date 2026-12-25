@@ -7,7 +7,6 @@ import { MobileNav } from './MobileNav';
 import { PostFormModal } from '../components/post/PostFormModal';
 import { ChatWindowsLayer } from '../components/chat/ChatWindowsLayer';
 import { Toast } from '../components/common/Toast';
-import { VerifyEmailBanner } from '../components/common/VerifyEmailBanner';
 import { ErrorBoundary } from '../components/common/ErrorBoundary';
 import { BackToTopButton } from '../components/common/BackToTopButton';
 import { useMediaQuery } from '../hooks/useMediaQuery';
@@ -37,7 +36,6 @@ export const MainLayout: React.FC = () => {
   return (
     <div className="layout-root bg-page min-h-screen flex flex-col">
       <Navbar onOpenCreatePost={openCreatePost} />
-      <VerifyEmailBanner />
 
       {/* pb-24 trên điện thoại chừa chỗ cho thanh điều hướng dưới */}
       <main className="app-container flex-1 py-4 sm:py-6 pb-24 lg:pb-6">

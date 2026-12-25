@@ -64,7 +64,6 @@ const ROUTES: BodyRoute[] = [
   { method: 'post', path: '/api/auth/login', caller: 'anon', valid: () => ({ email: 'a@b.vn', password: 'x' }), invalid: [['email', 'sai'], ['password', ''], ['password', 'x'.repeat(201)]] },
   { method: 'post', path: '/api/auth/forgot-password', caller: 'anon', valid: () => ({ email: 'khongco@test.vn' }), invalid: [['email', ''], ['email', 'abc']] },
   { method: 'post', path: '/api/auth/reset-password', caller: 'anon', valid: () => ({ email: 'a@b.vn', token: 'sai', password: '123456' }), invalid: [['email', 'x'], ['token', ''], ['password', '1']] },
-  { method: 'post', path: '/api/auth/verify-email', caller: 'anon', valid: () => ({ email: 'a@b.vn', token: 'sai' }), invalid: [['email', 'x'], ['token', '']] },
   // ----- Hồ sơ -----
   { method: 'patch', path: '/api/users/me', valid: () => ({ bio: 'xin chào' }), invalid: [['name', ''], ['bio', 'b'.repeat(501)], ['avatar', 'javascript:alert(1)'], ['avatarFrame', 'tim'], ['birthDate', '2001-02-29'], ['relationship', 'secret'], ['website', 'w'.repeat(301)]] },
   { method: 'patch', path: '/api/users/me/password', valid: () => ({ currentPassword: 'sai-mat-khau', newPassword: '1234567' }), invalid: [['currentPassword', ''], ['newPassword', '123']] },

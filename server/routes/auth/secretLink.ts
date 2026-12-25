@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 
-// Mã bí mật trong link gửi qua email (đặt lại mật khẩu, xác minh email).
+// Mã bí mật trong link gửi qua email (đặt lại mật khẩu).
 //
 // Trong database KHÔNG lưu mã gốc mà chỉ lưu "bản băm" (hash) của nó. Từ bản băm không suy ngược ra được mã gốc,
 // nên dù database bị lộ thì kẻ xấu cũng không ghép được link. Khi người dùng bấm link: băm mã họ gửi lên rồi so với bản đã lưu.

@@ -87,13 +87,11 @@ function useAuthState() {
       setCurrentUser(null);
       disconnectSocket();
     },
-    /** Tải lại thông tin tài khoản từ server (vd sau khi xác minh email). Trả về emailVerified mới nhất. */
+    /** Tải lại thông tin tài khoản từ server (vd khi admin vừa đổi quyền của mình). */
     refreshUser: async () => {
       const { user } = await api.get<{ user: User }>('/auth/me');
       setCurrentUser(user);
-      return user.emailVerified;
     },
-    resendVerification: () => api.post('/auth/resend-verification'),
     /** Đổi mật khẩu: server đăng xuất mọi thiết bị khác và cấp token mới cho thiết bị này. Sai mật khẩu hiện tại → ném ApiError. */
     changePassword: async (currentPassword: string, newPassword: string) => {
       const { token } = await api.patch<{ token: string }>('/users/me/password', { currentPassword, newPassword });

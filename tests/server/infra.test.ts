@@ -82,37 +82,12 @@ describe('sendPasswordResetEmail', () => {
   });
 });
 
-describe('sendVerificationEmail', () => {
-  const loadVerify = async () => (await import('../../server/services/email')).sendVerificationEmail;
-
-  it('chưa cấu hình SMTP (phát triển) → in link ra console', async () => {
-    SMTP_KEYS.forEach((k) => delete process.env[k]);
-    process.env.NODE_ENV = 'development';
-    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
-    await (await loadVerify())('a@b.vn', 'https://x/verify-email?token=t');
-    expect(log).toHaveBeenCalledWith(expect.stringContaining('link xác minh email cho a@b.vn: https://x/verify-email?token=t'));
-  });
-
-  it('môi trường test → im lặng (không in link)', async () => {
+describe('sendPasswordResetEmail ở môi trường test', () => {
+  it('chưa cấu hình SMTP → im lặng (không in link)', async () => {
     SMTP_KEYS.forEach((k) => delete process.env[k]);
     const log = vi.spyOn(console, 'log').mockImplementation(() => {});
-    await (await loadVerify())('a@b.vn', 'https://x');
+    await (await import('../../server/services/email')).sendPasswordResetEmail('a@b.vn', 'https://x');
     expect(log).not.toHaveBeenCalled();
-  });
-
-  it('production chưa có SMTP → báo lỗi', async () => {
-    SMTP_KEYS.forEach((k) => delete process.env[k]);
-    process.env.NODE_ENV = 'production';
-    await expect((await loadVerify())('a@b.vn', 'https://x')).rejects.toThrow('SMTP is not configured');
-  });
-
-  it('có SMTP → gửi mail xác minh có link và hạn 24 giờ', async () => {
-    Object.assign(process.env, { SMTP_HOST: 'smtp.test', SMTP_FROM: 'App <no-reply@test.vn>' });
-    await (await loadVerify())('moi@test.vn', 'https://app/verify-email?token=abc');
-    const mail = sendMail.mock.calls[0][0];
-    expect(mail).toMatchObject({ to: 'moi@test.vn', from: 'App <no-reply@test.vn>', subject: 'Xác minh email SocialNet' });
-    expect(mail.html).toContain('https://app/verify-email?token=abc');
-    expect(mail.html).toContain('24 giờ');
   });
 });
 

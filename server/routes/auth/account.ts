@@ -2,18 +2,16 @@ import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import { UserModel } from '../../models/User';
 import { createToken, requireAuth, BANNED_MESSAGE } from '../../jwtAuth';
-import { siteOrigin } from '../../utils/origins';
 import { escapeRegex } from '../../utils/regex';
 import { isConnected } from '../../socketServer';
 import { meToJson } from '../../format';
 import { validate, registerSchema, loginSchema } from '../../validation';
-import { sendVerificationLink } from './verifyEmail';
 
 // Đăng ký, đăng nhập, đăng xuất, lấy thông tin của mình.
 
 export const accountRouter = Router();
 
-/** Đăng ký tài khoản: tạo xong thì đăng nhập luôn (trả về token) và gửi email xác minh. */
+/** Đăng ký tài khoản: tạo xong thì đăng nhập luôn (trả về token). */
 accountRouter.post('/register', validate(registerSchema), async (req, res) => {
   const { name, username, email, password, interests = [], purposes = [], location } = req.body;
 
@@ -33,9 +31,7 @@ accountRouter.post('/register', validate(registerSchema), async (req, res) => {
     purposes: [...new Set<string>(purposes)],
     location,
     isOnline: true,
-    emailVerified: false,
   });
-  await sendVerificationLink(user, siteOrigin(req));
   res.json({ token: createToken(user.id), user: meToJson(user) });
 });
 

@@ -30,7 +30,6 @@ export function adminUserToJson(user: Doc) {
     banReason: user.banReason,
     bannedAt: toIsoString(user.bannedAt),
     isOnline: !!user.isOnline,
-    emailVerified: user.emailVerified !== false,
     joinDate: toIsoString(user.joinDate),
     lastActive: toIsoString(user.lastActive),
   };

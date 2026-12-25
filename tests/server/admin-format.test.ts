@@ -37,8 +37,8 @@ describe('adminCommentToJson', () => {
 
 describe('adminUserToJson / auditLogToJson', () => {
   it('vai trò lạ → user; chưa có ngày → undefined; email chưa xác minh', () => {
-    expect(adminUserToJson({ _id: 'u', name: 'A', role: 'x', emailVerified: false })).toMatchObject({ role: 'user', banned: false, isOnline: false, emailVerified: false, joinDate: undefined });
-    expect(adminUserToJson({ _id: 'u', name: 'A', role: 'admin', banned: true, bannedAt: new Date(0), joinDate: new Date(0) })).toMatchObject({ role: 'admin', banned: true, emailVerified: true });
+    expect(adminUserToJson({ _id: 'u', name: 'A', role: 'x' })).toMatchObject({ role: 'user', banned: false, isOnline: false, joinDate: undefined });
+    expect(adminUserToJson({ _id: 'u', name: 'A', role: 'admin', banned: true, bannedAt: new Date(0), joinDate: new Date(0) })).toMatchObject({ role: 'admin', banned: true });
   });
   it('nhật ký của quản trị viên đã bị xoá → admin null', () => {
     expect(auditLogToJson({ _id: 'l', admin: null, action: 'user.ban', targetType: 'user' }).admin).toBeNull();

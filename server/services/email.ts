@@ -1,8 +1,8 @@
 import nodemailer from 'nodemailer';
 
-// Gửi email: link đặt lại mật khẩu ("Quên mật khẩu") và link xác minh email sau khi đăng ký.
+// Gửi email: link đặt lại mật khẩu ("Quên mật khẩu").
 // Cấu hình máy chủ gửi mail bằng các biến SMTP_* trong file .env.
-// Nếu chưa cấu hình SMTP thì khi chạy thử, các link này được in ra terminal thay vì gửi mail.
+// Nếu chưa cấu hình SMTP thì khi chạy thử, link được in ra terminal thay vì gửi mail.
 
 const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM } = process.env;
 
@@ -35,18 +35,5 @@ export async function sendPasswordResetEmail(to: string, resetUrl: string) {
       <p>Nếu bạn không yêu cầu điều này, hãy bỏ qua email này.</p>
     `,
     `link đặt lại mật khẩu cho ${to}: ${resetUrl}`
-  );
-}
-
-export async function sendVerificationEmail(to: string, verifyUrl: string) {
-  await deliver(
-    to,
-    'Xác minh email SocialNet',
-    `
-      <p>Chào mừng bạn đến với SocialNet! Hãy xác minh địa chỉ email để bảo vệ tài khoản.</p>
-      <p><a href="${verifyUrl}">Nhấn vào đây để xác minh email</a> (liên kết có hiệu lực trong 24 giờ).</p>
-      <p>Nếu bạn không đăng ký tài khoản này, hãy bỏ qua email này.</p>
-    `,
-    `link xác minh email cho ${to}: ${verifyUrl}`
   );
 }

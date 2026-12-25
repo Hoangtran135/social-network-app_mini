@@ -19,7 +19,6 @@ export const registerSchema = z.object({
   ...onboarding,
 });
 export const loginSchema = z.object({ email, password: z.string().min(1).max(200) });
-export const verifyEmailSchema = z.object({ email, token: z.string().min(1).max(500) });
 export const forgotPasswordSchema = z.object({ email });
 export const resetPasswordSchema = z.object({ email, token: z.string().min(1).max(500), password: newPassword });
 export const changePasswordSchema = z.object({ currentPassword: z.string().min(1).max(200), newPassword });

@@ -166,15 +166,9 @@ route('POST', '/auth/register', (_m, b) => {
   const user = makeUser(nextId('n'), b.name, { username: b.username, email: b.email, interests: b.interests ?? [], purposes: b.purposes ?? [], location: b.location });
   db.users.push(user);
   db.passwords[b.email] = b.password;
-  db.me = { ...user, blockedUserIds: [], emailVerified: false }; // tài khoản mới chưa xác minh email
+  db.me = { ...user, blockedUserIds: [] };
   return { token: 'token-' + user.id, user: db.me };
 });
-route('POST', '/auth/verify-email', (_m, b) => {
-  if (b.token !== 'good-token') fail(400, 'Liên kết xác minh không hợp lệ hoặc đã hết hạn.');
-  db.me = { ...db.me, emailVerified: true };
-  return { ok: true };
-});
-route('POST', '/auth/resend-verification', () => ({ ok: true }));
 route('POST', '/auth/logout', () => ({ ok: true }));
 route('POST', '/auth/forgot-password', () => ({ ok: true }));
 route('POST', '/auth/reset-password', (_m, b) => {

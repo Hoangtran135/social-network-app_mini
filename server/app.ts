@@ -60,8 +60,6 @@ function addRateLimits(app: express.Express) {
     '/api/auth/register',
     '/api/auth/forgot-password',
     '/api/auth/reset-password',
-    '/api/auth/verify-email',
-    '/api/auth/resend-verification',
   ];
   app.use(sensitivePaths, rateLimit({ windowMs: 15 * MINUTE_MS, limit: 20, message }));
 }

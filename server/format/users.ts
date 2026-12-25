@@ -42,7 +42,6 @@ export function meToJson(u: Doc) {
     interests: u.interests || [],
     purposes: u.purposes || [],
     birthDate: u.birthDate || undefined, // "YYYY-MM-DD" đầy đủ, để chính chủ sửa
-    emailVerified: u.emailVerified !== false,
   };
 }
 

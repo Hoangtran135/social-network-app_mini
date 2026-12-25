@@ -116,17 +116,6 @@ describe('Đăng nhập / đăng ký báo đúng nguyên nhân lỗi', () => {
 });
 
 describe('Cài đặt: lỗi mạng không làm treo màn hình', () => {
-  it('"Tôi đã xác minh" lỗi → có toast và hai nút dùng lại được', async () => {
-    const { user } = renderApp('/', { seed: () => void (db.me.emailVerified = false) });
-    await feedLoaded();
-    db.failNext.add('GET /auth/me');
-    const check = screen.getByRole('button', { name: 'Tôi đã xác minh' });
-    await user.click(check);
-    expect(await screen.findByText(SERVER_ERROR)).toBeTruthy();
-    expect(isDisabled(check)).toBe(false);
-    expect(isDisabled(screen.getByRole('button', { name: /Gửi lại email/ }))).toBe(false);
-  });
-
   it('bỏ chặn lỗi → toast, người đó vẫn còn trong danh sách; bấm lại thì bỏ chặn được', async () => {
     const { user } = renderApp('/settings/blocked', { seed: () => void (db.blocked = ['s1']) });
     const unblock = async () => {

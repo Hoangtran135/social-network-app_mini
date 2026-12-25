@@ -27,7 +27,6 @@ import { PagePage } from './pages/PagePage';
 import { ReelsPage } from './pages/ReelsPage';
 import { SearchPage } from './pages/SearchPage';
 import { PostPage } from './pages/PostPage';
-import { VerifyEmailPage } from './pages/auth/VerifyEmailPage';
 import { AdminLayout } from './layout/AdminLayout';
 import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
 import { AdminUsersPage } from './pages/admin/AdminUsersPage';
@@ -75,7 +74,7 @@ interface GuestOnlyProps {
 
 /**
  * Trang dành cho người CHƯA đăng nhập (đăng nhập, đăng ký, quên mật khẩu): đã đăng nhập rồi thì về bảng tin.
- * (Xác minh email và đặt lại mật khẩu KHÔNG dùng: người dùng hay bấm liên kết trong email khi đang đăng nhập.)
+ * (Đặt lại mật khẩu KHÔNG dùng: người dùng hay bấm liên kết trong email khi đang đăng nhập.)
  */
 const GuestOnly: React.FC<GuestOnlyProps> = ({ children }) => {
   const { currentUser, isLoading } = useAuth();
@@ -118,7 +117,6 @@ export const AppRoutes: React.FC = () => (
     <Route path="/register" element={<GuestOnly><RegisterPage /></GuestOnly>} />
     <Route path="/forgot-password" element={<GuestOnly><ForgotPasswordPage /></GuestOnly>} />
     <Route path="/reset-password" element={<ResetPasswordPage />} />
-    <Route path="/verify-email" element={<VerifyEmailPage />} />
 
     {/* Các trang dưới đây cần đăng nhập, hiển thị bên trong MainLayout (navbar + sidebar) */}
     <Route element={<RequireLogin><MainLayout /></RequireLogin>}>

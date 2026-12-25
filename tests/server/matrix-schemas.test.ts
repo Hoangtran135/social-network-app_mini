@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  pollInput, voteSchema, verifyEmailSchema, registerSchema, updateProfileSchema, createPostSchema, updatePostSchema, pinCommentSchema,
+  pollInput, voteSchema, registerSchema, updateProfileSchema, createPostSchema, updatePostSchema, pinCommentSchema,
   updateCommentSchema, reactStorySchema, createStorySchema, setThemeSchema, createReelSchema, createPageSchema, updatePageSchema,
   pageAdminSchema, createPagePostSchema, createGroupSchema, updateGroupSchema, joinGroupSchema, setMemberRoleSchema, transferGroupSchema,
   createGroupPostSchema, reportGroupPostSchema, resolveReportSchema, createReportSchema, banUserSchema, setUserRoleSchema,
@@ -187,7 +187,6 @@ describe('voteSchema: chỉ số lựa chọn là số nguyên 0–5', () => {
 });
 
 // ===================== Tài khoản & hồ sơ =====================
-checkField('verifyEmailSchema', verifyEmailSchema, { email: 'a@b.vn', token: 't' }, 'token', textCases(500, { min: 1, required: true, trims: false }));
 const reg = { name: 'An', username: 'an_01', email: 'an@test.vn', password: '123456' };
 checkField('registerSchema', registerSchema, reg, 'interests', arrayCases(TOPIC_IDS[0], 'khong-co', 8));
 checkField('registerSchema', registerSchema, reg, 'purposes', arrayCases(PURPOSES[0], 'khong-co', 6));

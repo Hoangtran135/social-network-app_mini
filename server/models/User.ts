@@ -41,10 +41,6 @@ const userSchema = new Schema(
     // Dùng cho "Quên mật khẩu": bản băm của mã trong email và thời điểm mã hết hạn
     resetTokenHash: String,
     resetTokenExpires: Date,
-    // Xác minh email: tài khoản cũ (chưa có trường này) coi như đã xác minh; tài khoản mới đăng ký bắt đầu với false
-    emailVerified: { type: Boolean, default: true },
-    verifyTokenHash: String,
-    verifyTokenExpires: Date,
     blockedUsers: [{ type: Schema.Types.ObjectId, ref: 'User' }],
     // Câu hỏi lúc đăng ký: chủ đề quan tâm (id trong server/utils/topics.ts) và mục đích dùng mạng xã hội — dùng để gợi ý bài viết / bạn bè từ ngày đầu
     interests: [String],

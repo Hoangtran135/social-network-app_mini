@@ -11,7 +11,6 @@ import { buildApp, connectTestDb, disconnectTestDb, signUp, as, bogusId } from '
 const sentEmails: { to: string; url: string }[] = [];
 vi.mock('../../server/services/email', () => ({
   sendPasswordResetEmail: async (to: string, url: string) => void sentEmails.push({ to, url }),
-  sendVerificationEmail: async () => {},
 }));
 
 let app: Express;
@@ -87,6 +86,13 @@ describe('Đăng ký', () => {
     const res = await request(app).post('/api/auth/register').send(valid({ name: 'Trần Thị Bích 🌸 Ngọc' }));
     expect(res.status).toBe(200);
     expect(res.body.user.name).toBe('Trần Thị Bích 🌸 Ngọc');
+  });
+
+  it('không còn API xác minh email', async () => {
+    const u = await signUp(app);
+    expect((await request(app).post('/api/auth/verify-email').send({ email: u.email, token: 'x' })).status).toBe(404);
+    expect((await as(app, u).post('/api/auth/resend-verification')).status).toBe(404);
+    expect((await as(app, u).get('/api/auth/me')).body.user.emailVerified).toBeUndefined();
   });
 
   it('tên được cắt khoảng trắng 2 đầu', async () => {

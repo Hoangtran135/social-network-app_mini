@@ -26,7 +26,6 @@ export interface User {
   isOnline?: boolean;
   lastActive?: string;
   blockedUserIds?: string[]; // chỉ có với chính mình
-  emailVerified?: boolean; // chỉ có với chính mình; false = chưa bấm link xác minh trong email
   role?: 'user' | 'admin'; // chỉ có với chính mình; 'admin' = quản trị hệ thống
   interests?: string[]; // chỉ có với chính mình: chủ đề quan tâm (id trong utils/topics.ts)
   purposes?: string[]; // chỉ có với chính mình: mục đích dùng mạng xã hội

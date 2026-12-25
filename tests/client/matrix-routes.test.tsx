@@ -70,7 +70,6 @@ const AUTH_ROUTES: { path: string; subheading: string | null; tab: string }[] = 
   { path: '/register', subheading: 'Đăng ký tài khoản', tab: 'Đăng ký · SocialNet' },
   { path: '/forgot-password', subheading: 'Quên mật khẩu?', tab: 'Quên mật khẩu · SocialNet' },
   { path: '/reset-password', subheading: null, tab: 'Đặt lại mật khẩu · SocialNet' },
-  { path: '/verify-email', subheading: null, tab: 'Xác minh email · SocialNet' },
 ];
 
 /** Kiểm tra chung cho mọi trang: đúng 1 h1, chế độ sáng / tối, tiêu đề tab, không bị sập. */
@@ -153,7 +152,7 @@ describe('Phân quyền vào trang', () => {
       expect(await screen.findByRole('heading', { level: 1, name: /, Hoàng 👋$/ })).toBeTruthy();
     });
   }
-  for (const path of ['/verify-email', '/reset-password']) {
+  for (const path of ['/reset-password']) {
     it(`đã đăng nhập vẫn mở được ${path} (bấm liên kết trong email khi đang đăng nhập)`, async () => {
       const { location } = renderApp(path);
       await screen.findByRole('heading', { level: 1, name: 'SocialNet' });
