@@ -1,132 +1,176 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Search } from 'lucide-react';
-import { api } from '../utils/api';
-import { SearchResults } from '../types';
-import { GroupResult, PageResult, PersonResult, PostResult } from '../components/search/SearchResultItems';
-import { EmptyState, ErrorState, ListSkeleton, PageHeader, TabButton } from '../components/ui';
+import { useSocial } from '../context/SocialContext';
+import { Post } from '../types';
+import { EventResult, GroupResult, PageResult, PersonResult } from '../components/search/SearchResultItems';
+import { SearchFilters } from '../components/search/SearchFilters';
+import { EMPTY_POST_FILTERS, PostFilterValues, SEARCH_TABS, SearchTab, hasPostFilters } from '../components/search/searchOptions';
+import { useSearchResults } from '../components/search/useSearchResults';
+import { PostCard } from '../components/post/PostCard';
+import { EmptyState, ErrorState, ListSkeleton, LoadMoreButton } from '../components/ui';
 
-// Trang kết quả tìm kiếm (/search?q=&tab=): tìm người, nhóm, trang và bài viết cùng lúc; kết quả đã lọc theo quyền xem
-// và xếp theo quan hệ (bạn bè, người theo dõi, nhóm / trang của bạn...). Tab "Tất cả" mỗi loại tối đa 5; chọn một loại để xem nhiều hơn.
-
-type Tab = 'all' | 'people' | 'groups' | 'pages' | 'posts';
-const TABS: { key: Tab; label: string }[] = [
-  { key: 'all', label: 'Tất cả' },
-  { key: 'people', label: 'Mọi người' },
-  { key: 'groups', label: 'Nhóm' },
-  { key: 'pages', label: 'Trang' },
-  { key: 'posts', label: 'Bài viết' },
-];
+// Trang kết quả tìm kiếm (/search?q=&tab=&recent=&seen=&year=&from=&location=), bố cục giống Facebook:
+//   - cột trái: chọn loại kết quả (Tất cả, Bài viết, Mọi người, Video, Trang, Nhóm, Sự kiện) + bộ lọc bài viết;
+//   - cột phải: kết quả. Bài viết / video hiện bằng thẻ bài đầy đủ (thả cảm xúc, bình luận ngay tại chỗ).
+// Kết quả đã lọc theo quyền xem và xếp theo quan hệ (bạn bè, nhóm / trang của bạn...). Mọi lựa chọn nằm trên URL để chia sẻ / quay lại được.
 
 interface SectionProps {
   title: string;
+  onSeeAll?: () => void; // tab "Tất cả": nút "Xem tất cả" chuyển sang tab của loại này
   children: React.ReactNode;
 }
 
-const Section: React.FC<SectionProps> = ({ title, children }) => (
-  <section className="card overflow-hidden mb-5">
-    <h2 className="px-4 pt-4 pb-1 field-label">{title}</h2>
+const Section: React.FC<SectionProps> = ({ title, onSeeAll, children }) => (
+  <section className="card overflow-hidden mb-5" aria-label={title}>
+    <div className="px-4 pt-4 pb-1 flex items-center justify-between gap-3">
+      <h2 className="section-title">{title}</h2>
+      {onSeeAll && (
+        <button type="button" onClick={onSeeAll} className="text-sm font-semibold text-blue-600 hover:underline">
+          Xem tất cả
+        </button>
+      )}
+    </div>
     <div className="divide-y divide-slate-100">{children}</div>
   </section>
 );
 
+/** Đọc bộ lọc bài viết từ URL. */
+function filtersFromParams(params: URLSearchParams): PostFilterValues {
+  return {
+    recent: params.get('recent') === '1',
+    seen: params.get('seen') === '1',
+    year: params.get('year') || '',
+    from: params.get('from') || '',
+    location: params.get('location') || '',
+  };
+}
+
+/** Tham số URL cho một lựa chọn: bỏ những gì đang để mặc định cho URL gọn. */
+function paramsFor(query: string, tab: SearchTab, filters: PostFilterValues) {
+  const next: Record<string, string> = { q: query };
+  if (tab !== 'all') next.tab = tab;
+  if (tab === 'posts' || tab === 'videos') {
+    if (filters.recent) next.recent = '1';
+    if (filters.seen) next.seen = '1';
+    if (filters.year) next.year = filters.year;
+    if (filters.from) next.from = filters.from;
+    if (filters.location) next.location = filters.location;
+  }
+  return next;
+}
+
+interface PostCardsProps {
+  ids: string[];
+}
+
+/** Thẻ bài đầy đủ cho các bài trong kết quả, đúng thứ tự kết quả. Bài đã bị xoá / ẩn (không còn trong danh sách chung) thì bỏ qua. */
+const PostCards: React.FC<PostCardsProps> = ({ ids }) => {
+  const { posts } = useSocial();
+  const shown = ids.map((id) => posts.find((post) => post.id === id)).filter((post): post is Post => !!post);
+  return (
+    <div className="space-y-4 mb-5">
+      {shown.map((post) => (
+        <PostCard key={post.id} post={post} />
+      ))}
+    </div>
+  );
+};
+
 export const SearchPage: React.FC = () => {
   const [params, setParams] = useSearchParams();
   const query = (params.get('q') || '').trim();
-  const tab = (TABS.find((t) => t.key === params.get('tab'))?.key ?? 'all') as Tab;
-  const [results, setResults] = useState<SearchResults | null>(null);
-  const [failed, setFailed] = useState(false);
-  const [reloadKey, setReloadKey] = useState(0);
+  const tab = SEARCH_TABS.find((t) => t.key === params.get('tab'))?.key ?? 'all';
+  const filters = filtersFromParams(params);
+  const { results, failed, hasMore, loadingMore, loadMore, retry } = useSearchResults(query, tab, filters);
 
-  useEffect(() => {
-    setResults(null);
-    setFailed(false);
-    if (!query) return;
-    let stale = false;
-    const search = async () => {
-      try {
-        const data = await api.get<SearchResults>(`/search?q=${encodeURIComponent(query)}&type=${tab}`);
-        if (!stale) setResults(data);
-      } catch {
-        if (!stale) setFailed(true);
-      }
-    };
-    search();
-    return () => {
-      stale = true;
-    };
-  }, [query, tab, reloadKey]);
+  const goTo = (nextTab: SearchTab) => setParams(paramsFor(query, nextTab, EMPTY_POST_FILTERS));
+  const setFilters = (next: PostFilterValues) => setParams(paramsFor(query, tab, next));
+  const isAll = tab === 'all';
+  const seeAll = (target: SearchTab) => (isAll ? () => goTo(target) : undefined);
 
-  const total = results ? results.people.length + results.groups.length + results.pages.length + results.posts.length : 0;
-  const show = (t: Tab) => tab === 'all' || tab === t;
+  const total = results
+    ? results.people.length + results.groups.length + results.pages.length + results.posts.length + results.videos.length + results.events.length
+    : 0;
+  const show = (t: SearchTab) => isAll || tab === t;
+  const filtered = (tab === 'posts' || tab === 'videos') && hasPostFilters(filters);
 
   return (
-    <div className="page-narrow">
-      <PageHeader
-        icon={Search}
-        title={query ? `Kết quả cho "${query}"` : 'Tìm kiếm'}
-        subtitle="Ưu tiên người, nhóm và trang có liên quan tới bạn bè và những gì bạn quan tâm."
-      />
+    <div className="page-wide grid gap-5 items-start grid-cols-[minmax(0,1fr)] lg:grid-cols-[17rem_minmax(0,1fr)]">
+      <SearchFilters tab={tab} filters={filters} onTab={goTo} onFilters={setFilters} />
 
-      <div className="card p-2 mb-5">
-        <div className="flex gap-1 overflow-x-auto no-scrollbar scroll-fade-x" role="group" aria-label="Loại kết quả">
-          {TABS.map((t) => (
-            <TabButton key={t.key} active={tab === t.key} onClick={() => setParams({ q: query, ...(t.key === 'all' ? {} : { tab: t.key }) })}>
-              {t.label}
-            </TabButton>
-          ))}
-        </div>
+      <div className="min-w-0 w-full max-w-2xl mx-auto lg:mx-0">
+        <h1 className="page-title mb-4 break-words">{query ? `Kết quả cho "${query}"` : 'Tìm kiếm'}</h1>
+
+        {!query && (
+          <EmptyState
+            icon={Search}
+            title="Nhập từ khoá để tìm kiếm"
+            description="Gõ tên người, nhóm, trang, sự kiện hoặc nội dung bài viết vào ô tìm kiếm phía trên."
+          />
+        )}
+        {query && failed && <ErrorState title="Không tải được kết quả" onRetry={retry} />}
+        {query && !failed && !results && <ListSkeleton count={4} />}
+        {results && total === 0 && (
+          <EmptyState
+            icon={Search}
+            title={`Không tìm thấy kết quả cho "${query}"`}
+            description={filtered ? 'Thử bỏ bớt bộ lọc hoặc dùng từ khoá khác.' : 'Thử từ khoá khác hoặc kiểm tra chính tả.'}
+          />
+        )}
+
+        {results && total > 0 && (
+          <>
+            {show('people') && results.people.length > 0 && (
+              <Section title="Mọi người" onSeeAll={seeAll('people')}>
+                {results.people.map((r) => (
+                  <PersonResult key={r.user.id} user={r.user} reasons={r.reasons} />
+                ))}
+              </Section>
+            )}
+            {show('posts') && results.posts.length > 0 && (
+              <>
+                {isAll && (
+                  <div className="flex items-center justify-between mb-3 px-1">
+                    <h2 className="section-title">Bài viết</h2>
+                    <button type="button" onClick={() => goTo('posts')} className="text-sm font-semibold text-blue-600 hover:underline">
+                      Xem tất cả
+                    </button>
+                  </div>
+                )}
+                <PostCards ids={results.posts.map((r) => r.post.id)} />
+              </>
+            )}
+            {tab === 'videos' && <PostCards ids={results.videos.map((r) => r.post.id)} />}
+            {show('events') && results.events.length > 0 && (
+              <Section title="Sự kiện" onSeeAll={seeAll('events')}>
+                {results.events.map((r) => (
+                  <EventResult key={r.event.id} {...r} />
+                ))}
+              </Section>
+            )}
+            {show('groups') && results.groups.length > 0 && (
+              <Section title="Nhóm" onSeeAll={seeAll('groups')}>
+                {results.groups.map((r) => (
+                  <GroupResult key={r.group.id} group={r.group} reasons={r.reasons} />
+                ))}
+              </Section>
+            )}
+            {show('pages') && results.pages.length > 0 && (
+              <Section title="Trang" onSeeAll={seeAll('pages')}>
+                {results.pages.map((r) => (
+                  <PageResult key={r.page.id} page={r.page} reasons={r.reasons} />
+                ))}
+              </Section>
+            )}
+            {hasMore && (
+              <LoadMoreButton loading={loadingMore} onClick={loadMore}>
+                Xem thêm kết quả
+              </LoadMoreButton>
+            )}
+          </>
+        )}
       </div>
-
-      {!query && (
-        <EmptyState
-          icon={Search}
-          title="Nhập từ khoá để tìm kiếm"
-          description="Gõ tên người, nhóm, trang hoặc nội dung bài viết vào ô tìm kiếm phía trên."
-        />
-      )}
-      {query && failed && <ErrorState title="Không tải được kết quả" onRetry={() => setReloadKey((k) => k + 1)} />}
-      {query && !failed && !results && <ListSkeleton count={4} />}
-      {results && total === 0 && (
-        <EmptyState
-          icon={Search}
-          title={`Không tìm thấy kết quả cho "${query}"`}
-          description="Thử từ khoá khác hoặc kiểm tra chính tả."
-        />
-      )}
-
-      {results && total > 0 && (
-        <>
-          {show('people') && results.people.length > 0 && (
-            <Section title="Mọi người">
-              {results.people.map((r) => (
-                <PersonResult key={r.user.id} user={r.user} reasons={r.reasons} />
-              ))}
-            </Section>
-          )}
-          {show('groups') && results.groups.length > 0 && (
-            <Section title="Nhóm">
-              {results.groups.map((r) => (
-                <GroupResult key={r.group.id} group={r.group} reasons={r.reasons} />
-              ))}
-            </Section>
-          )}
-          {show('pages') && results.pages.length > 0 && (
-            <Section title="Trang">
-              {results.pages.map((r) => (
-                <PageResult key={r.page.id} page={r.page} reasons={r.reasons} />
-              ))}
-            </Section>
-          )}
-          {show('posts') && results.posts.length > 0 && (
-            <Section title="Bài viết">
-              {results.posts.map((r) => (
-                <PostResult key={r.post.id} post={r.post} reasons={r.reasons} query={query} />
-              ))}
-            </Section>
-          )}
-        </>
-      )}
     </div>
   );
 };

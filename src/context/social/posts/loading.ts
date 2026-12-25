@@ -49,6 +49,9 @@ export function postLoadingPart(store: SocialStore) {
       }
     },
 
+    /** Đưa các bài tải ở nơi khác (vd kết quả tìm kiếm) vào danh sách chung, để thả cảm xúc, sửa, xoá... tự cập nhật. */
+    rememberPosts: (list: Post[]) => mergePosts(list),
+
     /** Lấy một bài (khi mở từ thông báo mà bài chưa có trong bảng tin). Không lấy được → null. */
     fetchPostById: async (postId: string) => {
       try {

@@ -1006,27 +1006,42 @@ route('GET', '/search', (_m, _b, q) => {
   const term = (q.get('q') || '').trim().toLowerCase();
   const type = q.get('type') || 'all';
   const limit = type === 'all' ? 5 : Number(q.get('limit')) || 20;
+  const skip = Number(q.get('skip')) || 0;
+  const page = <T>(list: T[]) => list.slice(skip, skip + limit);
   const want = (t: string) => type === 'all' || type === t;
-  if (!term) return { query: '', people: [], groups: [], pages: [], posts: [] };
+  if (!term) return { query: '', people: [], groups: [], pages: [], posts: [], videos: [], events: [] };
   const people = want('people')
-    ? db.users.filter((u) => u.id !== db.me.id && !db.blocked.includes(u.id) && `${u.name} ${u.username}`.toLowerCase().includes(term))
-        .sort((a, b) => Number(isFriend(b.id)) - Number(isFriend(a.id)))
-        .slice(0, limit)
+    ? page(db.users.filter((u) => u.id !== db.me.id && !db.blocked.includes(u.id) && `${u.name} ${u.username}`.toLowerCase().includes(term))
+        .sort((a, b) => Number(isFriend(b.id)) - Number(isFriend(a.id))))
         .map((user) => ({ user, reasons: isFriend(user.id) ? ['Bạn bè'] : db.following.includes(user.id) ? ['Đang theo dõi'] : [] }))
     : [];
   const groups = want('groups')
-    ? db.groups.filter((g) => g.name.toLowerCase().includes(term)).slice(0, limit).map((g) => ({ group: groupJson(g), reasons: gRole(g) ? ['Nhóm của bạn'] : [] }))
+    ? page(db.groups.filter((g) => g.name.toLowerCase().includes(term))).map((g) => ({ group: groupJson(g), reasons: gRole(g) ? ['Nhóm của bạn'] : [] }))
     : [];
   const pages = want('pages')
-    ? db.pages.filter((p) => p.name.toLowerCase().includes(term)).slice(0, limit).map((p) => ({ page: pageJson(p), reasons: pgRole(p) ? ['Bạn quản trị'] : db.pageFollows.includes(p.id) ? ['Đang theo dõi'] : [] }))
+    ? page(db.pages.filter((p) => p.name.toLowerCase().includes(term))).map((p) => ({ page: pageJson(p), reasons: pgRole(p) ? ['Bạn quản trị'] : db.pageFollows.includes(p.id) ? ['Đang theo dõi'] : [] }))
     : [];
-  const posts = want('posts')
-    ? db.posts
-        .filter((p) => !db.blocked.includes(p.author.id) && p.content.toLowerCase().includes(term) && (p.groupId ? p.groupStatus === 'approved' && gRole(findGroup(p.groupId)) !== null : p.privacy !== 'friends' || isFriend(p.author.id) || p.author.id === db.me.id))
-        .slice(0, limit)
-        .map((post) => ({ post, reasons: isFriend(post.author.id) ? ['Bạn bè'] : [] }))
-    : [];
-  return { query: term, people, groups, pages, posts };
+  // Bài viết: lọc quyền xem như server + bộ lọc (recent, from=me|friends, year, location; seen không mô phỏng)
+  const visiblePosts = db.posts
+    .filter((p) => !db.blocked.includes(p.author.id) && p.content.toLowerCase().includes(term) && (p.groupId ? p.groupStatus === 'approved' && gRole(findGroup(p.groupId)) !== null : p.privacy !== 'friends' || isFriend(p.author.id) || p.author.id === db.me.id))
+    .filter((p) => q.get('from') !== 'me' || p.author.id === db.me.id)
+    .filter((p) => q.get('from') !== 'friends' || isFriend(p.author.id))
+    .filter((p) => !q.get('year') || new Date(p.createdAt).getFullYear() === Number(q.get('year')))
+    .filter((p) => !q.get('location') || (p.location || '').includes(q.get('location')!));
+  if (q.get('recent') === '1') visiblePosts.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const asResult = (post: Post) => ({ post, reasons: isFriend(post.author.id) ? ['Bạn bè'] : [] });
+  const posts = want('posts') ? page(visiblePosts).map(asResult) : [];
+  const videos = type === 'videos' ? page(visiblePosts.filter((p) => p.video || p.kind === 'reel')).map(asResult) : [];
+  // Sự kiện: của mọi nhóm / trang trong db.events (khoá là id nhóm hoặc id trang)
+  const ownerOf = (ownerId: string) => {
+    const group = db.groups.find((g) => g.id === ownerId);
+    if (group) return { type: 'group' as const, id: group.id, name: group.name };
+    const pg = findPage(ownerId);
+    return { type: 'page' as const, id: pg.id, name: pg.name };
+  };
+  const allEvents = Object.entries(db.events).flatMap(([ownerId, list]) => list.map((event) => ({ event, owner: ownerOf(ownerId), reasons: [] as string[] })));
+  const events = want('events') ? page(allEvents.filter((r) => r.event.title.toLowerCase().includes(term))) : [];
+  return { query: term, people, groups, pages, posts, videos, events };
 });
 
 // ---------- Thông báo ----------

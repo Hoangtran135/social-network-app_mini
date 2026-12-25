@@ -1,8 +1,9 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Clapperboard, FileText, Users } from 'lucide-react';
-import { Group, Page, Post, User } from '../../types';
+import { EventSearchResult, Group, Page, Post, User } from '../../types';
 import { timeAgo } from '../../utils/format';
+import { formatDateTime } from '../../utils/adminLabels';
 import { postHref, snippet } from '../../utils/searchFormat';
 import { Avatar, SquareAvatar } from '../ui';
 import { categoryLabel } from '../page/pageUi';
@@ -113,6 +114,46 @@ export const PostResult: React.FC<PostResultProps> = ({ post, reasons, query, on
         {!dense && <ReasonChips reasons={reasons} className="mt-1" />}
       </div>
       {dense && <ReasonChips reasons={reasons.slice(0, 1)} className="shrink-0 justify-end" />}
+    </Link>
+  );
+};
+
+interface DateTileProps {
+  iso: string;
+}
+
+/** Ô ngày kiểu tờ lịch: tháng ở trên, ngày to ở dưới. */
+const DateTile: React.FC<DateTileProps> = ({ iso }) => {
+  const date = new Date(iso);
+  return (
+    <span className="w-12 shrink-0 rounded-xl overflow-hidden border border-slate-200 text-center bg-white" aria-hidden="true">
+      <span className="block bg-rose-500 text-white text-[10px] font-bold uppercase py-0.5">Th{date.getMonth() + 1}</span>
+      <span className="block text-lg font-bold text-slate-800 leading-7">{date.getDate()}</span>
+    </span>
+  );
+};
+
+/** Dòng kết quả sự kiện: ngày, tên, giờ, nơi tổ chức (bấm để mở nhóm / trang), số người tham gia. */
+export const EventResult: React.FC<EventSearchResult> = ({ event, owner, reasons }) => {
+  const ownerHref = owner.type === 'group' ? `/groups/${owner.id}` : `/pages/${owner.id}`;
+  return (
+    <Link to={ownerHref} className={`${rowClass(false)} items-start`} aria-label={`Sự kiện ${event.title}`}>
+      <DateTile iso={event.startsAt} />
+      <div className="min-w-0 flex-1">
+        <div className="text-sm font-semibold text-slate-800 break-words">{event.title}</div>
+        <div className="mt-0.5 text-xs text-rose-600 font-semibold">
+          {event.ended ? 'Đã diễn ra · ' : ''}
+          {formatDateTime(event.startsAt)}
+        </div>
+        <div className="mt-0.5 text-xs text-slate-500 truncate">
+          {owner.type === 'group' ? 'Nhóm' : 'Trang'} {owner.name}
+          {event.location ? ` · ${event.location}` : ''}
+        </div>
+        <div className="mt-0.5 text-xs text-slate-400">
+          {event.goingCount} người sẽ tham gia · {event.interestedCount} người quan tâm
+        </div>
+        <ReasonChips reasons={reasons} className="mt-1" />
+      </div>
     </Link>
   );
 };

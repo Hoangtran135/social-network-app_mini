@@ -1,10 +1,13 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import type { Express } from 'express';
+import { Types } from 'mongoose';
 import { buildApp, connectTestDb, disconnectTestDb, signUp, as, befriend, createPost, TestUser } from './helpers';
 import { PostModel } from '../../server/models/Post';
 import { UserModel } from '../../server/models/User';
+import { GroupEventModel } from '../../server/models/GroupEvent';
+import { GroupModel } from '../../server/models/Group';
 
-// Tìm kiếm tổng hợp: người + nhóm + trang + bài viết, CHỈ gồm thứ được phép thấy và xếp hạng theo quan hệ xã hội
+// Tìm kiếm tổng hợp: người + nhóm + trang + bài viết + video + sự kiện (kèm bộ lọc bài viết), CHỈ gồm thứ được phép thấy và xếp hạng theo quan hệ xã hội
 // (bạn bè, đang theo dõi, bạn chung, nhóm đã tham gia, trang đang theo dõi...), kèm "reasons" giải thích.
 
 let app: Express;
@@ -26,16 +29,23 @@ const search = async (u: TestUser, q: string, extra = '') => (await api(u).get(`
   people: { user: { id: string; name: string }; reasons: string[] }[];
   groups: { group: { id: string; name: string; myStatus: string | null }; reasons: string[] }[];
   pages: { page: { id: string; name: string }; reasons: string[] }[];
-  posts: { post: { id: string; content: string }; reasons: string[] }[];
+  posts: { post: { id: string; content: string; createdAt: string }; reasons: string[] }[];
+  videos: { post: { id: string; content: string }; reasons: string[] }[];
+  events: { event: { id: string; title: string; ended: boolean }; owner: { type: string; id: string; name: string }; reasons: string[] }[];
 };
 const mkGroup = async (owner: TestUser, data: Record<string, unknown>) => (await api(owner).post('/api/groups').send(data)).body.group as { id: string };
+/** Vào nhóm: xin tham gia rồi chủ nhóm duyệt. */
+const joinGroup = async (group: { id: string }, owner: TestUser, u: TestUser) => {
+  await api(u).post(`/api/groups/${group.id}/join`).send({});
+  await api(owner).post(`/api/groups/${group.id}/members/${u.id}/approve`);
+};
 const mkPage = async (owner: TestUser, data: Record<string, unknown>) => (await api(owner).post('/api/pages').send(data)).body.page as { id: string };
 
 describe('Cơ bản', () => {
   it('chưa đăng nhập → 401; từ khoá rỗng / toàn dấu cách → kết quả rỗng', async () => {
     expect((await (await import('supertest')).default(app).get('/api/search?q=a')).status).toBe(401);
     const a = await signUp(app);
-    for (const q of ['', '   ']) expect(await search(a, q)).toEqual({ query: '', people: [], groups: [], pages: [], posts: [] });
+    for (const q of ['', '   ']) expect(await search(a, q)).toEqual({ query: '', people: [], groups: [], pages: [], posts: [], videos: [], events: [] });
     expect((await api(a).get('/api/search')).body.people).toEqual([]);
   });
 
@@ -395,5 +405,157 @@ describe('Quy mô lớn (hồi quy: lọc quyền xem trong truy vấn, không c
     await createPost(app, me, { content: 'một bài bất kỳ' });
     for (const q of ['#', '# ', '#   ']) expect((await search(me, q, '&type=posts')).posts).toEqual([]);
     expect((await search(me, '#', '')).posts).toEqual([]);
+  });
+});
+
+describe('Bộ lọc bài viết (cột trái trang tìm kiếm)', () => {
+  const contents = (res: Awaited<ReturnType<typeof search>>) => res.posts.map((p) => p.post.content).sort();
+
+  it('recent=1: bài mới nhất trước, dù bài cũ của bạn bè có điểm liên quan cao hơn', async () => {
+    const t = uniq();
+    const me = await signUp(app);
+    const friend = await signUp(app);
+    await befriend(app, me, friend);
+    const stranger = await signUp(app);
+    const old = await createPost(app, friend, { content: `cũ ${t}` });
+    await PostModel.collection.updateOne({ _id: new Types.ObjectId(old.id) }, { $set: { createdAt: new Date(Date.now() - 5 * 86_400_000) } });
+    await createPost(app, stranger, { content: `mới ${t}` });
+    expect((await search(me, t, '&type=posts')).posts[0].post.content).toBe(`cũ ${t}`);
+    expect((await search(me, t, '&type=posts&recent=1')).posts.map((p) => p.post.content)).toEqual([`mới ${t}`, `cũ ${t}`]);
+  });
+
+  it('seen=1: chỉ bài mình đã xem / dừng đọc / bấm vào (tín hiệu khác như thả cảm xúc không tính)', async () => {
+    const t = uniq();
+    const me = await signUp(app);
+    const a = await signUp(app);
+    const viewed = await createPost(app, a, { content: `đã xem ${t}` });
+    const clicked = await createPost(app, a, { content: `đã bấm ${t}` });
+    const reacted = await createPost(app, a, { content: `chỉ thả tim ${t}` });
+    await createPost(app, a, { content: `chưa xem ${t}` });
+    const events = [
+      { postId: viewed.id, type: 'view' },
+      { postId: clicked.id, type: 'click' },
+      { postId: reacted.id, type: 'react' },
+    ];
+    expect((await api(me).post('/api/signals').send({ events })).status).toBe(200);
+    expect(contents(await search(me, t, '&type=posts&seen=1'))).toEqual([`đã bấm ${t}`, `đã xem ${t}`]);
+  });
+
+  it('year=: chỉ bài đăng trong năm đó; năm không hợp lệ thì bỏ qua bộ lọc', async () => {
+    const t = uniq();
+    const me = await signUp(app);
+    const a = await signUp(app);
+    const old = await createPost(app, a, { content: `năm 2024 ${t}` });
+    await PostModel.collection.updateOne({ _id: new Types.ObjectId(old.id) }, { $set: { createdAt: new Date(2024, 5, 1) } }); // createdAt không sửa được qua mongoose
+    await createPost(app, a, { content: `năm nay ${t}` });
+    expect(contents(await search(me, t, '&type=posts&year=2024'))).toEqual([`năm 2024 ${t}`]);
+    for (const bad of ['abc', '1990', '2024.5']) expect((await search(me, t, `&type=posts&year=${bad}`)).posts).toHaveLength(2);
+  });
+
+  it('from=: của tôi / bạn bè / nhóm và trang của tôi / công khai; giá trị lạ thì bỏ qua', async () => {
+    const t = uniq();
+    const me = await signUp(app);
+    const friend = await signUp(app);
+    await befriend(app, me, friend);
+    const stranger = await signUp(app);
+    await createPost(app, me, { content: `của tôi ${t}`, privacy: 'friends' });
+    await createPost(app, friend, { content: `của bạn ${t}`, privacy: 'friends' });
+    await createPost(app, stranger, { content: `người lạ ${t}` });
+    const page = await mkPage(stranger, { name: `Trang lọc ${t}` });
+    await api(me).post(`/api/pages/${page.id}/follow`);
+    await api(stranger).post(`/api/pages/${page.id}/posts`).send({ content: `trang ${t}` });
+    const group = await mkGroup(stranger, { name: `Nhóm lọc ${t}` });
+    await joinGroup(group, stranger, me);
+    await api(stranger).post(`/api/groups/${group.id}/posts`).send({ content: `nhóm ${t}` });
+
+    expect(contents(await search(me, t, '&type=posts&from=me'))).toEqual([`của tôi ${t}`]);
+    expect(contents(await search(me, t, '&type=posts&from=friends'))).toEqual([`của bạn ${t}`]);
+    expect(contents(await search(me, t, '&type=posts&from=communities'))).toEqual([`nhóm ${t}`, `trang ${t}`].sort());
+    expect(contents(await search(me, t, '&type=posts&from=public'))).toEqual([`người lạ ${t}`, `trang ${t}`].sort());
+    expect((await search(me, t, '&type=posts&from=abc')).posts).toHaveLength(5);
+  });
+
+  it('location=: theo vị trí được gắn thẻ (chứa, không phân biệt hoa thường); có thể kết hợp nhiều bộ lọc', async () => {
+    const t = uniq();
+    const me = await signUp(app);
+    await createPost(app, me, { content: `phố cổ ${t}`, location: 'Hà Nội' });
+    await createPost(app, me, { content: `biển ${t}`, location: 'Đà Nẵng' });
+    await createPost(app, me, { content: `không vị trí ${t}` });
+    expect(contents(await search(me, t, `&type=posts&location=${encodeURIComponent('hà nội')}`))).toEqual([`phố cổ ${t}`]);
+    expect((await search(me, t, `&type=posts&location=${encodeURIComponent('Đà Nẵng')}&from=friends`)).posts).toEqual([]);
+    expect((await search(me, t, '&type=posts&location=%20%20')).posts).toHaveLength(3); // toàn dấu cách = không lọc
+  });
+});
+
+describe('Video / Reels', () => {
+  it('type=videos: chỉ bài có video và reel; tab "Tất cả" không trả mục video riêng', async () => {
+    const t = uniq();
+    const me = await signUp(app);
+    const a = await signUp(app);
+    await createPost(app, a, { content: `có video ${t}`, video: '/uploads/v.mp4' });
+    await createPost(app, a, { content: `chỉ chữ ${t}` });
+    await api(a).post('/api/reels').send({ video: '/r.mp4', caption: `reel ${t}` });
+    const res = await search(me, t, '&type=videos');
+    expect(res.videos.map((v) => v.post.content).sort()).toEqual([`có video ${t}`, `reel ${t}`]);
+    expect(res.posts).toEqual([]);
+    expect((await search(me, t)).videos).toEqual([]);
+  });
+});
+
+describe('Sự kiện', () => {
+  const soon = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
+
+  it('tìm theo tên / mô tả / địa điểm; sự kiện sắp diễn ra đứng trước sự kiện đã qua; kèm nơi tổ chức', async () => {
+    const t = uniq();
+    const me = await signUp(app);
+    const owner = await signUp(app);
+    const page = await mkPage(owner, { name: `Trang SK ${t}` });
+    await api(owner).post(`/api/pages/${page.id}/events`).send({ title: `Hội chợ ${t}`, startsAt: soon(3) });
+    await api(owner).post(`/api/pages/${page.id}/events`).send({ title: 'Buổi gặp', location: `Nhà văn hoá ${t}`, startsAt: soon(2) });
+    const pastEvent = await GroupEventModel.create({ page: page.id, creator: owner.id, title: `Đã qua ${t}`, startsAt: new Date(Date.now() - 3 * 86_400_000) });
+    const res = await search(me, t, '&type=events');
+    expect(res.events).toHaveLength(3);
+    expect(res.events[2].event.id).toBe(String(pastEvent._id));
+    expect(res.events[2].event.ended).toBe(true);
+    expect(res.events[0].owner).toEqual({ type: 'page', id: page.id, name: `Trang SK ${t}` });
+  });
+
+  it('sự kiện của nhóm riêng tư chỉ thành viên thấy; nhóm / trang mình theo, bạn bè sẽ đi thì có lý do', async () => {
+    const t = uniq();
+    const me = await signUp(app);
+    const friend = await signUp(app);
+    await befriend(app, me, friend);
+    const owner = await signUp(app);
+    const secret = await mkGroup(owner, { name: `Kín ${t}`, privacy: 'private' });
+    await api(owner).post(`/api/groups/${secret.id}/events`).send({ title: `Họp kín ${t}`, startsAt: soon(1) });
+    const open = await mkGroup(owner, { name: `Mở ${t}` });
+    await joinGroup(open, owner, me);
+    await joinGroup(open, owner, friend);
+    const openEvent = (await api(owner).post(`/api/groups/${open.id}/events`).send({ title: `Dã ngoại ${t}`, startsAt: soon(1) })).body.event;
+    await api(friend).post(`/api/groups/${open.id}/events/${openEvent.id}/rsvp`).send({ status: 'going' });
+
+    const res = await search(me, t, '&type=events');
+    expect(res.events.map((e) => e.event.title)).toEqual([`Dã ngoại ${t}`]);
+    expect(res.events[0].reasons).toEqual(['Trong nhóm của bạn', '1 bạn bè sẽ tham gia']);
+    expect(res.events[0].owner.type).toBe('group');
+    // Tab "Tất cả" cũng có mục sự kiện
+    expect((await search(me, t)).events).toHaveLength(1);
+  });
+
+  it('sự kiện ở trang mình theo dõi có lý do; sự kiện mồ côi (nhóm đã bị xoá) bị bỏ qua', async () => {
+    const t = uniq();
+    const me = await signUp(app);
+    const owner = await signUp(app);
+    const page = await mkPage(owner, { name: `Trang theo ${t}` });
+    await api(me).post(`/api/pages/${page.id}/follow`);
+    await api(owner).post(`/api/pages/${page.id}/events`).send({ title: `Ra mắt ${t}`, startsAt: soon(1) });
+    const group = await mkGroup(owner, { name: `Sắp xoá ${t}` });
+    await api(owner).post(`/api/groups/${group.id}/events`).send({ title: `Mồ côi ${t}`, startsAt: soon(1) });
+    await GroupModel.deleteOne({ _id: group.id });
+    await GroupModel.create({ _id: group.id, name: 'tạm', owner: owner.id }); // vẫn công khai để lọt qua điều kiện quyền xem…
+    await GroupModel.deleteOne({ _id: group.id }); // …rồi xoá hẳn: populate trả null
+    const res = await search(me, t, '&type=events');
+    expect(res.events.map((e) => e.event.title)).toEqual([`Ra mắt ${t}`]);
+    expect(res.events[0].reasons).toEqual(['Từ trang bạn theo dõi']);
   });
 });

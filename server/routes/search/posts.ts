@@ -1,5 +1,6 @@
 import { GroupModel } from '../../models/Group';
 import { PostModel } from '../../models/Post';
+import { SignalModel } from '../../models/Signal';
 import { postToJson, getId, Doc } from '../../format';
 import { visibleToViewerFilter } from '../../rules/privacyRules';
 import { normalizeTag } from '../../utils/hashtags';
@@ -9,6 +10,50 @@ import { SearchContext } from './context';
 import { bestFirst, MAX_CANDIDATES, POINTS, Ranked } from './ranking';
 
 const DAY_MS = 24 * 3_600_000;
+
+/** Bài viết của ai: tôi / bạn bè / nhóm và trang của tôi / bài công khai. */
+export const POST_SOURCES = ['me', 'friends', 'communities', 'public'] as const;
+
+/** Bộ lọc bài viết ở trang kết quả tìm kiếm (cột trái, giống Facebook). Bỏ trống = không lọc. */
+export interface PostFilters {
+  recent?: boolean; // xếp mới nhất trước thay vì theo độ liên quan
+  seen?: boolean; // chỉ bài mình đã xem
+  year?: number; // năm đăng
+  from?: (typeof POST_SOURCES)[number];
+  location?: string; // vị trí được gắn thẻ (check-in)
+  videosOnly?: boolean; // chỉ bài có video và reel (tab Video)
+}
+
+/** Điều kiện "bài của ai" theo bộ lọc from. */
+function sourceFilter(from: PostFilters['from'], context: SearchContext) {
+  if (from === 'me') return { author: context.me };
+  if (from === 'friends') return { author: { $in: [...context.friendIds] } };
+  if (from === 'communities') {
+    return { $or: [{ group: { $in: [...context.joinedGroupIds] } }, { page: { $in: [...context.followedPageIds] } }] };
+  }
+  if (from === 'public') return { group: null, privacy: 'public' };
+  return {};
+}
+
+/** Các điều kiện thêm từ bộ lọc (ghép vào $and của truy vấn). */
+async function filterConditions(filters: PostFilters, context: SearchContext) {
+  const conditions: object[] = [sourceFilter(filters.from, context)];
+  if (filters.videosOnly) conditions.push({ $or: [{ video: { $nin: [null, ''] } }, { kind: 'reel' }] });
+  if (filters.year) {
+    conditions.push({ createdAt: { $gte: new Date(filters.year, 0, 1), $lt: new Date(filters.year + 1, 0, 1) } });
+  }
+  if (filters.location) conditions.push({ location: containsRegex(filters.location) });
+  if (filters.seen) {
+    const seenIds = await SignalModel.distinct('post', { user: context.me, type: { $in: ['view', 'dwell', 'click'] } });
+    conditions.push({ _id: { $in: seenIds } });
+  }
+  return conditions;
+}
+
+/** Dùng cho .sort(): bài mới đăng đứng trước. */
+function newestFirst(a: Ranked<ReturnType<typeof postToJson>>, b: Ranked<ReturnType<typeof postToJson>>) {
+  return new Date(b.item.createdAt).getTime() - new Date(a.item.createdAt).getTime();
+}
 
 /**
  * Điều kiện "bài mình được xem", viết thẳng trong truy vấn (để 300 ứng viên đều là bài xem được):
@@ -60,8 +105,8 @@ function scorePost(post: Doc, context: SearchContext): Ranked<ReturnType<typeof 
   return { item: postToJson(post, context.me), score, reasons };
 }
 
-/** Tìm bài viết theo nội dung. Gõ "#dulich" thì tìm cả những bài gắn hashtag đó. */
-export async function findPosts(context: SearchContext) {
+/** Tìm bài viết theo nội dung (kèm bộ lọc). Gõ "#dulich" thì tìm cả những bài gắn hashtag đó. */
+export async function findPosts(context: SearchContext, filters: PostFilters = {}) {
   const isHashtag = context.query.startsWith('#');
   const text = isHashtag ? context.query.slice(1) : context.query;
   if (!text.trim()) return []; // chỉ gõ "#" thì không có gì để tìm
@@ -70,9 +115,12 @@ export async function findPosts(context: SearchContext) {
   const tag = isHashtag ? normalizeTag(context.query) : '';
   if (tag) matchesQuery.push({ hashtags: tag });
 
-  const posts: Doc[] = await PostModel.find({ $and: [{ $or: matchesQuery }, await visiblePostsFilter(context)] })
+  const conditions = [{ $or: matchesQuery }, await visiblePostsFilter(context), ...(await filterConditions(filters, context))];
+  const posts: Doc[] = await PostModel.find({ $and: conditions })
     .sort({ createdAt: -1 })
     .limit(MAX_CANDIDATES)
     .populate(POPULATE);
-  return posts.map((post) => scorePost(post, context)).sort(bestFirst);
+  const ranked = posts.map((post) => scorePost(post, context));
+  if (filters.recent) return ranked.sort(newestFirst);
+  return ranked.sort(bestFirst);
 }

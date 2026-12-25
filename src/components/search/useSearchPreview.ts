@@ -28,7 +28,7 @@ export function useSearchPreview(query: string) {
         if (!stale) setResults(data);
       } catch {
         // Lỗi mạng / server → coi như không có kết quả
-        if (!stale) setResults({ query: text, people: [], groups: [], pages: [], posts: [] });
+        if (!stale) setResults({ query: text, people: [], groups: [], pages: [], posts: [], videos: [], events: [] });
       } finally {
         if (!stale) setLoading(false);
       }
