@@ -1,5 +1,6 @@
 import { chance, pick, rand, randInt, sample, weighted, daysAgo, DAY } from './seedRandom';
 import { TOPIC_DATA, TOPICS, GROUP_TOPIC, PAGE_IMAGE_TAG, PAGE_COMMENTS, CITY_IMAGE_TAG, CHECKIN_LINES, CHECKIN_COMMENTS, GENERAL_COMMENTS, WALL_COMMENTS, imageUrl } from './seedTopics';
+import { nextVideo } from './seedVideos';
 
 export { TOPICS };
 
@@ -30,20 +31,6 @@ const GROUP_QUESTIONS = ['Mọi người ơi, có ai biết chỗ nào tốt cho
 const PAGE_ANNOUNCEMENTS = ['Khai trương chi nhánh mới! 🎉 Giảm {n}% cho 100 khách đầu tiên.', 'Thông báo lịch hoạt động tuần này, mời mọi người ghé thăm.', 'Sản phẩm mới đã có mặt! Xem chi tiết ở phần bình luận 👇', 'Cảm ơn {n}.000 lượt theo dõi! Tri ân bằng ưu đãi đặc biệt.', 'Câu chuyện đằng sau thương hiệu của chúng tôi.', 'Góc khách hàng chia sẻ: những phản hồi đáng nhớ nhất tháng này.'];
 const FEELINGS = ['hạnh phúc 😊', 'hào hứng 🌟', 'thư giãn ☕', 'tuyệt vời 🌄', 'biết ơn 🙏', 'mệt mỏi 😴'];
 export const REACTION_TYPES = ['like', 'love', 'haha', 'wow', 'sad', 'angry'] as const;
-
-// ---------- Media ----------
-/** Video mẫu công khai còn truy cập được (đã kiểm tra): nhiều video khác nhau để các reel / bài video không giống hệt nhau. */
-const TEST_VIDEOS = 'https://test-videos.co.uk/vids';
-export const VIDEOS = [
-  'https://download.samplelib.com/mp4/sample-5s.mp4',
-  'https://download.samplelib.com/mp4/sample-10s.mp4',
-  'https://download.samplelib.com/mp4/sample-15s.mp4',
-  `${TEST_VIDEOS}/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_1MB.mp4`,
-  `${TEST_VIDEOS}/jellyfish/mp4/h264/360/Jellyfish_360_10s_1MB.mp4`,
-  `${TEST_VIDEOS}/sintel/mp4/h264/360/Sintel_360_10s_1MB.mp4`,
-  'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4',
-  'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/friday.mp4',
-];
 
 // ---------- Story ----------
 export const STORY_GRADIENTS = ['from-indigo-500 via-purple-500 to-pink-500', 'from-amber-500 via-rose-500 to-purple-600', 'from-emerald-400 via-teal-500 to-cyan-600', 'from-blue-600 via-indigo-600 to-violet-800', 'from-rose-500 via-red-500 to-orange-500', 'from-slate-900 via-purple-900 to-slate-900'];
@@ -88,10 +75,12 @@ function topicPost(topic: string, p: number, { text, imageTag }: { text: string;
   return { fields: { content: text, ...extra, ...(images && { images }) }, comments: [...TOPIC_DATA[topic].comments, ...(images ? IMAGE_COMMENTS : [])] };
 }
 
-/** Chú thích một reel: câu riêng của reel + hashtag chủ đề. */
+/** Một reel: chú thích riêng của reel + hashtag chủ đề, và một video (chưa dùng) đúng chủ đề đó. */
 export function reelPost() {
   const captions = ['Khoảnh khắc hôm nay 🎬', 'Chuyến đi cuối tuần ✈️', 'Làm cùng mình nhé!', 'POV: buổi sáng của mình ☕', 'Thử thách 30 ngày, ngày thứ {n}', 'Góc nhỏ yêu thích của mình 🌿', 'Mẹo nhanh cho người mới bắt đầu', 'Tiếng nhạc này nghe là nghiện 🎶', 'Review nhanh sau 1 tuần dùng', 'Cùng đi dạo phố nào 🚶'];
-  return { content: `${pick(captions).replace('{n}', String(randInt(1, 30)))} ${hashtagOf(pick(TOPICS))} #reel`, comments: REEL_COMMENTS };
+  const topic = pick(TOPICS);
+  const caption = pick(captions).replace('{n}', String(randInt(1, 30)));
+  return { content: `${caption} ${hashtagOf(topic)} #reel`, video: nextVideo(topic), comments: REEL_COMMENTS };
 }
 
 /** Bài trong nhóm: đúng chủ đề của nhóm; ~30% là câu hỏi kiểu cộng đồng (không ảnh), còn lại 75% có ảnh. */
@@ -139,7 +128,7 @@ function normalPostBody({ authorId, userIds, names }: PostContext): Built {
       return { fields: { content: chance(0.85) ? caption.text : '', images: imagesFor(caption.imageTag, TOPIC_DATA[topic].imageTags, count) }, comments: [...TOPIC_DATA[topic].comments, ...IMAGE_COMMENTS] };
     }
     case 'video':
-      return { fields: { content: topicText(topic).text, video: pick(VIDEOS) }, comments: TOPIC_DATA[topic].comments };
+      return { fields: { content: topicText(topic).text, video: nextVideo(topic) }, comments: TOPIC_DATA[topic].comments };
     case 'checkin': {
       const city = pick(CITIES);
       const images = chance(0.8) ? imagesFor(CITY_IMAGE_TAG[city], [], 1) : undefined;

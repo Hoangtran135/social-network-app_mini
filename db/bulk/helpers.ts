@@ -3,10 +3,23 @@ import mongoose from 'mongoose';
 
 export type Id = mongoose.Types.ObjectId;
 
-/** Số tài khoản sẽ tạo. */
-export const USERS = 500;
-/** Số bài viết sẽ tạo. */
-export const POSTS = 10_000;
+/**
+ * Đọc một số từ dòng lệnh dạng "--ten=123" (vd npm run db:seed-bulk -- --users=2000); không có thì dùng giá trị mặc định.
+ */
+function numberOption(name: string, fallback: number) {
+  const arg = process.argv.find((a) => a.startsWith(`--${name}=`));
+  if (!arg) return fallback;
+  const value = Number(arg.split('=')[1]);
+  if (!Number.isInteger(value) || value < 1) throw new Error(`--${name} phải là số nguyên dương`);
+  return value;
+}
+
+/** Số tài khoản sẽ tạo (mặc định 500, đổi bằng --users=...). */
+export const USERS = numberOption('users', 500);
+/** Số bài viết sẽ tạo (mặc định 10.000, đổi bằng --posts=...). */
+export const POSTS = numberOption('posts', 10_000);
+/** Số nhóm sẽ tạo (mặc định 30, đổi bằng --groups=...). */
+export const GROUPS = numberOption('groups', 30);
 /** Mỗi lần ghi vào database tối đa bao nhiêu bản ghi (ghi 10.000 bài một lúc sẽ quá nặng). */
 export const BATCH = 1000;
 /** Mọi tài khoản do script tạo có email dạng "bulkNNNN@seed.local" → dùng mẫu này để nhận ra và xoá đúng chúng. */

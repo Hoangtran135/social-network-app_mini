@@ -3,7 +3,7 @@ import { PostModel } from '../../server/models/Post';
 import { extractHashtags } from '../../server/utils/hashtags';
 import { TOPIC_IDS, topicsFor } from '../../server/utils/topics';
 import { chance, daysAgo, pick, randInt, sample } from '../seedRandom';
-import { REACTION_TYPES, VIDEOS, groupPost, normalPost, pagePost, pollPostFields, reelPost } from '../seedContent';
+import { REACTION_TYPES, groupPost, normalPost, pagePost, pollPostFields, reelPost } from '../seedContent';
 import { GENERAL_COMMENTS } from '../seedTopics';
 import { Id, POSTS, insertInBatches, log } from './helpers';
 import { SeededGroup } from './groups';
@@ -108,7 +108,7 @@ export async function createPosts(users: BulkUsers, groups: SeededGroup[], pages
       addPost({ ...poll, author: pick(group.members), ...groupFields }, POLL_COMMENTS);
       continue;
     }
-    const { fields, comments } = groupPost(group.name);
+    const { fields, comments } = groupPost(group.topicName);
     let author = group.members[0]; // members[0] là chủ nhóm
     if (!isOwnerPost) author = pick(group.members);
     let announcement = false;
@@ -131,9 +131,8 @@ export async function createPosts(users: BulkUsers, groups: SeededGroup[], pages
 
   // 4. Reel (video ngắn): 80% công khai, 20% chỉ bạn bè
   for (let i = 0; i < counts.reel; i++) {
-    const { content, comments } = reelPost();
+    const { content, video, comments } = reelPost();
     const author = pick(userIds);
-    const video = pick(VIDEOS);
     let privacy = 'friends';
     if (chance(0.8)) privacy = 'public';
     addPost({ author, kind: 'reel', video, content, privacy, viewsCount: randInt(0, 5000) }, comments);
