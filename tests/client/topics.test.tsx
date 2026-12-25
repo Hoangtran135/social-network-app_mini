@@ -148,24 +148,30 @@ describe('Bảng tin trang chủ (một danh sách trộn chung)', () => {
     return ctx;
   };
 
-  it('bài trùng sở thích lên đầu kèm dòng "Vì bạn quan tâm …"', async () => {
-    await openForYou(() => void (db.me.interests = ['lam-dep']));
-    expect(await screen.findByText('Vì bạn quan tâm Làm đẹp')).toBeTruthy();
-    expect((document.querySelector('article') as HTMLElement).id).toBe('post-p3');
+  it('bài trùng sở thích lên đầu; lý do nằm trong menu "..." → "Vì sao tôi thấy bài này?" (không còn dòng nhãn phía trên thẻ)', async () => {
+    const { user } = await openForYou(() => void (db.me.interests = ['lam-dep']));
+    await waitFor(() => expect((document.querySelector('article') as HTMLElement).id).toBe('post-p3'));
+    expect(screen.queryByText(/Vì bạn quan tâm/)).toBeNull();
+    await user.click(within(post('p3')).getByRole('button', { name: 'Tuỳ chọn bài viết' }));
+    await user.click(screen.getByText('Vì sao tôi thấy bài này?'));
+    const dialog = screen.getByRole('dialog', { name: 'Vì sao tôi thấy bài này?' });
+    expect(within(within(dialog).getByRole('list', { name: 'Lý do bài hiện ở đây' })).getByText('Bạn quan tâm Làm đẹp')).toBeTruthy();
   });
 
-  it('bài khám phá có nhãn "Khám phá chủ đề mới" (kèm tên chủ đề nếu bài có), và nhãn này thay cho dòng "Vì bạn quan tâm"', async () => {
-    await openForYou(() => {
-      db.me.interests = ['du-lich'];
-      Object.assign(db.posts.find((p) => p.id === 'p1')!, { exploration: true }); // p1 có chủ đề Du lịch
-      Object.assign(db.posts.find((p) => p.id === 'p4')!, { exploration: true }); // p4 không có chủ đề nào
-    });
-    const withTopic = await screen.findByText('Khám phá chủ đề mới: Du lịch');
-    const withoutTopic = screen.getByText('Khám phá chủ đề mới');
-    // mỗi nhãn nằm ngay trên đúng bài của nó
-    expect(withTopic.parentElement!.querySelector('article')!.id).toBe('post-p1');
-    expect(withoutTopic.parentElement!.querySelector('article')!.id).toBe('post-p4');
-    expect(screen.queryByText(/Vì bạn quan tâm/)).toBeNull();
+  it('nhãn nhỏ cạnh thời gian theo nguồn bài: người lạ → "Gợi ý cho bạn", người đang theo dõi → "Đang theo dõi", bạn bè thì không có', async () => {
+    await openForYou(() => void db.following.push('s1'));
+    await waitFor(() => expect(within(post('p3')).getByText('· Đang theo dõi')).toBeTruthy());
+    expect(within(post('p1')).queryByText(/Gợi ý cho bạn|Đang theo dõi/)).toBeNull();
+  });
+
+  it('bài người lạ không theo dõi có nhãn "Gợi ý cho bạn"; trang cá nhân (không phải bảng tin) thì không có nhãn và không có mục "Vì sao"', async () => {
+    const { user } = await openForYou();
+    expect(within(post('p3')).getByText('· Gợi ý cho bạn')).toBeTruthy();
+    await user.click(screen.getAllByRole('link', { name: /Trang cá nhân/ })[0]);
+    await waitFor(() => expect(post('p2')).toBeTruthy());
+    expect(within(post('p2')).queryByText(/Gợi ý cho bạn/)).toBeNull();
+    await user.click(within(post('p2')).getByRole('button', { name: 'Tuỳ chọn bài viết' }));
+    expect(screen.queryByText('Vì sao tôi thấy bài này?')).toBeNull();
   });
 
   it('chưa có sở thích → vẫn có bài, không có dòng gợi ý; hết bài thì báo đã xem hết', async () => {

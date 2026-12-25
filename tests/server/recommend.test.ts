@@ -21,7 +21,7 @@ afterAll(disconnectTestDb);
 
 const api = (u: Pick<TestUser, 'token'>) => as(app, u);
 const post = async (u: TestUser, content: string, extra: Record<string, unknown> = {}) => (await api(u).post('/api/posts').send({ content, ...extra })).body.post as { id: string; topics: string[] };
-const recommended = async (u: Pick<TestUser, 'token'>, q = '?limit=100') => (await api(u).get(`/api/posts/recommended${q}`)).body as { posts: { id: string; topics: string[]; matchedTopics: string[]; content: string }[]; hasMore: boolean };
+const recommended = async (u: Pick<TestUser, 'token'>, q = '?limit=100') => (await api(u).get(`/api/posts/recommended${q}`)).body as { posts: { id: string; topics: string[]; matchedTopics: string[]; content: string; feedSource: string; why: string[] }[]; hasMore: boolean };
 /** Trả lời câu hỏi làm quen như trang /welcome: PATCH /api/users/me. */
 const answerWelcome = (u: TestUser, answers: Record<string, unknown>) => api(u).patch('/api/users/me').send(answers);
 
@@ -191,7 +191,7 @@ describe('Bảng tin trang chủ (/api/posts/recommended)', () => {
     const ids = posts.map((p) => p.id);
     expect(ids).toContain(theirs.id);
     expect(ids).toContain(mine.id);
-    expect((posts.find((p) => p.id === mine.id) as { why?: string[] }).why).toEqual(['Bài của bạn']);
+    expect(posts.find((p) => p.id === mine.id)!.why[0]).toBe('Bài của bạn');
   });
 
   it('shuffleValue: số ngẫu nhiên 0..1, giữ nguyên trong cùng một giờ, đổi khi sang giờ khác', () => {
@@ -250,6 +250,46 @@ describe('Bảng tin trang chủ (/api/posts/recommended)', () => {
     await PostModel.deleteMany({ author: stranger.id }); // xoá ngay để không ảnh hưởng các test sau (bài "tương lai" luôn mới nhất)
     expect(ids).toContain(friendPost.id);
     expect(ids).toContain(followedPost.id);
+  });
+
+  it('có bài đã duyệt của nhóm mình tham gia và bài của trang mình theo dõi; mỗi bài kèm nguồn và lý do', async () => {
+    const owner = await signUp(app);
+    const friend = await signUp(app);
+    const viewer = await signUp(app);
+    const outsider = await signUp(app);
+    await befriend(app, viewer, friend);
+    const group = (await api(owner).post('/api/groups').send({ name: 'Nhóm của bảng tin', postApproval: true })).body.group;
+    await api(viewer).post(`/api/groups/${group.id}/join`).send({ answers: [] });
+    await api(owner).post(`/api/groups/${group.id}/members/${viewer.id}/approve`);
+    const groupPost = (await api(owner).post(`/api/groups/${group.id}/posts`).send({ content: 'Bài trong nhóm đã duyệt' })).body.post;
+    // người ngoài chỉ mới XIN vào (đang chờ duyệt) → chưa phải thành viên
+    expect((await api(outsider).post(`/api/groups/${group.id}/join`).send({ answers: [] })).status).toBe(200);
+    const page = (await api(owner).post('/api/pages').send({ name: 'Trang của bảng tin' })).body.page;
+    await api(viewer).post(`/api/pages/${page.id}/follow`);
+    const pagePost = (await api(owner).post(`/api/pages/${page.id}/posts`).send({ content: 'Bài của trang đang theo dõi' })).body.post;
+    const friendPost = await post(friend, 'Bài của bạn bè trên bảng tin');
+
+    const all = (await recommended(viewer)).posts;
+    const byId = (id: string) => all.find((p) => p.id === id)!;
+    expect(byId(groupPost.id)).toMatchObject({ feedSource: 'group' });
+    expect(byId(groupPost.id).why).toContain('Bài trong nhóm bạn đã tham gia');
+    expect(byId(pagePost.id)).toMatchObject({ feedSource: 'page' });
+    expect(byId(pagePost.id).why).toContain('Bạn đang theo dõi trang này');
+    expect(byId(friendPost.id)).toMatchObject({ feedSource: 'friend', why: expect.arrayContaining(['Bài của bạn bè']) });
+
+    // Người chưa vào nhóm thì không thấy bài nhóm trên bảng tin; trang chưa theo dõi thì là bài gợi ý
+    const outsiderFeed = (await recommended(outsider)).posts;
+    expect(outsiderFeed.map((p) => p.id)).not.toContain(groupPost.id);
+    expect(outsiderFeed.find((p) => p.id === pagePost.id)?.feedSource).toBe('suggested');
+  });
+
+  it('bài người lạ đúng chủ đề quan tâm có nguồn "interest" và lý do "Bạn quan tâm …"', async () => {
+    const stranger = await signUp(app);
+    const viewer = await signUpWithProfile(app, { interests: ['thu-cung'] });
+    const catPost = await post(stranger, 'Mèo nhà mình lười quá, cả ngày chỉ ngủ');
+    const found = ((await recommended(viewer)).posts).find((p) => p.id === catPost.id)!;
+    expect(found.feedSource).toBe('interest');
+    expect(found.why[0]).toMatch(/^Bạn quan tâm/);
   });
 
   it('người đang theo dõi (chưa kết bạn) được ưu tiên hơn người lạ dù bài cũ hơn một chút', async () => {

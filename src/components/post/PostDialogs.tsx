@@ -128,6 +128,29 @@ export const EditHistoryDialog: React.FC<EditHistoryDialogProps> = ({ post, onCl
   </DialogShell>
 );
 
+interface WhyDialogProps {
+  reasons: string[];
+  onClose: () => void;
+}
+
+/** "Vì sao tôi thấy bài này?": các lý do bảng tin chọn bài này cho mình (bạn bè, trang / nhóm đang theo dõi, chủ đề quan tâm...). */
+export const WhyDialog: React.FC<WhyDialogProps> = ({ reasons, onClose }) => (
+  <DialogShell label="Vì sao tôi thấy bài này?" title="Vì sao tôi thấy bài này?" onClose={onClose}>
+    <ul aria-label="Lý do bài hiện ở đây" className="space-y-2 text-sm text-slate-700">
+      {reasons.map((reason) => (
+        <li key={reason} className="flex items-start gap-2">
+          <span aria-hidden="true" className="mt-1.5 w-1.5 h-1.5 rounded-full bg-blue-500 shrink-0" />
+          {reason}
+        </li>
+      ))}
+    </ul>
+    <p className="mt-4 text-xs text-slate-500">
+      Bảng tin trộn bài của bạn bè, người và trang bạn theo dõi, nhóm bạn tham gia và chủ đề bạn quan tâm. Không muốn thấy kiểu bài này? Chọn
+      &quot;Ẩn bài viết&quot; hoặc &quot;Không quan tâm&quot; trong menu.
+    </p>
+  </DialogShell>
+);
+
 interface ImagePreviewProps {
   src: string;
   onClose: () => void;

@@ -33,6 +33,7 @@ export function postToJson(p: Doc, viewerId?: string) {
     // Bài trong nhóm: id + tên nhóm (khi đã populate) + trạng thái duyệt
     groupId: p.group ? getId(p.group) : undefined,
     groupName: p.group?.name,
+    groupAvatar: p.group?.avatar,
     groupStatus: p.group ? p.groupStatus : undefined,
     // Bài đăng với tư cách Trang: hiển thị trang thay cho người đăng
     pageId: p.page ? getId(p.page) : undefined,

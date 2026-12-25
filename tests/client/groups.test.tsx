@@ -208,7 +208,7 @@ describe('Trang nhóm — chủ nhóm', () => {
     expect(screen.getByText(/Hãy là người đầu tiên/)).toBeTruthy();
   });
 
-  it('đăng bài vào nhóm: hộp thoại KHÔNG có chọn quyền riêng tư / gắn thẻ; bài hiện ngay trong nhóm, KHÔNG lên bảng tin', async () => {
+  it('đăng bài vào nhóm: hộp thoại KHÔNG có chọn quyền riêng tư / gắn thẻ; bài hiện ngay trong nhóm, và trên bảng tin hiện kiểu bài nhóm', async () => {
     const { user } = renderApp('/groups/g1');
     await user.click(await screen.findByRole('button', { name: /Viết gì đó cho nhóm Nhóm Công Khai/ }));
     const dialog = await screen.findByRole('dialog', { name: 'Đăng bài' });
@@ -220,10 +220,11 @@ describe('Trang nhóm — chủ nhóm', () => {
     expect(await screen.findByText('Chào cả nhóm')).toBeTruthy();
     expect(screen.getByText('Đã đăng bài vào nhóm!')).toBeTruthy();
     expect(calls.some((c) => c.method === 'POST' && c.path === '/groups/g1/posts')).toBe(true);
-    // Bài nhóm không lọt ra bảng tin
+    // Trên bảng tin: bài nhóm mình tham gia hiện kèm ảnh + tên nhóm (bấm vào mở trang nhóm)
     await user.click(screen.getAllByRole('link', { name: /Bảng tin/ })[0]);
     await feedLoaded();
-    expect(screen.queryByText('Chào cả nhóm')).toBeNull();
+    const card = (await screen.findByText('Chào cả nhóm')).closest('article') as HTMLElement;
+    expect(within(card).getAllByRole('link', { name: /Nhóm/ })[0].getAttribute('href')).toBe('/groups/g1');
   });
 
   it('bài nhóm trong thẻ: không có Chia sẻ / Lưu / Ghim; có biểu tượng nhóm; chủ bài sửa / xoá được', async () => {
@@ -883,7 +884,7 @@ describe('Điều hướng, lỗi, thông báo, realtime', () => {
     expect(screen.getByText('Bài vừa được duyệt')).toBeTruthy();
   });
 
-  it('cuộn vô hạn bảng tin tải trang kế của bảng tin, bài nhóm đã tải trước đó không lẫn vào', async () => {
+  it('cuộn vô hạn bảng tin tải trang kế dù trước đó đã mở trang nhóm', async () => {
     const feedPosts = Array.from({ length: 25 }, (_, i) => () => ({ ...groupPost(`np${i}`, 'g1', 'f1', `Bài bảng tin ${i}`), groupId: undefined, groupName: undefined, groupStatus: undefined, privacy: 'public' as const, createdAt: new Date(Date.now() - i * 60_000).toISOString() }));
     const { user } = renderApp('/groups/g1', { seed: seedPosts(() => groupPost('gA', 'g1', 'f1', 'Bài nhóm A'), () => groupPost('gB', 'g1', 'f1', 'Bài nhóm B'), ...feedPosts) });
     await screen.findByText('Bài nhóm A'); // bài nhóm đã nằm trong danh sách chung
@@ -893,7 +894,6 @@ describe('Điều hướng, lỗi, thông báo, realtime', () => {
     await triggerInfiniteScroll();
     await waitFor(() => expect(calls.some((c) => c.path === '/posts/recommended?limit=20&skip=20')).toBe(true));
     expect(await screen.findByText('Bài bảng tin 24')).toBeTruthy();
-    expect(screen.queryByText('Bài nhóm A')).toBeNull();
   });
 
   it('bấm thông báo về bài NHÓM → mở đúng bài đó ở trang bài viết (không về bảng tin); về REEL → mở mục Reels', async () => {

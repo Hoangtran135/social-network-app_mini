@@ -4,10 +4,10 @@ import { useChatWindows } from '../../../context/ChatWindowsContext';
 import { Post } from '../../../types';
 import { SystemReportDialog } from '../../common/SystemReport';
 import { PostFormModal } from '../PostFormModal';
-import { EditHistoryDialog, ReportDialog, SendToFriendDialog, ShareDialog } from '../PostDialogs';
+import { EditHistoryDialog, ReportDialog, SendToFriendDialog, ShareDialog, WhyDialog } from '../PostDialogs';
 
 /** Các hộp thoại mở được từ thẻ bài viết. Mỗi lúc chỉ mở một cái. */
-export type PostCardDialog = 'edit' | 'history' | 'share' | 'sendToFriend' | 'groupReport' | 'systemReport';
+export type PostCardDialog = 'edit' | 'history' | 'share' | 'sendToFriend' | 'groupReport' | 'systemReport' | 'why';
 
 interface PostCardDialogsProps {
   post: Post;
@@ -56,6 +56,8 @@ export const PostCardDialogs: React.FC<PostCardDialogsProps> = ({
       return <SendToFriendDialog friends={friends} onPick={sendToFriend} onClose={onClose} />;
     case 'groupReport':
       return <ReportDialog onSubmit={reportToGroup} onClose={onClose} />;
+    case 'why':
+      return <WhyDialog reasons={post.why || []} onClose={onClose} />;
     case 'systemReport':
       return <SystemReportDialog targetType="post" targetId={post.id} onClose={onClose} />;
     default:

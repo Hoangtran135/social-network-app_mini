@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Clock, Search, Sparkles, UserCheck, Users } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
 import { useSocial } from '../context/SocialContext';
 import { CountBadge, ErrorState, ListSkeleton, PageHeader, TabButton } from '../components/ui';
 import { useFriendSuggestions } from '../components/friends/useFriendSuggestions';
@@ -16,7 +17,9 @@ type Tab = 'friends' | 'requests' | 'suggestions';
 
 export const FriendsPage: React.FC = () => {
   const { friendsStatus, reloadFriends, friends, friendRequests } = useSocial();
-  const [tab, setTab] = useState<Tab>('friends');
+  const [searchParams] = useSearchParams();
+  const initialTab = searchParams.get('tab'); // vd /friends?tab=suggestions (nút "Xem tất cả" ở bảng tin)
+  const [tab, setTab] = useState<Tab>(initialTab === 'requests' || initialTab === 'suggestions' ? initialTab : 'friends');
   const [search, setSearch] = useState('');
   const suggestions = useFriendSuggestions();
 

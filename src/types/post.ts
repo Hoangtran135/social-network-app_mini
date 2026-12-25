@@ -5,6 +5,12 @@ import type { User } from './user';
 export type ReactionType = 'like' | 'love' | 'haha' | 'wow' | 'sad' | 'angry';
 export type Privacy = 'public' | 'friends' | 'only_me';
 
+/**
+ * Nguồn của bài trên bảng tin trang chủ: own = bài của mình, friend = bạn bè, following = người mình theo dõi,
+ * page = trang mình theo dõi, group = nhóm mình tham gia, interest = đúng chủ đề quan tâm, suggested = gợi ý chung.
+ */
+export type FeedSource = 'own' | 'friend' | 'following' | 'page' | 'group' | 'interest' | 'suggested';
+
 export interface Post {
   id: string;
   author: User;
@@ -16,6 +22,8 @@ export interface Post {
   topics?: string[]; // nhãn chủ đề của bài
   matchedTopics?: string[]; // chỉ có ở bảng tin trang chủ: chủ đề của bài trùng sở thích của mình
   exploration?: boolean; // chỉ có ở bảng tin trang chủ: bài khám phá (chủ đề ngoài sở thích)
+  why?: string[]; // chỉ có ở bảng tin trang chủ: các lý do bài hiện ở đây (mục "Vì sao tôi thấy bài này?" trong menu ...)
+  feedSource?: FeedSource; // chỉ có ở bảng tin trang chủ: bài đến từ đâu, mỗi loại hiện một kiểu
   poll?: Poll; // bài có thăm dò ý kiến
   announcement?: boolean; // bài thông báo của quản trị viên nhóm (luôn đứng đầu)
   privacy: Privacy;
@@ -35,6 +43,7 @@ export interface Post {
   editHistory?: { content: string; editedAt: string }[]; // các phiên bản nội dung TRƯỚC mỗi lần sửa (editedAt = lúc bị thay thế)
   groupId?: string; // có khi là bài đăng trong nhóm (chỉ xem ở trang nhóm)
   groupName?: string;
+  groupAvatar?: string;
   groupStatus?: 'approved' | 'pending'; // pending = đang chờ quản trị viên duyệt
   pageId?: string; // có khi bài được đăng với tư cách một Trang (fanpage)
   pageName?: string;

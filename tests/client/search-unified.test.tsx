@@ -46,10 +46,11 @@ describe('Ô tìm kiếm trên Navbar', () => {
   it('gõ → hiện gợi ý theo nhóm: Mọi người, Nhóm, Trang, Bài viết, kèm lý do', async () => {
     const { user } = renderApp('/', { seed: seedPosts(() => groupPost('gpx', 'Bài trong nhóm về công nghệ')) });
     await user.type(await searchbox(), 'công');
-    expect(await screen.findByText('Nhóm Công Khai')).toBeTruthy(); // nhóm
-    expect(screen.getByText('Nhóm của bạn')).toBeTruthy(); // lý do
-    expect(screen.getByText('Trang Công Nghệ')).toBeTruthy(); // trang
-    expect(screen.getByText('Bài trong nhóm về công nghệ')).toBeTruthy(); // bài viết
+    // chỉ tìm trong khung gợi ý: bài nhóm của nhóm mình tham gia cũng đang hiện trên bảng tin phía sau
+    expect(await within(box()).findByText('Nhóm Công Khai')).toBeTruthy(); // nhóm
+    expect(within(box()).getByText('Nhóm của bạn')).toBeTruthy(); // lý do
+    expect(within(box()).getByText('Trang Công Nghệ')).toBeTruthy(); // trang
+    expect(within(box()).getByText('Bài trong nhóm về công nghệ')).toBeTruthy(); // bài viết
     expect(calls.some((c) => c.path === `/search?q=${encodeURIComponent('công')}&type=all`)).toBe(true);
   });
 

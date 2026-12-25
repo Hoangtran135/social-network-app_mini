@@ -5,6 +5,7 @@ import {
   Edit2,
   EyeOff,
   Flag,
+  HelpCircle,
   MessageSquare,
   MessageSquareOff,
   MoreHorizontal,
@@ -67,6 +68,9 @@ export const PostOptionsMenu: React.FC<Props> = ({ post, permissions, groupRole,
       {open && (
         <div className="animate-pop absolute right-0 mt-1 w-56 bg-white rounded-2xl shadow-xl border border-slate-200 py-1.5 z-30 text-xs font-semibold">
           {/* ----- Mục cho mọi người ----- */}
+          {!!post.why?.length && (
+            <MenuItem icon={HelpCircle} label="Vì sao tôi thấy bài này?" onClick={choose(() => onOpenDialog('why'))} />
+          )}
           {!isGroupPost && (
             <MenuItem
               icon={Bookmark}

@@ -1,14 +1,24 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Compass, Lightbulb, Loader2, Sparkles } from 'lucide-react';
+import { Loader2, Sparkles } from 'lucide-react';
 import { useOutletContext } from 'react-router-dom';
 import { useSocial } from '../../context/SocialContext';
-import { topicLabel } from '../../utils/topics';
 import { EmptyState, ErrorState, PostSkeleton } from '../ui';
 import { PostCard } from './PostCard';
+import { FriendSuggestionsStrip, ReelsStrip } from './FeedStrips';
 
-// Bảng tin ở trang chủ: MỘT danh sách trộn chung bài của bạn bè, người bạn theo dõi, bài của chính bạn và bài theo sở thích.
-// Server xếp theo sở thích (chủ đề đã chọn, bài hay thích / chia sẻ gần đây), quan hệ với tác giả, độ mới, tương tác,
-// cộng thêm một chút ngẫu nhiên cho bảng tin đỡ nhàm. Bài trùng sở thích có dòng "Vì bạn quan tâm …".
+const STRIP_EVERY = 20; // cứ 20 bài lại chen một dải
+const REELS_AFTER = 4; // dải Reels sau bài thứ 4, 24, 44...
+const PEOPLE_AFTER = 12; // dải "Những người bạn có thể biết" sau bài thứ 12, 32, 52...
+
+/** Sau bài thứ `count` (đếm từ 1) có chen dải bắt đầu ở vị trí `first` không. */
+function stripAfter(count: number, first: number) {
+  return count >= first && (count - first) % STRIP_EVERY === 0;
+}
+
+// Bảng tin ở trang chủ: MỘT danh sách trộn chung bài của bạn bè, người và trang bạn theo dõi, nhóm bạn tham gia, bài của chính bạn
+// và bài theo sở thích. Server xếp theo sở thích (chủ đề đã chọn, bài hay thích / chia sẻ gần đây), quan hệ, độ mới, tương tác,
+// cộng thêm một chút ngẫu nhiên cho bảng tin đỡ nhàm. Mỗi loại bài hiện một kiểu (xem PostHeader); lý do bài hiện ở đây
+// nằm trong mục "Vì sao tôi thấy bài này?" của menu "..." trên thẻ bài. Thỉnh thoảng chen dải Reels và "Những người bạn có thể biết".
 // Cuộn gần tới cuối thì tự tải thêm (cuộn vô hạn), kèm nút "Xem thêm" dự phòng.
 
 export const ForYouFeed: React.FC = () => {
@@ -64,20 +74,12 @@ export const ForYouFeed: React.FC = () => {
 
   return (
     <>
-      {forYouPosts.map((post) => (
-        <div key={post.id}>
-          {post.exploration && (
-            <p className="flex items-center gap-1.5 text-xs font-semibold text-violet-600 mb-1.5 px-1">
-              <Compass className="w-3.5 h-3.5" /> Khám phá chủ đề mới{post.topics?.length ? `: ${post.topics.map(topicLabel).join(', ')}` : ''}
-            </p>
-          )}
-          {!!post.matchedTopics?.length && !post.exploration && (
-            <p className="flex items-center gap-1.5 text-xs font-semibold text-amber-600 mb-1.5 px-1">
-              <Lightbulb className="w-3.5 h-3.5" /> Vì bạn quan tâm {post.matchedTopics.map(topicLabel).join(', ')}
-            </p>
-          )}
+      {forYouPosts.map((post, index) => (
+        <React.Fragment key={post.id}>
           <PostCard post={post} />
-        </div>
+          {stripAfter(index + 1, REELS_AFTER) && <ReelsStrip />}
+          {stripAfter(index + 1, PEOPLE_AFTER) && <FriendSuggestionsStrip />}
+        </React.Fragment>
       ))}
       <div ref={endRef} />
       {loadingMore && <Loader2 className="w-5 h-5 animate-spin mx-auto my-6 text-slate-400" aria-label="Đang tải thêm" />}

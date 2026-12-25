@@ -1,4 +1,6 @@
 import { FollowModel } from '../models/Follow';
+import { PageFollowModel } from '../models/PageFollow';
+import { GroupMemberModel } from '../models/GroupMember';
 import { SignalModel } from '../models/Signal';
 import { ReportModel } from '../models/Report';
 import { getFriendIds } from '../rules/privacyRules';
@@ -45,9 +47,17 @@ export interface ScoredPost {
   matchedTopics: string[];
   /** Bài "khám phá": chủ đề ngoài sở thích, xen vào để người xem gặp nội dung mới. */
   exploration: boolean;
-  /** Giải thích bằng lời vì sao bài được gợi ý (hiện ở "Vì sao tôi thấy bài này?"). */
+  /** Giải thích bằng lời vì sao bài được gợi ý. */
   why: string[];
+  /** Bài đến từ đâu, để giao diện hiện mỗi loại một kiểu (xem feedSource). */
+  source: FeedSource;
 }
+
+/**
+ * Nguồn của bài trên bảng tin: own = bài của mình, friend = bạn bè, following = người mình theo dõi,
+ * page = trang mình theo dõi, group = nhóm mình tham gia, interest = người lạ nhưng đúng chủ đề quan tâm, suggested = gợi ý chung.
+ */
+export type FeedSource = 'own' | 'friend' | 'following' | 'page' | 'group' | 'interest' | 'suggested';
 
 /** Mọi thứ cần biết để chấm điểm, lấy một lần cho cả danh sách. */
 interface ScoringData {
@@ -57,6 +67,8 @@ interface ScoringData {
   isNewcomer: boolean; // chưa có chủ đề nào yêu thích
   friendIds: Set<string>;
   followingIds: Set<string>;
+  followedPageIds: Set<string>;
+  joinedGroupIds: Set<string>;
   closeness: Closeness;
   seenPostIds: Set<string>;
   reportCounts: Map<string, number>; // bài → số báo cáo đang chờ xử lý
@@ -73,10 +85,12 @@ function heatOf(post: Doc, now: number) {
 
 async function loadScoringData(viewerId: string, posts: Doc[], declaredTopics: string[], now: number): Promise<ScoringData> {
   const recently = new Date(now - SEEN_DAYS * DAY_MS);
-  const [profile, friendIds, follows, closeness, seenPostIds, reportRows] = await Promise.all([
+  const [profile, friendIds, follows, pageFollows, memberships, closeness, seenPostIds, reportRows] = await Promise.all([
     getInterestProfile(viewerId, declaredTopics, now),
     getFriendIds(viewerId),
     FollowModel.find({ follower: viewerId }).select('following').lean(),
+    PageFollowModel.find({ user: viewerId }).select('page').lean(),
+    GroupMemberModel.find({ user: viewerId, status: 'active' }).select('group').lean(),
     getCloseness(viewerId, now),
     SignalModel.distinct('post', { user: viewerId, type: { $in: ['view', 'dwell'] }, createdAt: { $gte: recently } }),
     ReportModel.aggregate([
@@ -99,6 +113,8 @@ async function loadScoringData(viewerId: string, posts: Doc[], declaredTopics: s
     isNewcomer: ![...profile.values()].some((points) => points > 0),
     friendIds,
     followingIds: new Set(follows.map((follow: Doc) => String(follow.following))),
+    followedPageIds: new Set(pageFollows.map((follow: Doc) => String(follow.page))),
+    joinedGroupIds: new Set(memberships.map((member: Doc) => String(member.group))),
     closeness,
     seenPostIds: new Set(seenPostIds.map(String)),
     reportCounts: toCountMap(reportRows),
@@ -125,12 +141,19 @@ export function shuffleValue(viewerId: string, postId: string, now: number) {
   return hash / 0xffffffff;
 }
 
-/** Điểm quan hệ với người đăng: bạn bè = 1, người mình theo dõi = 0,7, người lạ = 0. */
-function relationWith(authorId: string, data: ScoringData) {
-  if (data.friendIds.has(authorId)) return 1;
-  if (data.followingIds.has(authorId)) return 0.7;
-  return 0;
+/** Bài này đến từ quan hệ nào của người xem (chưa xét sở thích). */
+function circleSource(post: Doc, data: ScoringData): FeedSource | undefined {
+  const authorId = getId(post.author);
+  if (post.page && data.followedPageIds.has(getId(post.page))) return 'page';
+  if (post.group && data.joinedGroupIds.has(getId(post.group))) return 'group';
+  if (authorId === data.viewerId) return 'own';
+  if (data.friendIds.has(authorId)) return 'friend';
+  if (data.followingIds.has(authorId)) return 'following';
+  return undefined;
 }
+
+/** Điểm quan hệ: bạn bè = 1, người / trang mình theo dõi = 0,7, nhóm mình tham gia = 0,6, còn lại (kể cả bài của mình) = 0. */
+const RELATION_POINTS: Partial<Record<FeedSource, number>> = { friend: 1, following: 0.7, page: 0.7, group: 0.6 };
 
 function spamPenalty(post: Doc, data: ScoringData) {
   const reports = data.reportCounts.get(getId(post)) ?? 0;
@@ -150,14 +173,22 @@ interface ScoreParts {
   heat: number;
 }
 
-/** Đổi các thành phần điểm thành tối đa 3 câu tiếng Việt, câu quan trọng nhất trước. */
-function explain(matchedTopics: string[], parts: ScoreParts): string[] {
-  const reasons: string[] = [];
-  if (matchedTopics.length > 0) reasons.push(`Bạn quan tâm ${matchedTopics.slice(0, 2).map(topicLabel).join(', ')}`);
+/** Câu giải thích cho từng nguồn bài. */
+const SOURCE_REASONS: Partial<Record<FeedSource, string>> = {
+  own: 'Bài của bạn',
+  friend: 'Bài của bạn bè',
+  following: 'Bạn đang theo dõi người đăng',
+  page: 'Bạn đang theo dõi trang này',
+  group: 'Bài trong nhóm bạn đã tham gia',
+};
 
-  if (parts.closeness >= 0.5) reasons.push('Bạn hay tương tác với người đăng');
-  else if (parts.relation === 1) reasons.push('Bài của bạn bè');
-  else if (parts.relation > 0) reasons.push('Bạn đang theo dõi người đăng');
+/** Đổi nguồn bài và các thành phần điểm thành tối đa 3 câu tiếng Việt, câu quan trọng nhất trước. */
+function explain(source: FeedSource, matchedTopics: string[], parts: ScoreParts): string[] {
+  const reasons: string[] = [];
+  const sourceReason = SOURCE_REASONS[source];
+  if (sourceReason) reasons.push(sourceReason);
+  if (matchedTopics.length > 0) reasons.push(`Bạn quan tâm ${matchedTopics.slice(0, 2).map(topicLabel).join(', ')}`);
+  if (parts.closeness >= 0.5 && source !== 'own') reasons.push('Bạn hay tương tác với người đăng');
 
   if (parts.heat >= 0.5) reasons.push('Đang được nhiều người quan tâm');
   if (parts.freshness >= 0.7) reasons.push('Bài mới đăng');
@@ -169,9 +200,10 @@ function explain(matchedTopics: string[], parts: ScoreParts): string[] {
 function scorePost(post: Doc, data: ScoringData): ScoredPost {
   const authorId = getId(post.author);
   const ageHours = (data.now - new Date(post.createdAt).getTime()) / 3_600_000;
+  const circle = circleSource(post, data);
   const parts: ScoreParts = {
     interest: interestMatch(post.topics, data.profile),
-    relation: relationWith(authorId, data),
+    relation: circle ? (RELATION_POINTS[circle] ?? 0) : 0,
     closeness: closenessLevel(data.closeness, authorId),
     freshness: Math.exp(-ageHours / FRESHNESS_HOURS), // vừa đăng = 1, giảm dần về 0
     heat: heatOf(post, data.now) / data.maxHeat,
@@ -194,8 +226,9 @@ function scorePost(post: Doc, data: ScoringData): ScoredPost {
     spamPenalty(post, data);
 
   const matchedTopics = likedTopics(post.topics, data.profile);
-  const why = authorId === data.viewerId ? ['Bài của bạn'] : explain(matchedTopics, parts);
-  return { post, score, matchedTopics, exploration: false, why };
+  let source: FeedSource = circle ?? 'suggested';
+  if (!circle && matchedTopics.length > 0) source = 'interest';
+  return { post, score, matchedTopics, exploration: false, why: explain(source, matchedTopics, parts), source };
 }
 
 /** Xếp hạng các bài cho một người xem: chấm điểm từng bài, xếp điểm cao trước, rồi sắp lại cho đa dạng. */

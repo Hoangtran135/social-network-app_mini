@@ -1,5 +1,6 @@
 import { seedAdmin, registerAdminRoutes, type AdminDb } from './fakeAdmin';
 import type { GroupEvent, PageInsights, Poll, PageReview, Trending, User, Post, Comment, Story, Conversation, Message, FriendRequest, NotificationItem, Group, GroupMember, Page } from '../../src/types';
+import { topicLabel } from '../../src/utils/topics';
 
 // BACKEND GIẢ trong bộ nhớ cho test giao diện: thay module src/utils/api + src/utils/socket.
 // Nó mô phỏng các endpoint mà frontend gọi, đủ trung thực để test cả luồng (đăng nhập → xem bảng tin → đăng bài → bình luận...).
@@ -260,15 +261,29 @@ route('GET', '/users/([^/]+)/posts', (m, _b, q) => {
   const onProfile = (p: Post) => p.author.id === m[1] || p.wallOwnerId === m[1];
   return postPage(db.posts.filter((p) => onProfile(p) && !p.groupId && !p.pageId && !p.kind && !db.hidden.includes(p.id)).sort(pinnedFirst), q);
 });
-/** Bảng tin "Dành cho bạn": bài có nhãn lên trước (giống server xếp theo sở thích); matchedTopics = các nhãn của bài trùng sở thích của tôi. */
+/** Nguồn bài và lý do bài hiện trên bảng tin (đơn giản hơn server: chỉ đủ để thử giao diện). */
+const feedInfo = (p: Post, matched: string[]): Pick<Post, 'feedSource' | 'why'> => {
+  if (p.groupId) return { feedSource: 'group', why: ['Bài trong nhóm bạn đã tham gia'] };
+  if (p.pageId && db.pageFollows.includes(p.pageId)) return { feedSource: 'page', why: ['Bạn đang theo dõi trang này'] };
+  if (p.author.id === db.me.id) return { feedSource: 'own', why: ['Bài của bạn'] };
+  if (db.friends.includes(p.author.id)) return { feedSource: 'friend', why: ['Bài của bạn bè'] };
+  if (db.following.includes(p.author.id)) return { feedSource: 'following', why: ['Bạn đang theo dõi người đăng'] };
+  if (matched.length > 0) return { feedSource: 'interest', why: [`Bạn quan tâm ${matched.map(topicLabel).join(', ')}`] };
+  return { feedSource: 'suggested', why: ['Gợi ý chung dành cho bạn'] };
+};
+/** Bảng tin trang chủ: bài có nhãn lên trước (giống server xếp theo sở thích); matchedTopics = các nhãn của bài trùng sở thích của tôi. */
 route('GET', '/posts/recommended', (_m, _b, q) => {
   const skip = Number(q.get('skip')) || 0;
   const limit = Number(q.get('limit')) || 20;
   const mine = db.me.interests ?? [];
   const ranked = db.posts
-    // giống server: có cả bài của chính mình; bỏ người bị chặn, bài đã ẩn, bài nhóm, reel
-    .filter((p) => !p.groupId && !p.kind && !db.blocked.includes(p.author.id) && !db.hidden.includes(p.id))
-    .map((p) => ({ ...withSaved(p), matchedTopics: (p.topics ?? []).filter((t) => mine.includes(t)) }))
+    // giống server: có cả bài của chính mình và bài đã duyệt của nhóm mình đang ở; bỏ người bị chặn, bài đã ẩn, reel
+    .filter((p) => !p.kind && !db.blocked.includes(p.author.id) && !db.hidden.includes(p.id))
+    .filter((p) => !p.groupId || (p.groupStatus !== 'pending' && gMembership(findGroup(p.groupId))?.status === 'active'))
+    .map((p) => {
+      const matchedTopics = (p.topics ?? []).filter((t) => mine.includes(t));
+      return { ...withSaved(p), matchedTopics, ...feedInfo(p, matchedTopics) };
+    })
     .sort((a, b) => b.matchedTopics.length - a.matchedTopics.length);
   return { posts: ranked.slice(skip, skip + limit), hasMore: skip + limit < ranked.length };
 });

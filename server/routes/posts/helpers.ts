@@ -15,7 +15,7 @@ export const POPULATE = [
   { path: 'reactions.userId' },
   { path: 'savedBy' },
   { path: 'taggedUsers' },
-  { path: 'group', select: 'name' },
+  { path: 'group', select: 'name avatar' },
   { path: 'page', select: 'name avatar' },
 ];
 

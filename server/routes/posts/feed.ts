@@ -2,6 +2,8 @@ import { Router } from 'express';
 import { PostModel } from '../../models/Post';
 import { UserModel } from '../../models/User';
 import { FollowModel } from '../../models/Follow';
+import { PageFollowModel } from '../../models/PageFollow';
+import { GroupMemberModel } from '../../models/GroupMember';
 import { postToJson, Doc } from '../../format';
 import { getFriendAndBlockedIds, visibleToViewerFilter } from '../../rules/privacyRules';
 import { pageParams } from '../../utils/pagination';
@@ -18,6 +20,7 @@ export const postFeedRouter = Router();
 const NORMAL_POSTS = { group: null, kind: { $ne: 'reel' } };
 const RECOMMEND_CANDIDATES = 300; // chỉ chấm điểm 300 bài mới nhất để luôn nhanh
 const CIRCLE_CANDIDATES = 100; // cộng thêm 100 bài mới nhất của bạn bè và người mình theo dõi
+const COMMUNITY_CANDIDATES = 60; // và 60 bài mới nhất của trang mình theo dõi, 60 bài của nhóm mình tham gia
 
 /**
  * Bảng tin, mới nhất trước. Tham số tuỳ chọn:
@@ -51,8 +54,8 @@ postFeedRouter.get('/', async (req, res) => {
 });
 
 /**
- * Bảng tin ở trang chủ: lấy các bài xem được mới nhất (bài công khai, của chính mình) cộng các bài mới nhất của bạn bè và
- * người mình theo dõi
+ * Bảng tin ở trang chủ: lấy các bài xem được mới nhất (bài công khai, của chính mình) cộng các bài mới nhất của bạn bè,
+ * người mình theo dõi, trang mình theo dõi và nhóm mình tham gia
  * rồi xếp theo độ hợp với người xem (cách chấm điểm: server/recommend/posts.ts). Mỗi bài kèm chủ đề trùng sở thích.
  */
 postFeedRouter.get('/recommended', async (req, res) => {
@@ -64,24 +67,46 @@ postFeedRouter.get('/recommended', async (req, res) => {
     ...NORMAL_POSTS,
     hiddenBy: { $ne: me },
   };
-  const follows = await FollowModel.find({ follower: me }).select('following').lean();
+  const [follows, pageFollows, memberships] = await Promise.all([
+    FollowModel.find({ follower: me }).select('following').lean(),
+    PageFollowModel.find({ user: me }).select('page').lean(),
+    GroupMemberModel.find({ user: me, status: 'active' }).select('group').lean(),
+  ]);
   const circleIds = [...friendIds, ...follows.map((follow: Doc) => String(follow.following))];
-  const [newestPosts, circlePosts, user] = await Promise.all([
-    PostModel.find(filter).sort({ createdAt: -1 }).limit(RECOMMEND_CANDIDATES).populate(POPULATE),
+  const newest = { createdAt: -1 } as const;
+  // Bài trong nhóm luôn để privacy = 'only_me' (xem server/models/Post.ts) nên phải lấy riêng: đã duyệt, của nhóm mình đang ở
+  const groupFilter = {
+    group: { $in: memberships.map((member: Doc) => member.group) },
+    groupStatus: 'approved',
+    kind: { $ne: 'reel' },
+    hiddenBy: { $ne: me },
+    author: { $nin: [...blockedIds] },
+  };
+  const [newestPosts, circlePosts, pagePosts, groupPosts, user] = await Promise.all([
+    PostModel.find(filter).sort(newest).limit(RECOMMEND_CANDIDATES).populate(POPULATE),
     // Hệ thống nhiều bài thì 300 bài mới nhất có thể toàn của người lạ → lấy riêng bài của bạn bè / người theo dõi để luôn có mặt
-    PostModel.find({ ...filter, author: { $in: circleIds } }).sort({ createdAt: -1 }).limit(CIRCLE_CANDIDATES).populate(POPULATE),
+    PostModel.find({ ...filter, author: { $in: circleIds } }).sort(newest).limit(CIRCLE_CANDIDATES).populate(POPULATE),
+    PostModel.find({ ...filter, page: { $in: pageFollows.map((follow: Doc) => follow.page) } }).sort(newest).limit(COMMUNITY_CANDIDATES).populate(POPULATE),
+    PostModel.find(groupFilter).sort(newest).limit(COMMUNITY_CANDIDATES).populate(POPULATE),
     UserModel.findById(me).select('interests'),
   ]);
-  const newestIds = new Set(newestPosts.map((post: Doc) => String(post._id)));
-  const posts = [...newestPosts, ...circlePosts.filter((post: Doc) => !newestIds.has(String(post._id)))]; // gộp, bỏ bài trùng
+  // Gộp các nguồn, mỗi bài một lần
+  const posts: Doc[] = [];
+  const addedIds = new Set<string>();
+  for (const post of [...newestPosts, ...circlePosts, ...pagePosts, ...groupPosts]) {
+    if (addedIds.has(String(post._id))) continue;
+    addedIds.add(String(post._id));
+    posts.push(post);
+  }
   const candidates = posts.filter((post: Doc) => !post.author?.banned); // không gợi ý bài của tài khoản bị khoá
   const ranked = await rankPosts(me, candidates, user?.interests);
 
-  const toJson = ({ post, matchedTopics, exploration, why }: ScoredPost) => ({
+  const toJson = ({ post, matchedTopics, exploration, why, source }: ScoredPost) => ({
     ...postToJson(post, me),
     matchedTopics,
     exploration,
     why,
+    feedSource: source,
   });
   res.json({ posts: ranked.slice(skip, skip + limit).map(toJson), hasMore: skip + limit < ranked.length });
 });
