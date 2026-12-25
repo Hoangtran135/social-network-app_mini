@@ -4,7 +4,7 @@ import { PostModel } from '../../models/Post';
 import { validate, joinGroupSchema } from '../../validation';
 import { groupToJson, getId } from '../../format';
 import { isBlockedBetween } from '../../rules/privacyRules';
-import { withGroup, notifyAdmins, changeMembersCount } from './helpers';
+import { withGroup, notifyAdmins, changeMembersCount, removeFromGroupChat } from './helpers';
 
 // Xin tham gia nhóm và rời nhóm.
 
@@ -15,6 +15,8 @@ groupJoinRouter.post('/:id/join', withGroup, validate(joinGroupSchema), async (r
   const { group, membership } = res.locals;
   const me = req.userId;
   if (membership?.status === 'active') return res.status(409).json({ error: 'Bạn đã là thành viên của nhóm này.' });
+  if (membership?.status === 'banned') return res.status(403).json({ error: 'Bạn đã bị cấm tham gia nhóm này.' });
+  if (membership?.status === 'invited') return res.status(409).json({ error: 'Bạn đã được mời vào nhóm này, hãy chấp nhận lời mời.' });
   if (membership) return res.status(409).json({ error: 'Bạn đã gửi yêu cầu tham gia, đang chờ duyệt.' });
   if (await isBlockedBetween(me, getId(group.owner))) return res.status(403).json({ error: 'Không thể tham gia nhóm này.' });
 
@@ -40,7 +42,9 @@ groupJoinRouter.post('/:id/join', withGroup, validate(joinGroupSchema), async (r
 /** Rời nhóm, hoặc huỷ yêu cầu tham gia đang chờ. Chủ nhóm không rời được (phải chuyển quyền hoặc xoá nhóm). */
 groupJoinRouter.delete('/:id/join', withGroup, async (req, res) => {
   const { group, membership } = res.locals;
-  if (!membership) return res.status(404).json({ error: 'Bạn chưa tham gia nhóm này.' });
+  if (!membership || membership.status === 'banned' || membership.status === 'invited') {
+    return res.status(404).json({ error: 'Bạn chưa tham gia nhóm này.' });
+  }
   if (membership.role === 'owner') {
     return res.status(400).json({ error: 'Chủ nhóm không thể rời nhóm. Hãy chuyển quyền chủ nhóm hoặc xoá nhóm.' });
   }
@@ -50,6 +54,7 @@ groupJoinRouter.delete('/:id/join', withGroup, async (req, res) => {
   if (removed && membership.status === 'active') {
     await changeMembersCount(group.id, -1);
     await PostModel.deleteMany({ group: group._id, author: req.userId, groupStatus: 'pending' });
+    await removeFromGroupChat(group.id, req.userId);
   }
   res.json({ ok: true });
 });

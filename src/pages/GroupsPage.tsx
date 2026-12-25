@@ -4,10 +4,12 @@ import { Group } from '../types';
 import { useCommunityList } from '../hooks/useCommunityList';
 import { CreateGroupModal } from '../components/group/CreateGroupModal';
 import { GroupGrid } from '../components/group/GroupCard';
+import { GroupInvites } from '../components/group/GroupInvites';
 import { CommunityToolbar, ScopeTab, TopicFilterBar } from '../components/common/CommunityUi';
 import { EmptyState, ErrorState, ListSkeleton, PageHeader } from '../components/ui';
 
-// Trang danh sách nhóm (/groups): tab "Nhóm của tôi" và "Khám phá" (nhóm chưa tham gia), tìm theo tên, nút tạo nhóm mới.
+// Trang danh sách nhóm (/groups): lời mời vào nhóm (nếu có), tab "Nhóm của tôi" và "Khám phá" (nhóm chưa tham gia),
+// tìm theo tên, nút tạo nhóm mới.
 
 type Scope = 'mine' | 'discover';
 
@@ -41,6 +43,8 @@ export const GroupsPage: React.FC = () => {
           <Plus className="w-4 h-4" /> Tạo nhóm
         </button>
       </PageHeader>
+
+      <GroupInvites onJoined={reload} />
 
       <CommunityToolbar tabs={TABS} scope={scope} onScopeChange={setScope} query={query} onQueryChange={setQuery} searchLabel="Tìm nhóm" />
       <TopicFilterBar value={topic} onChange={setTopic} />

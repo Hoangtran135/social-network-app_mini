@@ -3,6 +3,7 @@ import { GroupModel } from '../../models/Group';
 import { GroupMemberModel } from '../../models/GroupMember';
 import { GroupReportModel } from '../../models/GroupReport';
 import { CommentModel } from '../../models/Comment';
+import { ConversationModel } from '../../models/Conversation';
 import { createNotification } from '../../services/createNotification';
 import { isGroupAdmin, isActiveMember, getMemberIds } from '../../rules/groupRules';
 import { Doc } from '../../format';
@@ -68,6 +69,11 @@ export async function notifyAdmins(group: Doc, actor: string, content: string, f
 export async function removePost(post: Doc) {
   await Promise.all([CommentModel.deleteMany({ post: post._id }), GroupReportModel.deleteMany({ post: post._id })]);
   await post.deleteOne();
+}
+
+/** Bỏ một người khỏi chat chung của nhóm (rời nhóm / bị đuổi / bị cấm). */
+export async function removeFromGroupChat(groupId: string, userId: string) {
+  await ConversationModel.updateOne({ group: groupId }, { $pull: { participants: userId, mutedBy: userId } });
 }
 
 /** Tăng / giảm số thành viên của nhóm. Dùng $inc để MongoDB tự cộng, nhiều người vào nhóm cùng lúc vẫn đếm đúng. */

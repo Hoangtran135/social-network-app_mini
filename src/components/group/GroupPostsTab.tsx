@@ -10,6 +10,7 @@ import { PostCard } from '../post/PostCard';
 import { PostPageList } from '../post/PostPageList';
 import { PostFormModal } from '../post/PostFormModal';
 import { CreatePostBox } from '../post/CreatePostBox';
+import { GroupHashtagFilter } from './GroupHashtagFilter';
 
 interface GroupPostsTabProps {
   group: Group;
@@ -17,19 +18,29 @@ interface GroupPostsTabProps {
 
 /**
  * Tab "Bài viết" của nhóm: ô đăng bài (thành viên), bài của mình đang chờ duyệt, rồi các bài đã duyệt (tải theo trang).
+ * Có hàng hashtag hay dùng để lọc bài (lọc trên server bằng ?hashtag=).
  * Nhóm riêng tư mà chưa tham gia thì chỉ hiện lời mời tham gia (không tải bài).
  */
 export const GroupPostsTab: React.FC<GroupPostsTabProps> = ({ group }) => {
   const { currentUser } = useAuth();
   const { posts, loadPendingGroupPosts } = useSocial();
   const [composing, setComposing] = useState(false);
+  const [hashtag, setHashtag] = useState(''); // '' = không lọc
   const isMember = group.myStatus === 'active';
   const isLocked = group.privacy === 'private' && !isMember;
   const canAnnounce = group.myRole === 'owner' || group.myRole === 'admin';
 
   // Bài đã duyệt: tải theo trang (nhóm khoá thì truyền null = không tải)
-  const isApprovedPost = (post: Post) => post.groupId === group.id && post.groupStatus !== 'pending';
-  const pages = usePostPages(isLocked ? null : `/groups/${group.id}/posts`, isApprovedPost, byPinnedThenNewest);
+  const isApprovedPost = (post: Post) =>
+    post.groupId === group.id && post.groupStatus !== 'pending' && (!hashtag || !!post.hashtags?.includes(hashtag));
+  const basePath = `/groups/${group.id}/posts`;
+  const postsPath = hashtag ? `${basePath}?hashtag=${encodeURIComponent(hashtag)}` : basePath;
+  const pages = usePostPages(isLocked ? null : postsPath, isApprovedPost, byPinnedThenNewest);
+
+  // Sang nhóm khác thì bỏ lọc
+  useEffect(() => {
+    setHashtag('');
+  }, [group.id]);
 
   // Bài của chính mình đang chờ duyệt
   useEffect(() => {
@@ -68,6 +79,8 @@ export const GroupPostsTab: React.FC<GroupPostsTabProps> = ({ group }) => {
         <PostFormModal groupId={group.id} groupName={group.name} canAnnounce={canAnnounce} onClose={() => setComposing(false)} />
       )}
 
+      <GroupHashtagFilter groupId={group.id} value={hashtag} onChange={setHashtag} />
+
       {myPending.length > 0 && (
         <div className="mb-5">
           <h3 className="field-label mb-2">Bài viết của bạn đang chờ duyệt</h3>
@@ -83,7 +96,11 @@ export const GroupPostsTab: React.FC<GroupPostsTabProps> = ({ group }) => {
         groupRole={group.myRole}
         empty={
           myPending.length === 0 && (
-            <EmptyState icon={FileText} title="Nhóm chưa có bài viết nào" description={emptyDescription} />
+            <EmptyState
+              icon={FileText}
+              title={hashtag ? `Chưa có bài viết nào với #${hashtag}` : 'Nhóm chưa có bài viết nào'}
+              description={hashtag ? undefined : emptyDescription}
+            />
           )
         }
       />

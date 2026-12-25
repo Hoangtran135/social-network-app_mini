@@ -29,6 +29,7 @@ export const GroupCard: React.FC<GroupCardProps> = ({ group }) => (
       </div>
       <ReasonLine reasons={group.reasons} />
       {group.myStatus === 'pending' && <p className="mt-2 text-xs font-semibold text-amber-600">Đã gửi yêu cầu · đang chờ duyệt</p>}
+      {group.myStatus === 'invited' && <p className="mt-2 text-xs font-semibold text-blue-600">Bạn được mời tham gia nhóm này</p>}
     </div>
   </Link>
 );

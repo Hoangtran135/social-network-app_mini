@@ -20,7 +20,7 @@ const MAX_PINNED = 3;
 
 /**
  * Bài viết của nhóm, theo trang, kèm total = tổng số bài. Bài thông báo và bài ghim đứng đầu.
- * ?status=pending: bài chờ duyệt (quản trị viên thấy tất cả, thành viên chỉ thấy bài của mình).
+ * ?status=pending: bài chờ duyệt (quản trị viên thấy tất cả, thành viên chỉ thấy bài của mình). ?hashtag=: lọc theo hashtag.
  */
 groupPostsRouter.get('/:id/posts', withGroup, async (req, res) => {
   const { group, membership } = res.locals;
@@ -40,6 +40,9 @@ groupPostsRouter.get('/:id/posts', withGroup, async (req, res) => {
   ];
   if (!wantsPending) conditions.push({ hiddenBy: { $ne: me } });
   else if (!isGroupAdmin(membership)) conditions.push({ author: me });
+  // ?hashtag=dulich: chỉ lấy bài có hashtag đó (bấm nút lọc ở đầu tab Bài viết)
+  const hashtag = typeof req.query.hashtag === 'string' ? req.query.hashtag.replace(/^#/, '').trim().normalize('NFC').toLowerCase() : '';
+  if (hashtag && !wantsPending) conditions.push({ hashtags: hashtag });
 
   const filter = { $and: conditions };
   const { limit, skip } = pageParams(req.query, 30);

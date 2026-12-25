@@ -619,7 +619,8 @@ const groupNotify = (userId: string, g: Group, content: string) => {
 route('GET', '/groups', (_m, _b, q) => {
   const mine = q.get('scope') === 'mine';
   const term = (q.get('q') || '').toLowerCase();
-  const groups = db.groups.filter((g) => (mine ? gRole(g) !== null : gRole(g) === null) && g.name.toLowerCase().includes(term));
+  const banned = (g: Group) => gMembership(g)?.status === 'banned';
+  const groups = db.groups.filter((g) => (mine ? gRole(g) !== null : gRole(g) === null && !banned(g)) && g.name.toLowerCase().includes(term));
   return { groups: groups.map(groupJson) };
 });
 route('POST', '/groups', (_m, b) => {
@@ -728,7 +729,8 @@ route('GET', '/groups/([^/]+)/posts', (m, _b, q) => {
     return { posts: db.posts.filter((p) => p.groupId === g.id && p.groupStatus === 'pending' && (gIsAdmin(g) || p.author.id === db.me.id)) };
   }
   if (g.privacy === 'private' && gRole(g) === null) fail(403, 'Chỉ thành viên mới xem được bài viết của nhóm.');
-  return postPage(db.posts.filter((p) => p.groupId === g.id && p.groupStatus === 'approved').sort(pinnedFirst), q);
+  const tag = (q.get('hashtag') || '').replace(/^#/, '').toLowerCase();
+  return postPage(db.posts.filter((p) => p.groupId === g.id && p.groupStatus === 'approved' && (!tag || (p.hashtags || []).includes(tag))).sort(pinnedFirst), q);
 });
 route('POST', '/groups/([^/]+)/posts', (m, b) => {
   const g = findGroup(m[1]);
@@ -956,6 +958,94 @@ registerAdminRoutes(route, () => db, fail);
 // ---------- Cộng đồng đa dạng: gợi ý, xu hướng, tín hiệu, bình chọn, ghim, đánh giá ----------
 /** Đặt route ở ĐẦU danh sách (các đường dẫn cố định như /groups/suggested phải thắng '/groups/:id'). */
 const routeFirst = (method: string, pattern: string, handler: Handler) => routes.unshift([method, new RegExp(`^${pattern}$`), handler]);
+
+// ---------- Nhóm: lời mời, cấm, ảnh, hashtag, thống kê, chat chung ----------
+routeFirst('GET', '/groups/invites', () => ({
+  invites: db.groups
+    .filter((g) => gMembership(g)?.status === 'invited')
+    .map((g) => ({ group: groupJson(g), invitedBy: gMembership(g)!.invitedBy, invitedAt: gMembership(g)!.joinedAt })),
+}));
+route('POST', '/groups/([^/]+)/invites', (m, b) => {
+  const g = findGroup(m[1]);
+  if (gRole(g) === null) fail(403, 'Bạn cần là thành viên của nhóm.');
+  const ids: string[] = b.userIds || [];
+  if (ids.some((id) => !db.friends.includes(id))) fail(400, 'Chỉ mời được bạn bè của bạn.');
+  const fresh = ids.filter((id) => !gMembership(g, id));
+  for (const id of fresh) db.members[g.id].push({ user: byId(id)!, role: 'member', status: 'invited', invitedBy: db.me, joinedAt: iso(0) });
+  return { invitedCount: fresh.length };
+});
+route('POST', '/groups/([^/]+)/invites/accept', (m) => {
+  const g = findGroup(m[1]);
+  const mem = gMembership(g);
+  if (mem?.status !== 'invited') fail(404, 'Bạn không có lời mời vào nhóm này.');
+  mem!.status = 'active';
+  return { group: groupJson(g) };
+});
+route('DELETE', '/groups/([^/]+)/invites', (m) => {
+  const g = findGroup(m[1]);
+  if (gMembership(g)?.status !== 'invited') fail(404, 'Bạn không có lời mời vào nhóm này.');
+  db.members[g.id] = db.members[g.id].filter((x) => x.user.id !== db.me.id);
+  return { ok: true };
+});
+route('POST', '/groups/([^/]+)/bans/([^/]+)', (m) => {
+  const g = findGroup(m[1]);
+  if (!gIsAdmin(g)) fail(403, 'Chỉ quản trị viên nhóm mới có quyền này.');
+  const mem = gMembership(g, m[2]);
+  if (mem?.status === 'banned') fail(409, 'Người này đã bị cấm khỏi nhóm.');
+  if (mem && mem.status === 'active' && mem.role !== 'member') fail(403, 'Không thể cấm chủ nhóm hoặc quản trị viên.');
+  db.members[g.id] = db.members[g.id].filter((x) => x.user.id !== m[2]);
+  db.members[g.id].push({ user: byId(m[2])!, role: 'member', status: 'banned', joinedAt: iso(0) });
+  return { ok: true };
+});
+route('GET', '/groups/([^/]+)/bans', (m) => {
+  const g = findGroup(m[1]);
+  if (!gIsAdmin(g)) fail(403, 'Chỉ quản trị viên nhóm mới có quyền này.');
+  return { users: db.members[g.id].filter((x) => x.status === 'banned').map((x) => x.user) };
+});
+route('DELETE', '/groups/([^/]+)/bans/([^/]+)', (m) => {
+  const g = findGroup(m[1]);
+  if (!gMembership(g, m[2]) || gMembership(g, m[2])!.status !== 'banned') fail(404, 'Người này không bị cấm.');
+  db.members[g.id] = db.members[g.id].filter((x) => x.user.id !== m[2]);
+  return { ok: true };
+});
+const groupApproved = (g: Group) => db.posts.filter((p) => p.groupId === g.id && p.groupStatus === 'approved');
+route('GET', '/groups/([^/]+)/photos', (m) => {
+  const g = findGroup(m[1]);
+  if (g.privacy === 'private' && gRole(g) === null) fail(403, 'Chỉ thành viên mới xem được ảnh của nhóm.');
+  return { photos: groupApproved(g).flatMap((p) => (p.images || []).map((url) => ({ url, postId: p.id }))) };
+});
+route('GET', '/groups/([^/]+)/hashtags', (m) => {
+  const g = findGroup(m[1]);
+  if (g.privacy === 'private' && gRole(g) === null) return { hashtags: [] };
+  const counts = new Map<string, number>();
+  for (const p of groupApproved(g)) for (const tag of p.hashtags || []) counts.set(tag, (counts.get(tag) ?? 0) + 1);
+  return { hashtags: [...counts].map(([tag, count]) => ({ tag, count })).sort((a, b) => b.count - a.count) };
+});
+route('GET', '/groups/([^/]+)/stats', (m) => {
+  const g = findGroup(m[1]);
+  if (!gIsAdmin(g)) fail(403, 'Chỉ quản trị viên nhóm mới có quyền này.');
+  const days = (counts: number[]) => counts.map((count, i) => ({ day: `2026-12-${String(13 + i).padStart(2, '0')}`, count }));
+  const zeros = Array.from({ length: 14 }, () => 0);
+  return {
+    days: 14,
+    totals: { members: countActive(g), newMembers: 2, posts: 5, comments: 0 },
+    newMembersByDay: days([...zeros.slice(0, 12), 1, 1]),
+    postsByDay: days([0, 1, 0, 0, 2, 0, 0, 0, 0, 1, 0, 0, 0, 1]),
+    commentsByDay: days(zeros),
+    topContributors: [{ user: byId('f1')!, posts: 3 }],
+  };
+});
+route('POST', '/groups/([^/]+)/chat', (m) => {
+  const g = findGroup(m[1]);
+  if (gRole(g) === null) fail(403, 'Bạn cần là thành viên của nhóm.');
+  let conv = db.conversations.find((c) => c.groupId === g.id);
+  if (!conv) {
+    const participants = db.members[g.id].filter((x) => x.status === 'active').map((x) => x.user);
+    conv = { id: nextId('cv'), isGroup: true, name: g.name, groupId: g.id, participants, nicknames: {}, unreadCount: 0, updatedAt: iso(0) };
+    db.conversations.unshift(conv);
+  }
+  return { conversation: conv };
+});
 
 route('POST', '/signals', () => ({ ok: true }));
 route('GET', '/trending', () => db.trending);

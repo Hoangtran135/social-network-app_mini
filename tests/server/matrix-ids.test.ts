@@ -94,6 +94,7 @@ function validBody(path: string): Record<string, unknown> {
     [/\/nickname$/, { userId: other.id, nickname: 'biệt danh' }],
     [/\/conversations\/:id\/messages\/:messageId$/, { content: 'sửa' }],
     [/\/mute$/, { muted: true }],
+    [/\/api\/groups\/:id\/invites$/, { userIds: [other.id] }],
     [/\/conversations\/:id\/members$/, { userIds: [admin.id] }],
     [/\/theme$/, { color: '#2563eb' }],
     [/\/conversations\/:id\/messages$/, { content: 'x' }],

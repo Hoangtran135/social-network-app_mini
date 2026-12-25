@@ -43,6 +43,7 @@ export const createGroupPostSchema = z.object({
   location: text(200).optional(),
   topics: topicList.optional(),
 });
+export const inviteToGroupSchema = z.object({ userIds: z.array(id).min(1).max(50) });
 export const reportGroupPostSchema = z.object({ reason: text(300).default('') });
 export const resolveReportSchema = z.object({ action: z.enum(['dismiss', 'remove']) });
 

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { MoreHorizontal, ShieldCheck, ShieldOff, Crown, UserMinus } from 'lucide-react';
+import { Ban, MoreHorizontal, ShieldCheck, ShieldOff, Crown, UserMinus } from 'lucide-react';
 import { api } from '../../utils/api';
 import { Group, GroupMember } from '../../types';
 import { useConfirm } from '../../context/ConfirmDialogContext';
@@ -12,7 +12,7 @@ import { Avatar, EmptyState, ErrorState, ListSkeleton, LoadMoreButton } from '..
 import { RoleBadge } from './groupUi';
 
 // Tab "Thành viên" của trang nhóm: danh sách thành viên (chủ nhóm → quản trị viên → thành viên) và menu quản lý.
-// Chủ nhóm: bổ nhiệm / gỡ quản trị viên, chuyển quyền chủ nhóm, xoá thành viên. Quản trị viên: chỉ xoá thành viên thường.
+// Chủ nhóm: bổ nhiệm / gỡ quản trị viên, chuyển quyền chủ nhóm, xoá / cấm thành viên. Quản trị viên: chỉ xoá / cấm thành viên thường.
 
 interface MenuButtonProps {
   icon: typeof Crown;
@@ -114,6 +114,17 @@ const MemberRow: React.FC<MemberRowProps> = ({ group, member, reload }) => {
                   if (await confirm(`Xoá ${user.name} khỏi nhóm?`)) act(() => api.delete(base), `Đã xoá ${user.name} khỏi nhóm.`);
                 })}
               />
+              {role === 'member' && (
+                <MenuButton
+                  icon={Ban}
+                  label="Cấm khỏi nhóm"
+                  danger
+                  onClick={run(async () => {
+                    const question = `Cấm ${user.name}? Người này bị xoá khỏi nhóm và không thể xin vào hay được mời lại.`;
+                    if (await confirm(question)) act(() => api.post(`/groups/${group.id}/bans/${user.id}`), `Đã cấm ${user.name} khỏi nhóm.`);
+                  })}
+                />
+              )}
             </div>
           )}
         </div>

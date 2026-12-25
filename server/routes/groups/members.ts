@@ -6,7 +6,7 @@ import { memberToJson, Doc } from '../../format';
 import { getBlockedIds } from '../../rules/privacyRules';
 import { isGroupAdmin, isActiveMember } from '../../rules/groupRules';
 import { pageParams } from '../../utils/pagination';
-import { withGroup, requireAdmin, requireOwner, notifyGroup, changeMembersCount } from './helpers';
+import { withGroup, requireAdmin, requireOwner, notifyGroup, changeMembersCount, removeFromGroupChat } from './helpers';
 
 // Thành viên: danh sách, duyệt / từ chối yêu cầu, đuổi, đổi vai trò, chuyển quyền chủ nhóm.
 
@@ -86,6 +86,7 @@ groupMembersRouter.delete('/:id/members/:userId', withGroup, requireAdmin, async
   if (removed) {
     await changeMembersCount(group.id, -1);
     await PostModel.deleteMany({ group: group._id, author: userId, groupStatus: 'pending' });
+    await removeFromGroupChat(group.id, userId);
     await notifyGroup(userId, req.userId, group, `đã xoá bạn khỏi nhóm "${group.name}".`);
   }
   res.json({ ok: true });

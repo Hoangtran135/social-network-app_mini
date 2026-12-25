@@ -1,4 +1,4 @@
-import { Message, MessageAttachment, User } from '../../types';
+import { Conversation, Message, MessageAttachment, User } from '../../types';
 import { api } from '../../utils/api';
 import { SocialStore } from './store';
 import { BASE, ConversationChange } from './chat';
@@ -104,5 +104,18 @@ export function chatToolsPart(store: SocialStore, myId?: string) {
         showToast('Bạn đã rời nhóm chat.', 'info');
         return true;
       }, 'Không thể rời nhóm chat.'),
+
+    /** Mở chat chung của một nhóm (server tạo nếu chưa có). Trả về id hội thoại, hoặc undefined nếu lỗi. */
+    openGroupChat: (groupId: string) =>
+      attempt(async () => {
+        const { conversation } = await api.post<{ conversation: Conversation }>(`/groups/${groupId}/chat`);
+        // Đã có trên máy thì giữ tin cuối và số chưa đọc; chưa có thì thêm lên đầu danh sách
+        setConversations((list) => {
+          const old = list.find((c) => c.id === conversation.id);
+          const fresh = old ? { ...conversation, lastMessage: old.lastMessage, unreadCount: old.unreadCount } : conversation;
+          return [fresh, ...list.filter((c) => c.id !== conversation.id)];
+        });
+        return conversation.id;
+      }, 'Không thể mở chat nhóm.'),
   };
 }

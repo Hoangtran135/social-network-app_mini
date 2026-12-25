@@ -34,9 +34,11 @@ groupCoreRouter.get('/', async (req, res) => {
   const topic = String(req.query.topic);
   const onlyMine = req.query.scope === 'mine';
 
-  const joined = await GroupMemberModel.find({ user: me, status: 'active' }).select('group');
-  const joinedIds = joined.map((member: Doc) => member.group);
-  const filter: Record<string, unknown> = { _id: onlyMine ? { $in: joinedIds } : { $nin: joinedIds } };
+  // "Nhóm của tôi" = nhóm đang là thành viên; "Khám phá" = bỏ nhóm đang là thành viên và nhóm mình bị cấm
+  const statuses = onlyMine ? ['active'] : ['active', 'banned'];
+  const related = await GroupMemberModel.find({ user: me, status: { $in: statuses } }).select('group');
+  const relatedIds = related.map((member: Doc) => member.group);
+  const filter: Record<string, unknown> = { _id: onlyMine ? { $in: relatedIds } : { $nin: relatedIds } };
   if (query) filter.name = containsRegex(query);
   if (TOPIC_IDS.includes(topic)) filter.topics = topic;
 

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
-import { CalendarDays, FileText, Info, ShieldCheck, Users } from 'lucide-react';
+import { CalendarDays, FileText, Image, Info, ShieldCheck, Users } from 'lucide-react';
 import { CountBadge, ErrorState, PageLoading, TabButton } from '../components/ui';
 import { useGroup } from '../components/group/useGroup';
 import { useHighlightSection } from '../components/group/useHighlightSection';
@@ -10,13 +10,14 @@ import { GroupAboutTab } from '../components/group/GroupAboutTab';
 import { GroupEventsTab } from '../components/group/GroupEventsTab';
 import { GroupMembersTab } from '../components/group/GroupMembersTab';
 import { GroupAdminTab } from '../components/group/GroupAdminTab';
+import { GroupPhotosTab } from '../components/group/GroupPhotosTab';
 
 // Trang một nhóm (/groups/:id): ảnh bìa, tên, nút Tham gia / Rời nhóm, và các tab
-// Bài viết · Sự kiện · Thành viên · Giới thiệu (mô tả + nội quy) · Quản trị (chỉ chủ nhóm / quản trị viên).
+// Bài viết · Ảnh · Sự kiện · Thành viên · Giới thiệu (mô tả + nội quy) · Quản trị (chỉ chủ nhóm / quản trị viên).
 // Nhóm riêng tư: người chưa tham gia chỉ thấy thông tin cơ bản, không xem được bài viết và thành viên.
 // Các phần của trang nằm trong thư mục components/group/.
 
-type Tab = 'posts' | 'events' | 'members' | 'about' | 'admin';
+type Tab = 'posts' | 'photos' | 'events' | 'members' | 'about' | 'admin';
 
 export const GroupPage: React.FC = () => {
   const { id = '' } = useParams();
@@ -57,6 +58,9 @@ export const GroupPage: React.FC = () => {
           <TabButton icon={FileText} active={tab === 'posts'} onClick={() => setTab('posts')}>
             Bài viết
           </TabButton>
+          <TabButton icon={Image} active={tab === 'photos'} onClick={() => setTab('photos')}>
+            Ảnh
+          </TabButton>
           <TabButton icon={CalendarDays} active={tab === 'events'} onClick={() => setTab('events')}>
             Sự kiện
           </TabButton>
@@ -87,6 +91,7 @@ export const GroupPage: React.FC = () => {
       )}
       {tab !== 'posts' && (
         <div className="max-w-3xl mx-auto">
+          {tab === 'photos' && <GroupPhotosTab group={group} />}
           {tab === 'events' && <GroupEventsTab group={group} />}
           {tab === 'members' && <GroupMembersTab group={group} reload={load} />}
           {tab === 'about' && <GroupAboutTab group={group} />}

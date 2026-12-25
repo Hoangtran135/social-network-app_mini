@@ -15,6 +15,7 @@ interface GroupJoinButtonsProps {
  * Nút theo trạng thái thành viên của mình trong nhóm:
  *   chưa tham gia → "Xin tham gia" (nhóm có câu hỏi thì mở hộp thoại trả lời trước)
  *   đang chờ duyệt → "Huỷ yêu cầu"
+ *   được mời → "Chấp nhận lời mời" (vào nhóm luôn) / "Từ chối"
  *   đã là thành viên (không phải chủ nhóm) → "Rời nhóm"
  * Làm xong thì tải lại nhóm (reload). Rời nhóm thành công thì gọi onLeft (trang chuyển về tab Bài viết).
  */
@@ -35,6 +36,9 @@ export const GroupJoinButtons: React.FC<GroupJoinButtonsProps> = ({
     if (group.joinQuestions.length > 0) setAnswering(true);
     else join();
   };
+
+  const acceptInvite = () => act(() => api.post(`/groups/${group.id}/invites/accept`), `Bạn đã tham gia nhóm ${group.name}.`);
+  const declineInvite = () => act(() => api.delete(`/groups/${group.id}/invites`), 'Đã từ chối lời mời.');
 
   const leave = async () => {
     const question = isPending
@@ -57,6 +61,16 @@ export const GroupJoinButtons: React.FC<GroupJoinButtonsProps> = ({
         <button onClick={leave} disabled={busy} className="btn-secondary btn-stable">
           Huỷ yêu cầu
         </button>
+      )}
+      {group.myStatus === 'invited' && (
+        <>
+          <button onClick={acceptInvite} disabled={busy} className="btn-primary btn-stable">
+            Chấp nhận lời mời
+          </button>
+          <button onClick={declineInvite} disabled={busy} className="btn-secondary btn-stable">
+            Từ chối
+          </button>
+        </>
       )}
       {group.myStatus === 'active' && group.myRole !== 'owner' && (
         <button onClick={leave} disabled={busy} className="btn-secondary btn-stable">
