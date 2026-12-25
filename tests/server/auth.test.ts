@@ -3,7 +3,7 @@ import request from 'supertest';
 import type { Express } from 'express';
 import { UserModel } from '../../server/models/User';
 import { createToken } from '../../server/jwtAuth';
-import { buildApp, connectTestDb, disconnectTestDb, signUp, as, bogusId } from './helpers';
+import { buildApp, connectTestDb, disconnectTestDb, signUp, as, bogusId, SIGN_UP_EXTRA } from './helpers';
 
 // Test tài khoản: đăng ký, đăng nhập, đăng xuất, /me, quên + đặt lại mật khẩu, đổi mật khẩu.
 
@@ -20,7 +20,15 @@ beforeAll(async () => {
 });
 afterAll(disconnectTestDb);
 
-const valid = (extra: Record<string, unknown> = {}) => ({ name: 'Nguyễn Văn A', username: `user_${Math.random().toString(36).slice(2, 8)}`, email: `${Math.random().toString(36).slice(2, 8)}@test.vn`, password: 'secret123', ...extra });
+const valid = (extra: Record<string, unknown> = {}) => ({ name: 'Nguyễn Văn A', username: `user_${Math.random().toString(36).slice(2, 8)}`, email: `${Math.random().toString(36).slice(2, 8)}@test.vn`, password: 'secret123', ...SIGN_UP_EXTRA, ...extra });
+
+/** Ngày cách hôm nay `years` năm (dạng "YYYY-MM-DD"), cộng thêm `days` ngày. */
+const yearsAgo = (years: number, days = 0) => {
+  const date = new Date();
+  date.setUTCFullYear(date.getUTCFullYear() - years);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+};
 
 describe('Đăng ký', () => {
   it('đăng ký thành công → trả token + hồ sơ, không lộ mật khẩu', async () => {
@@ -72,6 +80,13 @@ describe('Đăng ký', () => {
     ['email sai định dạng', { email: 'khong-phai-email' }],
     ['mật khẩu dưới 6 ký tự', { password: '12345' }],
     ['mật khẩu quá dài', { password: 'x'.repeat(201) }],
+    ['thiếu ngày sinh', { birthDate: undefined }],
+    ['ngày sinh rỗng', { birthDate: '' }],
+    ['ngày sinh không có thật', { birthDate: '2001-02-29' }],
+    ['ngày sinh ở tương lai', { birthDate: '2999-01-01' }],
+    ['chưa đủ 13 tuổi (thiếu 1 ngày)', { birthDate: yearsAgo(13, 1) }],
+    ['thiếu giới tính', { gender: undefined }],
+    ['giới tính không có trong danh sách', { gender: 'robot' }],
   ])('từ chối dữ liệu không hợp lệ: %s → 400', async (_label, override) => {
     const res = await request(app).post('/api/auth/register').send(valid(override));
     expect(res.status).toBe(400);
@@ -86,6 +101,39 @@ describe('Đăng ký', () => {
     const res = await request(app).post('/api/auth/register').send(valid({ name: 'Trần Thị Bích 🌸 Ngọc' }));
     expect(res.status).toBe(200);
     expect(res.body.user.name).toBe('Trần Thị Bích 🌸 Ngọc');
+  });
+
+  it('lưu ngày sinh và giới tính: chính mình thấy đủ, người khác chỉ thấy ngày-tháng sinh và giới tính', async () => {
+    const res = await request(app).post('/api/auth/register').send(valid({ birthDate: '1999-08-20', gender: 'female' }));
+    expect(res.status).toBe(200);
+    expect(res.body.user).toMatchObject({ birthDate: '1999-08-20', birthday: '08-20', gender: 'female' });
+    const other = await signUp(app);
+    const profile = await as(app, other).get(`/api/users/${res.body.user.id}`);
+    expect(profile.body.user).toMatchObject({ birthday: '08-20', gender: 'female' });
+    expect(profile.body.user.birthDate).toBeUndefined();
+  });
+
+  it('vừa đủ 13 tuổi hôm nay → đăng ký được; 3 giới tính đều hợp lệ', async () => {
+    expect((await request(app).post('/api/auth/register').send(valid({ birthDate: yearsAgo(13) }))).status).toBe(200);
+    for (const gender of ['male', 'female', 'other']) {
+      expect((await request(app).post('/api/auth/register').send(valid({ gender }))).status).toBe(200);
+    }
+  });
+
+  it('báo lỗi rõ ràng: chưa đủ tuổi, chưa chọn giới tính', async () => {
+    const young = await request(app).post('/api/auth/register').send(valid({ birthDate: yearsAgo(10) }));
+    expect(young.body.details).toEqual([{ path: 'birthDate', message: 'Bạn cần đủ 13 tuổi để đăng ký.' }]);
+    const noGender = await request(app).post('/api/auth/register').send(valid({ gender: undefined }));
+    expect(noGender.body.details).toEqual([{ path: 'gender', message: 'Vui lòng chọn giới tính.' }]);
+  });
+
+  it('câu hỏi làm quen không còn nhận lúc đăng ký (trả lời sau ở /welcome qua PATCH /api/users/me)', async () => {
+    const res = await request(app).post('/api/auth/register').send(valid({ interests: ['du-lich'], purposes: ['learn'], location: 'Huế' }));
+    expect(res.status).toBe(200);
+    expect(res.body.user).toMatchObject({ interests: [], purposes: [] });
+    expect(res.body.user.location).toBeUndefined();
+    const saved = await as(app, res.body).patch('/api/users/me').send({ interests: ['du-lich'], purposes: ['learn'], location: 'Huế' });
+    expect(saved.body.user).toMatchObject({ interests: ['du-lich'], purposes: ['learn'], location: 'Huế' });
   });
 
   it('không còn API xác minh email', async () => {

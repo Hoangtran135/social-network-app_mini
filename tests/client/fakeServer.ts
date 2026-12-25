@@ -163,7 +163,7 @@ route('POST', '/auth/login', (_m, b) => {
 });
 route('POST', '/auth/register', (_m, b) => {
   if (db.users.some((u) => u.email === b.email || u.username === b.username)) fail(409, 'Email hoặc username đã được sử dụng.');
-  const user = makeUser(nextId('n'), b.name, { username: b.username, email: b.email, interests: b.interests ?? [], purposes: b.purposes ?? [], location: b.location });
+  const user = makeUser(nextId('n'), b.name, { username: b.username, email: b.email, birthDate: b.birthDate, gender: b.gender, interests: [], purposes: [] });
   db.users.push(user);
   db.passwords[b.email] = b.password;
   db.me = { ...user, blockedUserIds: [] };

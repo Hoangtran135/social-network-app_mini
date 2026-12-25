@@ -15,18 +15,18 @@ beforeEach(() => installBrowserStubs());
 type User = ReturnType<typeof renderApp>['user'];
 const chip = (name: string) => screen.getByRole('button', { name: new RegExp(name) });
 
-describe('Câu hỏi làm quen lúc đăng ký', () => {
-  const open = () => renderApp('/register', { loggedIn: false });
-  const submit = async (user: User) => {
-    await user.type(screen.getByLabelText('Họ và tên'), 'Lê Văn Mới');
-    await user.type(screen.getByLabelText('Tên người dùng (@username)'), 'levanmoi');
-    await user.type(screen.getByLabelText('Email'), 'moi@test.vn');
-    await user.type(screen.getByLabelText('Mật khẩu'), 'matkhau1');
-    await user.click(screen.getByRole('button', { name: /^Đăng ký tài khoản/ }));
+describe('Trang "Làm quen với bạn" (/welcome) sau khi đăng ký', () => {
+  // Tài khoản mới: chưa có sở thích, mục đích, nơi sống
+  const open = async () => {
+    const app = renderApp('/welcome', { seed: () => void (db.me = { ...db.me, interests: [], purposes: [], location: undefined }) });
+    await screen.findByRole('heading', { name: 'Làm quen với bạn' }); // chờ kiểm tra đăng nhập xong
+    return app;
   };
+  const submit = (user: User) => user.click(screen.getByRole('button', { name: /^Lưu và bắt đầu/ }));
 
-  it('hiện đủ chủ đề và mục đích để chọn; mặc định chưa chọn gì', () => {
-    open();
+  it('hiện đủ chủ đề và mục đích để chọn; mặc định chưa chọn gì', async () => {
+    await open();
+    expect(document.body.textContent).toContain(`Chào mừng ${db.me.name} đến với SocialNet!`);
     const topics = screen.getByRole('group', { name: 'Chủ đề quan tâm' });
     expect(within(topics).getAllByRole('button')).toHaveLength(TOPICS.length);
     expect(within(topics).getAllByRole('button').every((b) => b.getAttribute('aria-pressed') === 'false')).toBe(true);
@@ -34,7 +34,7 @@ describe('Câu hỏi làm quen lúc đăng ký', () => {
   });
 
   it('chọn chủ đề, mục đích, nhập nơi sống → gửi lên server; bấm lại để bỏ chọn', async () => {
-    const { user } = open();
+    const { user } = await open();
     await user.click(chip('Làm đẹp'));
     await user.click(chip('Du lịch'));
     await user.click(chip('Game'));
@@ -44,11 +44,41 @@ describe('Câu hỏi làm quen lúc đăng ký', () => {
     await user.click(screen.getByRole('button', { name: 'Học hỏi kiến thức' })); // bỏ chọn
     await user.type(screen.getByLabelText('Bạn đang sống ở đâu?'), '  Đà Nẵng ');
     await submit(user);
-    await waitFor(() => expect(calls.find((c) => c.path === '/auth/register')?.body).toMatchObject({ interests: ['lam-dep', 'du-lich'], purposes: ['make-friends'], location: 'Đà Nẵng' }));
+    await waitFor(() => expect(calls.find((c) => c.method === 'PATCH' && c.path === '/users/me')?.body).toEqual({ interests: ['lam-dep', 'du-lich'], purposes: ['make-friends'], location: 'Đà Nẵng' }));
+  });
+
+  it('lưu xong → vào bảng tin; sở thích đã lưu vào tài khoản', async () => {
+    const { user, location } = await open();
+    await user.click(chip('Du lịch'));
+    await submit(user);
+    await waitFor(() => expect(location()).toBe('/'));
+    expect(db.me.interests).toEqual(['du-lich']);
+  });
+
+  it('"Bỏ qua" → vào bảng tin, không gửi gì lên server', async () => {
+    const { user, location } = await open();
+    await user.click(screen.getByRole('button', { name: 'Bỏ qua' }));
+    await waitFor(() => expect(location()).toBe('/'));
+    expect(calls.some((c) => c.path === '/users/me')).toBe(false);
+  });
+
+  it('lưu lỗi → báo lỗi, ở lại trang, bấm lại thì lưu được', async () => {
+    const { user, location } = await open();
+    db.failNext.add('PATCH /users/me');
+    await submit(user);
+    expect((await screen.findByRole('alert')).textContent).toBeTruthy();
+    expect(location()).toBe('/welcome');
+    await submit(user);
+    await waitFor(() => expect(location()).toBe('/'));
+  });
+
+  it('chưa đăng nhập mà mở /welcome → về trang đăng nhập', async () => {
+    const { location } = renderApp('/welcome', { loggedIn: false });
+    await waitFor(() => expect(location()).toBe('/login'));
   });
 
   it('tối đa 8 chủ đề: chọn đủ thì các chủ đề còn lại bị khoá; bỏ một cái thì mở lại', async () => {
-    const { user } = open();
+    const { user } = await open();
     for (const t of TOPICS.slice(0, 8)) await user.click(chip(t.label));
     expect((chip(TOPICS[8].label) as HTMLButtonElement).disabled).toBe(true);
     await user.click(chip(TOPICS[0].label));

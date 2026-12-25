@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import request from 'supertest';
 import mongoose from 'mongoose';
 import type { Express } from 'express';
-import { buildApp, connectTestDb, disconnectTestDb, signUp, as, befriend, TestUser } from './helpers';
+import { buildApp, connectTestDb, disconnectTestDb, signUp, signUpWithProfile, as, befriend, TestUser } from './helpers';
 import { classifyText, topicsFor, topicLabel, topicIdByLabel, TOPIC_LIST } from '../../server/utils/topics';
 import { TOPICS as CLIENT_TOPICS } from '../../src/utils/topics';
 import { getInterestProfile } from '../../server/recommend';
@@ -21,10 +21,8 @@ afterAll(disconnectTestDb);
 const api = (u: Pick<TestUser, 'token'>) => as(app, u);
 const post = async (u: TestUser, content: string, extra: Record<string, unknown> = {}) => (await api(u).post('/api/posts').send({ content, ...extra })).body.post as { id: string; topics: string[] };
 const recommended = async (u: Pick<TestUser, 'token'>, q = '') => (await api(u).get(`/api/posts/recommended${q}`)).body as { posts: { id: string; topics: string[]; matchedTopics: string[]; content: string }[]; hasMore: boolean };
-const registerWith = (extra: Record<string, unknown>) => {
-  const n = Math.random().toString(36).slice(2, 8);
-  return request(app).post('/api/auth/register').send({ name: 'Người mới', username: `new_${n}`, email: `new_${n}@test.vn`, password: 'secret123', ...extra });
-};
+/** Trả lời câu hỏi làm quen như trang /welcome: PATCH /api/users/me. */
+const answerWelcome = (u: TestUser, answers: Record<string, unknown>) => api(u).patch('/api/users/me').send(answers);
 
 describe('Bộ gán nhãn tự động (classifyText)', () => {
   it('nhận đúng chủ đề theo từ khoá có dấu và không dấu', () => {
@@ -71,25 +69,26 @@ describe('Bộ gán nhãn tự động (classifyText)', () => {
   });
 });
 
-describe('Câu hỏi lúc đăng ký (sở thích, mục đích, nơi sống)', () => {
+describe('Câu hỏi làm quen sau khi đăng ký (sở thích, mục đích, nơi sống)', () => {
   it('lưu sở thích / mục đích / nơi sống, bỏ trùng, trả về trong /auth/me', async () => {
-    const res = await registerWith({ interests: ['lam-dep', 'du-lich', 'lam-dep'], purposes: ['make-friends', 'learn'], location: '  Hà Nội ' });
+    const u = await signUp(app);
+    const res = await answerWelcome(u, { interests: ['lam-dep', 'du-lich', 'lam-dep'], purposes: ['make-friends', 'learn', 'learn'], location: '  Hà Nội ' });
     expect(res.status).toBe(200);
     expect(res.body.user).toMatchObject({ interests: ['lam-dep', 'du-lich'], purposes: ['make-friends', 'learn'], location: 'Hà Nội' });
-    const me = await request(app).get('/api/auth/me').set('Authorization', `Bearer ${res.body.token}`);
+    const me = await api(u).get('/api/auth/me');
     expect(me.body.user.interests).toEqual(['lam-dep', 'du-lich']);
   });
 
-  it('các câu hỏi đều không bắt buộc', async () => {
-    const res = await registerWith({});
-    expect(res.status).toBe(200);
-    expect(res.body.user).toMatchObject({ interests: [], purposes: [] });
+  it('các câu hỏi đều không bắt buộc: tài khoản mới chưa có sở thích, mục đích', async () => {
+    const u = await signUp(app);
+    expect((await api(u).get('/api/auth/me')).body.user).toMatchObject({ interests: [], purposes: [] });
   });
 
   it('chủ đề / mục đích không hợp lệ hoặc quá nhiều → 400', async () => {
-    expect((await registerWith({ interests: ['khong-co'] })).status).toBe(400);
-    expect((await registerWith({ purposes: ['hack'] })).status).toBe(400);
-    expect((await registerWith({ interests: TOPIC_LIST.slice(0, 9).map((t) => t.id) })).status).toBe(400);
+    const u = await signUp(app);
+    expect((await answerWelcome(u, { interests: ['khong-co'] })).status).toBe(400);
+    expect((await answerWelcome(u, { purposes: ['hack'] })).status).toBe(400);
+    expect((await answerWelcome(u, { interests: TOPIC_LIST.slice(0, 9).map((t) => t.id) })).status).toBe(400);
   });
 
   it('sửa sở thích trong hồ sơ; không lộ sở thích của người khác', async () => {
@@ -168,7 +167,7 @@ describe('Hồ sơ sở thích (getInterestProfile)', () => {
 describe('Bảng tin "Dành cho bạn" (/api/posts/recommended)', () => {
   it('bài trùng sở thích đã chọn được đẩy lên đầu dù cũ hơn; kèm matchedTopics', async () => {
     const author = await signUp(app);
-    const viewer = (await registerWith({ interests: ['lam-dep'] })).body;
+    const viewer = await signUpWithProfile(app, { interests: ['lam-dep'] });
     const beauty = await post(author, 'Mẹo trang điểm đi làm trong 5 phút, kem lót và son dưỡng');
     for (let i = 0; i < 4; i++) await post(author, `Hôm nay trời đẹp quá ${i}`); // 4 bài mới hơn, không có nhãn
     const { posts } = await recommended({ token: viewer.token });
@@ -184,7 +183,7 @@ describe('Bảng tin "Dành cho bạn" (/api/posts/recommended)', () => {
 
   it('không gợi ý bài của chính người xem (kể cả bài đúng sở thích của họ)', async () => {
     const author = await signUp(app);
-    const viewer = (await registerWith({ interests: ['lam-dep'] })).body;
+    const viewer = await signUpWithProfile(app, { interests: ['lam-dep'] });
     const mine = await post(viewer, 'Mẹo trang điểm nhẹ nhàng đi học, kem chống nắng và son dưỡng');
     const theirs = await post(author, 'Chia sẻ cách chọn son dưỡng và kem lót cho da dầu');
     const ids = (await recommended({ token: viewer.token }, '?limit=100')).posts.map((p) => p.id);
@@ -303,17 +302,17 @@ describe('Gợi ý kết bạn theo điểm chung (/api/friends/suggestions)', (
   });
 
   it('chung sở thích: người chọn cùng chủ đề hoặc hay đăng bài chủ đề đó được đẩy lên, lý do "Cùng quan tâm"', async () => {
-    const me = (await registerWith({ interests: ['lam-dep'] })).body;
-    const sameDeclared = (await registerWith({ interests: ['lam-dep'] })).body;
+    const me = await signUpWithProfile(app, { interests: ['lam-dep'] });
+    const sameDeclared = await signUpWithProfile(app, { interests: ['lam-dep'] });
     const samePosts = await signUp(app);
-    const different = (await registerWith({ interests: ['game'] })).body;
+    const different = await signUpWithProfile(app, { interests: ['game'] });
     for (let i = 0; i < 3; i++) await post(samePosts, `Chia sẻ routine chăm da và trang điểm ${i}`);
     const list = (await api(me).get('/api/friends/suggestions?limit=30')).body.users as { id: string; suggestionReasons: string[] }[];
     const ids = list.map((u) => u.id);
-    expect(ids.indexOf(sameDeclared.user.id)).toBeLessThan(ids.indexOf(different.user.id));
-    expect(ids.indexOf(samePosts.id)).toBeLessThan(ids.indexOf(different.user.id));
-    expect(list.find((u) => u.id === sameDeclared.user.id)?.suggestionReasons).toEqual(['Cùng quan tâm: Làm đẹp']);
-    expect(list.find((u) => u.id === different.user.id)?.suggestionReasons).toEqual([]);
+    expect(ids.indexOf(sameDeclared.id)).toBeLessThan(ids.indexOf(different.id));
+    expect(ids.indexOf(samePosts.id)).toBeLessThan(ids.indexOf(different.id));
+    expect(list.find((u) => u.id === sameDeclared.id)?.suggestionReasons).toEqual(['Cùng quan tâm: Làm đẹp']);
+    expect(list.find((u) => u.id === different.id)?.suggestionReasons).toEqual([]);
   });
 
   it('người mới tinh chưa có gì → vẫn có gợi ý (người mới tham gia); limit được giới hạn; id không trùng', async () => {

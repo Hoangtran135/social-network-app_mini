@@ -3,8 +3,8 @@ import { Link } from 'react-router-dom';
 import { Sparkles, ArrowLeft, CheckCircle2, Loader2, Moon, Sun } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 
-// Khung chung cho 4 trang chưa đăng nhập (đăng nhập, đăng ký, quên / đặt lại mật khẩu):
-// logo SocialNet ở trên, một thẻ trắng ở giữa chứa nội dung. Kèm vài mảnh giao diện mà cả 4 trang cùng dùng.
+// Khung chung cho các trang tài khoản (đăng nhập, đăng ký, quên / đặt lại mật khẩu, làm quen sau khi đăng ký):
+// logo SocialNet ở trên, một thẻ trắng ở giữa chứa nội dung. Kèm vài mảnh giao diện mà các trang này cùng dùng.
 
 interface AuthLayoutProps {
   subtitle: string;

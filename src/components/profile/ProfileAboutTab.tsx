@@ -1,6 +1,6 @@
 import React from 'react';
 import { User } from '../../types';
-import { RELATIONSHIP_LABELS, formatBirthday } from '../../utils/profileInfo';
+import { GENDER_LABELS, RELATIONSHIP_LABELS, formatBirthday } from '../../utils/profileInfo';
 
 /** Địa chỉ web người dùng nhập có thể thiếu "https://" → thêm vào để link mở đúng trang. */
 function fullUrl(website: string) {
@@ -26,6 +26,7 @@ export const ProfileAboutTab: React.FC<ProfileAboutTabProps> = ({ user, isMe }) 
     { label: 'Học vấn', value: user.education },
     { label: 'Nơi sống', value: user.location },
     { label: 'Sinh nhật', value: user.birthday && formatBirthday(user.birthday) },
+    { label: 'Giới tính', value: user.gender && GENDER_LABELS[user.gender] },
     { label: 'Mối quan hệ', value: user.relationship && RELATIONSHIP_LABELS[user.relationship] },
     { label: 'Website', value: websiteLink },
     { label: 'Email', value: isMe ? user.email : undefined }, // email chỉ hiện với chính chủ

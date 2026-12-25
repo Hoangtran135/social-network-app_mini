@@ -19,7 +19,7 @@ import { StoryModel } from '../../server/models/Story';
 import { CommentModel } from '../../server/models/Comment';
 import { UserModel } from '../../server/models/User';
 import * as email from '../../server/services/email';
-import { as, befriend, bogusId, buildApp, connectTestDb, createPost, disconnectTestDb, signUp, TestUser } from './helpers';
+import { as, befriend, bogusId, buildApp, connectTestDb, createPost, disconnectTestDb, signUp, SIGN_UP_EXTRA, TestUser } from './helpers';
 
 // Test cho các lỗi tìm thấy khi rà soát toàn bộ dự án. Mỗi test mô tả đúng một lỗi đã từng có:
 // bảo mật (upload, link đặt lại mật khẩu, đổi mật khẩu), quan hệ chặn, tin nhắn, bình luận, phân trang, xoá sót dữ liệu.
@@ -162,7 +162,7 @@ describe('Đổi mật khẩu thì các thiết bị khác bị đăng xuất', 
 describe('Tên đăng nhập không phân biệt hoa thường', () => {
   it('đã có "abc" thì không đăng ký được "ABC" (tránh giả danh)', async () => {
     const user = await signUp(app);
-    const res = await request(app).post('/api/auth/register').send({ name: 'Giả', username: user.username.toUpperCase(), email: 'gia@test.vn', password: 'secret123' });
+    const res = await request(app).post('/api/auth/register').send({ name: 'Giả', username: user.username.toUpperCase(), email: 'gia@test.vn', password: 'secret123', ...SIGN_UP_EXTRA });
     expect(res.status).toBe(409);
   });
 });

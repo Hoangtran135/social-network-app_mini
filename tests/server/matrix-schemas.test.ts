@@ -4,13 +4,13 @@ import {
   updateCommentSchema, reactStorySchema, createStorySchema, setThemeSchema, createReelSchema, createPageSchema, updatePageSchema,
   pageAdminSchema, createPagePostSchema, createGroupSchema, updateGroupSchema, joinGroupSchema, setMemberRoleSchema, transferGroupSchema,
   createGroupPostSchema, reportGroupPostSchema, resolveReportSchema, createReportSchema, banUserSchema, setUserRoleSchema,
-  handleReportSchema, announcementSchema, signalsSchema, reviewSchema, createEventSchema, rsvpSchema, isValidBirthDate,
+  handleReportSchema, announcementSchema, signalsSchema, reviewSchema, createEventSchema, rsvpSchema, isValidBirthDate, isOldEnough, MIN_AGE,
   PURPOSES, AVATAR_FRAMES, SOCIAL_PLATFORMS, STORY_EMOJIS, CHAT_THEME_COLORS,
 } from '../../server/validation';
 import { PAGE_CATEGORIES, PAGE_CTA_LABELS } from '../../server/models/Page';
 import { REPORT_TARGETS, REPORT_REASONS } from '../../server/models/Report';
 import { SIGNAL_TYPES } from '../../server/models/Signal';
-import { RELATIONSHIP_STATUSES } from '../../server/models/User';
+import { RELATIONSHIP_STATUSES, GENDERS } from '../../server/models/User';
 import { TOPIC_IDS } from '../../server/utils/topics';
 
 // MA TRẬN SCHEMA: với MỌI trường của MỌI schema chưa có trong matrix-validation.test.ts, thử một loạt giá trị biên
@@ -187,17 +187,38 @@ describe('voteSchema: chỉ số lựa chọn là số nguyên 0–5', () => {
 });
 
 // ===================== Tài khoản & hồ sơ =====================
-const reg = { name: 'An', username: 'an_01', email: 'an@test.vn', password: '123456' };
-checkField('registerSchema', registerSchema, reg, 'interests', arrayCases(TOPIC_IDS[0], 'khong-co', 8));
-checkField('registerSchema', registerSchema, reg, 'purposes', arrayCases(PURPOSES[0], 'khong-co', 6));
-checkField('registerSchema', registerSchema, reg, 'location', textCases(100));
-describe('registerSchema: mọi chủ đề quan tâm và mọi mục đích hợp lệ đều được nhận', () => {
-  for (const topic of TOPIC_IDS) it(`chủ đề "${topic}"`, () => expect(ok(registerSchema, { ...reg, interests: [topic] })).toBe(true));
-  for (const purpose of PURPOSES) it(`mục đích "${purpose}"`, () => expect(ok(registerSchema, { ...reg, purposes: [purpose] })).toBe(true));
+const reg = { name: 'An', username: 'an_01', email: 'an@test.vn', password: '123456', birthDate: '2000-01-15', gender: 'female' };
+checkField('registerSchema', registerSchema, reg, 'gender', enumCases(GENDERS, { required: true }));
+describe('registerSchema: ngày sinh bắt buộc, có thật, đủ 13 tuổi', () => {
+  const cases: [string, unknown, boolean][] = [
+    ['ngày hợp lệ', '2000-01-15', true],
+    ['bỏ trống', undefined, false],
+    ['chuỗi rỗng', '', false],
+    ['ngày không có thật', '2001-02-29', false],
+    ['ở tương lai', '2999-01-01', false],
+    ['không phải chuỗi', 20000115, false],
+  ];
+  for (const [label, value, valid] of cases) it(`${label} → ${valid}`, () => expect(ok(registerSchema, { ...reg, birthDate: value })).toBe(valid));
+});
+describe('isOldEnough: tính tuổi theo ngày, không chỉ theo năm', () => {
+  const now = new Date('2026-12-25T10:00:00Z');
+  const cases: [string, boolean][] = [
+    ['2013-12-25', true], // tròn 13 tuổi hôm nay
+    ['2013-12-26', false], // còn 1 ngày nữa mới đủ
+    ['2014-01-01', false],
+    ['1990-06-01', true],
+  ];
+  for (const [birthDate, valid] of cases) it(`${birthDate} → ${valid}`, () => expect(isOldEnough(birthDate, now)).toBe(valid));
+  it('MIN_AGE là 13', () => expect(MIN_AGE).toBe(13));
+});
+describe('mọi chủ đề quan tâm và mọi mục đích hợp lệ đều được nhận khi sửa hồ sơ', () => {
+  for (const topic of TOPIC_IDS) it(`chủ đề "${topic}"`, () => expect(ok(updateProfileSchema, { interests: [topic] })).toBe(true));
+  for (const purpose of PURPOSES) it(`mục đích "${purpose}"`, () => expect(ok(updateProfileSchema, { purposes: [purpose] })).toBe(true));
 });
 
 checkField('updateProfileSchema', updateProfileSchema, {}, 'avatarFrame', enumCases(AVATAR_FRAMES));
 checkField('updateProfileSchema', updateProfileSchema, {}, 'relationship', enumCases([...RELATIONSHIP_STATUSES, '']));
+checkField('updateProfileSchema', updateProfileSchema, {}, 'gender', enumCases(GENDERS));
 checkField('updateProfileSchema', updateProfileSchema, {}, 'interests', arrayCases(TOPIC_IDS[0], 'khong-co', 8));
 checkField('updateProfileSchema', updateProfileSchema, {}, 'purposes', arrayCases(PURPOSES[0], 'khong-co', 6));
 checkField('updateProfileSchema', updateProfileSchema, {}, 'avatar', urlCases());

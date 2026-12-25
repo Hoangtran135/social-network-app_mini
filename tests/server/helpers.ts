@@ -47,14 +47,25 @@ export interface TestUser {
 
 let counter = 0;
 
+/** Ngày sinh và giới tính bắt buộc khi đăng ký: thêm vào mọi body đăng ký trong test. */
+export const SIGN_UP_EXTRA = { birthDate: '2000-01-15', gender: 'male' };
+
 /** Đăng ký một người dùng mới qua API thật và trả về id + token. */
 export async function signUp(app: Express, label = 'User'): Promise<TestUser> {
   const n = ++counter;
   const suffix = randomUUID().slice(0, 6);
-  const body = { name: `${label} ${n}`, username: `u${n}_${suffix}`, email: `u${n}_${suffix}@test.vn`, password: 'secret123' };
+  const body = { name: `${label} ${n}`, username: `u${n}_${suffix}`, email: `u${n}_${suffix}@test.vn`, password: 'secret123', ...SIGN_UP_EXTRA };
   const res = await request(app).post('/api/auth/register').send(body);
   if (res.status !== 200) throw new Error(`Đăng ký thất bại: ${res.status} ${JSON.stringify(res.body)}`);
   return { ...body, id: res.body.user.id, token: res.body.token };
+}
+
+/** Đăng ký rồi trả lời câu hỏi làm quen như ở trang /welcome (chủ đề quan tâm, mục đích, nơi sống). */
+export async function signUpWithProfile(app: Express, profile: Record<string, unknown>, label = 'User'): Promise<TestUser> {
+  const user = await signUp(app, label);
+  const res = await as(app, user).patch('/api/users/me').send(profile);
+  if (res.status !== 200) throw new Error(`Lưu câu hỏi làm quen thất bại: ${res.status} ${JSON.stringify(res.body)}`);
+  return user;
 }
 
 /** Gọi API với tư cách một người dùng: as(app, user).post('/api/posts').send({...}) */

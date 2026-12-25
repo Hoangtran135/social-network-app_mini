@@ -91,8 +91,9 @@ describe('formatResponse', () => {
 
 describe('Schema kiểm tra dữ liệu', () => {
   it('registerSchema chuẩn hoá (cắt khoảng trắng) và từ chối rác', () => {
-    expect(registerSchema.safeParse({ name: ' A ', username: 'abc', email: ' a@b.vn ', password: '123456' }).data).toMatchObject({ name: 'A', email: 'a@b.vn' });
-    expect(registerSchema.safeParse({ name: 'A', username: 'a b', email: 'a@b.vn', password: '123456' }).success).toBe(false);
+    const extra = { birthDate: '2000-01-15', gender: 'male' };
+    expect(registerSchema.safeParse({ name: ' A ', username: 'abc', email: ' a@b.vn ', password: '123456', ...extra }).data).toMatchObject({ name: 'A', email: 'a@b.vn' });
+    expect(registerSchema.safeParse({ name: 'A', username: 'a b', email: 'a@b.vn', password: '123456', ...extra }).success).toBe(false);
     expect(registerSchema.safeParse(null).success).toBe(false);
   });
   it('createPostSchema có giá trị mặc định', () => {

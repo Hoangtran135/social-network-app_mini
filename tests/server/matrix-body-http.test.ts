@@ -60,7 +60,7 @@ interface BodyRoute {
 
 const ROUTES: BodyRoute[] = [
   // ----- Tài khoản (công khai) -----
-  { method: 'post', path: '/api/auth/register', caller: 'anon', valid: () => ({ name: 'Mới', username: `new_${Date.now()}`, email: `new${Date.now()}@test.vn`, password: '123456' }), invalid: [['name', ''], ['username', 'có dấu'], ['email', 'sai'], ['password', '123'], ['interests', ['khong-co']], ['purposes', ['khong-co']]] },
+  { method: 'post', path: '/api/auth/register', caller: 'anon', valid: () => ({ name: 'Mới', username: `new_${Date.now()}`, email: `new${Date.now()}@test.vn`, password: '123456', birthDate: '2000-01-15', gender: 'other' }), invalid: [['name', ''], ['username', 'có dấu'], ['email', 'sai'], ['password', '123'], ['birthDate', '2000-13-01'], ['gender', 'khong-co']] },
   { method: 'post', path: '/api/auth/login', caller: 'anon', valid: () => ({ email: 'a@b.vn', password: 'x' }), invalid: [['email', 'sai'], ['password', ''], ['password', 'x'.repeat(201)]] },
   { method: 'post', path: '/api/auth/forgot-password', caller: 'anon', valid: () => ({ email: 'khongco@test.vn' }), invalid: [['email', ''], ['email', 'abc']] },
   { method: 'post', path: '/api/auth/reset-password', caller: 'anon', valid: () => ({ email: 'a@b.vn', token: 'sai', password: '123456' }), invalid: [['email', 'x'], ['token', ''], ['password', '1']] },

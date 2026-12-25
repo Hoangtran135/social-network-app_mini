@@ -110,6 +110,8 @@ describe('Đăng nhập / đăng ký báo đúng nguyên nhân lỗi', () => {
     await user.type(username, 'nguoimoi');
     await user.type(screen.getByLabelText('Email'), 'moi@test.vn');
     await user.type(screen.getByLabelText('Mật khẩu'), 'matkhau1');
+    fireEvent.change(screen.getByLabelText('Ngày sinh'), { target: { value: '2000-05-15' } });
+    await user.click(screen.getByRole('radio', { name: 'Nam' }));
     await user.click(screen.getByRole('button', { name: /^Đăng ký tài khoản/ }));
     expect((await screen.findByRole('alert')).textContent).toContain(SERVER_ERROR);
   });

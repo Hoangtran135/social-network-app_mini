@@ -3,6 +3,7 @@
 export type AvatarFrame = 'none' | 'blue' | 'green' | 'rose' | 'gold' | 'rainbow';
 export type SocialPlatform = 'facebook' | 'github' | 'linkedin' | 'twitter' | 'instagram' | 'youtube' | 'tiktok';
 export type RelationshipStatus = 'single' | 'dating' | 'engaged' | 'married' | 'complicated';
+export type Gender = 'male' | 'female' | 'other';
 
 export interface User {
   id: string;
@@ -19,6 +20,7 @@ export interface User {
   birthday?: string; // sinh nhật công khai dạng "MM-DD" (không có năm)
   birthDate?: string; // chỉ có với chính mình: ngày sinh đầy đủ "YYYY-MM-DD"
   relationship?: RelationshipStatus; // tình trạng mối quan hệ
+  gender?: Gender; // giới tính chọn lúc đăng ký
   avatarFrame?: AvatarFrame; // khung quanh ảnh đại diện
   socialLinks?: Partial<Record<SocialPlatform, string>>; // chỉ gồm các liên kết có giá trị
   joinDate: string;

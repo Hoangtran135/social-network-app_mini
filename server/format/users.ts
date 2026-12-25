@@ -20,6 +20,7 @@ export function userToJson(u: Doc) {
     // Sinh nhật công khai chỉ gồm tháng-ngày "MM-DD" (cắt bỏ năm sinh "YYYY-") để giữ riêng tư tuổi
     birthday: u.birthDate ? u.birthDate.slice(5) : undefined,
     relationship: u.relationship || undefined,
+    gender: u.gender || undefined,
     avatarFrame: u.avatarFrame || 'none',
     // Chỉ trả các liên kết có giá trị
     socialLinks: Object.fromEntries(Object.entries(u.socialLinks?.toObject?.() ?? u.socialLinks ?? {}).filter(([, v]) => typeof v === 'string' && v)),

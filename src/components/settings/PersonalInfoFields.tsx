@@ -1,6 +1,6 @@
 import React, { useId } from 'react';
-import { RelationshipStatus } from '../../types';
-import { RELATIONSHIP_LABELS } from '../../utils/profileInfo';
+import { Gender, RelationshipStatus } from '../../types';
+import { GENDER_LABELS, RELATIONSHIP_LABELS } from '../../utils/profileInfo';
 import { FormField } from '../ui';
 
 /** Các thông tin cá nhân sửa được trên trang sửa hồ sơ. */
@@ -13,6 +13,7 @@ export interface PersonalInfo {
   website: string;
   birthDate: string;
   relationship: RelationshipStatus | '';
+  gender: Gender | ''; // '' = tài khoản cũ chưa chọn
 }
 
 const LABEL = 'block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5';
@@ -23,10 +24,11 @@ interface PersonalInfoFieldsProps {
   onChange: (update: (old: PersonalInfo) => PersonalInfo) => void;
 }
 
-/** Khối "Thông tin cá nhân": họ tên, nơi làm việc, học vấn, nơi sống, website, ngày sinh, mối quan hệ, tiểu sử. */
+/** Khối "Thông tin cá nhân": họ tên, nơi làm việc, học vấn, nơi sống, website, ngày sinh, giới tính, mối quan hệ, tiểu sử. */
 export const PersonalInfoFields: React.FC<PersonalInfoFieldsProps> = ({ username, value, onChange }) => {
   const bioId = useId();
   const relationshipId = useId();
+  const genderId = useId();
   const today = new Date().toISOString().slice(0, 10); // không cho chọn ngày sinh trong tương lai
 
   /** Đổi một mục, giữ nguyên các mục khác. */
@@ -56,6 +58,19 @@ export const PersonalInfoFields: React.FC<PersonalInfoFieldsProps> = ({ username
           value={value.birthDate}
           onChange={(e) => setField('birthDate', e.target.value)}
         />
+        <div>
+          <label htmlFor={genderId} className={LABEL}>
+            Giới tính
+          </label>
+          <select id={genderId} value={value.gender} onChange={(e) => setField('gender', e.target.value as Gender | '')} className="input">
+            {value.gender === '' && <option value="">Chưa chọn</option>}
+            {Object.entries(GENDER_LABELS).map(([gender, label]) => (
+              <option key={gender} value={gender}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </div>
         <div>
           <label htmlFor={relationshipId} className={LABEL}>
             Tình trạng mối quan hệ

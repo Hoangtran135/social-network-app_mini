@@ -10,6 +10,7 @@ const EXACT_TITLES: Record<string, string> = {
   '/register': 'Đăng ký',
   '/forgot-password': 'Quên mật khẩu',
   '/reset-password': 'Đặt lại mật khẩu',
+  '/welcome': 'Làm quen với bạn',
   '/settings/profile': 'Chỉnh sửa hồ sơ',
   '/settings': 'Cài đặt',
   '/settings/blocked': 'Danh sách chặn',

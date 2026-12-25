@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import request from 'supertest';
 import mongoose from 'mongoose';
 import type { Express } from 'express';
-import { buildApp, connectTestDb, disconnectTestDb, signUp, as, TestUser } from './helpers';
+import { buildApp, connectTestDb, disconnectTestDb, signUp, signUpWithProfile, as, TestUser } from './helpers';
 import { SignalModel } from '../../server/models/Signal';
 import { getInterestProfile, signalWeight, WEIGHTS } from '../../server/recommend';
 
@@ -174,7 +174,7 @@ describe('Xếp hạng nâng cao', () => {
 
   it('chèn bài KHÁM PHÁ (chủ đề ngoài sở thích) khi đã có sở thích; người mới tinh thì không', async () => {
     const author = await signUp(app);
-    const viewer = (await request(app).post('/api/auth/register').send({ name: 'Mê làm đẹp', username: `md_${Date.now()}`, email: `md_${Date.now()}@t.vn`, password: 'secret123', interests: ['lam-dep'] })).body;
+    const viewer = await signUpWithProfile(app, { interests: ['lam-dep'] });
     for (let i = 0; i < 12; i++) await post(author, `Mẹo trang điểm và chăm da số ${i} cho da dầu`);
     for (let i = 0; i < 4; i++) await post(author, `Cuối tuần chơi game rank cùng đội ${i}`);
     const list = await feed(viewer, '?limit=30');

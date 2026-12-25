@@ -60,7 +60,7 @@ describe('Ngày sinh và tình trạng mối quan hệ trong hồ sơ', () => {
     expect((await updateProfile(owner, { birthDate: '2001-02-29' })).status).toBe(400);
     expect((await updateProfile(owner, { relationship: 'secret' })).status).toBe(400);
     const me = (await api(owner).get('/api/auth/me')).body.user;
-    expect(me.birthDate).toBeUndefined();
+    expect(me.birthDate).toBe('2000-01-15'); // vẫn là ngày sinh lúc đăng ký
     expect(me.relationship).toBeUndefined();
   });
 

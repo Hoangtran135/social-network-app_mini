@@ -10,7 +10,7 @@ import {
 
 const ok = (schema: { safeParse: (d: unknown) => { success: boolean } }, data: unknown) => schema.safeParse(data).success;
 const ID = '64b0f0f0f0f0f0f0f0f0f0f0';
-const validRegister = { name: 'An', username: 'an_01', email: 'an@test.vn', password: '123456' };
+const validRegister = { name: 'An', username: 'an_01', email: 'an@test.vn', password: '123456', birthDate: '2000-01-15', gender: 'male' };
 
 describe('registerSchema.name (1–100 ký tự sau khi cắt khoảng trắng)', () => {
   const cases: [string, string, boolean][] = [

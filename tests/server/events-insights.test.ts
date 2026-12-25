@@ -6,7 +6,7 @@ import request from 'supertest';
 import mongoose from 'mongoose';
 import type { Express } from 'express';
 import { setupSocketServer } from '../../server/socketServer';
-import { buildApp, connectTestDb, disconnectTestDb, signUp, as, bogusId, TestUser } from './helpers';
+import { buildApp, connectTestDb, disconnectTestDb, signUp, signUpWithProfile, as, bogusId, TestUser } from './helpers';
 import { PostModel } from '../../server/models/Post';
 import { UserModel } from '../../server/models/User';
 import { GroupEventModel } from '../../server/models/GroupEvent';
@@ -37,11 +37,6 @@ const settle = (ms = 250) => new Promise((r) => setTimeout(r, ms));
 const post = async (u: TestUser, content: string) => (await api(u).post('/api/posts').send({ content })).body.post as { id: string };
 type Rec = { id: string; content: string; why: string[]; exploration?: boolean };
 const feed = async (u: Pick<TestUser, 'token'>, q = '?limit=100') => (await api(u).get(`/api/posts/recommended${q}`)).body.posts as Rec[];
-const register = async (extra: Record<string, unknown>) => {
-  const n = Math.random().toString(36).slice(2, 8);
-  const res = await request(app).post('/api/auth/register').send({ name: 'Người mới', username: `u_${n}`, email: `u_${n}@t.vn`, password: 'secret123', ...extra });
-  return { id: res.body.user.id as string, token: res.body.token as string } as TestUser;
-};
 async function listen(user: TestUser, events: string[]) {
   const socket = connect(url, { auth: { token: user.token }, transports: ['websocket'], forceNew: true });
   sockets.push(socket);
@@ -58,7 +53,7 @@ async function listen(user: TestUser, events: string[]) {
 describe('"Vì sao tôi thấy bài này" (why)', () => {
   it('bài hợp sở thích: "Bạn quan tâm …"; bài của bạn bè: "Bài của bạn bè"; bài mới đăng: "Bài mới đăng"; tối đa 3 lý do', async () => {
     const author = await signUp(app);
-    const viewer = await register({ interests: ['lam-dep'] });
+    const viewer = await signUpWithProfile(app, { interests: ['lam-dep'] });
     const beauty = await post(author, 'Routine chăm da và kem chống nắng mỗi ngày');
     const list = await feed(viewer);
     const why = list.find((p) => p.id === beauty.id)!.why;
@@ -92,7 +87,7 @@ describe('"Vì sao tôi thấy bài này" (why)', () => {
 
   it('bài khám phá có lý do đầu tiên là "Khám phá chủ đề mới ngoài sở thích của bạn"', async () => {
     const author = await signUp(app);
-    const viewer = await register({ interests: ['lam-dep'] });
+    const viewer = await signUpWithProfile(app, { interests: ['lam-dep'] });
     for (let i = 0; i < 12; i++) await post(author, `Mẹo trang điểm và chăm da số ${i} cho da dầu`);
     for (let i = 0; i < 4; i++) await post(author, `Cuối tuần chơi game rank cùng đội ${i}`);
     const explored = (await feed(viewer)).filter((p) => p.exploration);

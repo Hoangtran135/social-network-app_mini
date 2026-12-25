@@ -4,6 +4,8 @@ import mongoose, { Schema } from 'mongoose';
 
 /** Các tình trạng mối quan hệ được chọn trong hồ sơ (chữ hiển thị nằm ở src/utils/profileInfo.ts). */
 export const RELATIONSHIP_STATUSES = ['single', 'dating', 'engaged', 'married', 'complicated'] as const;
+/** Giới tính chọn lúc đăng ký: nam, nữ, khác (chữ hiển thị nằm ở src/utils/profileInfo.ts). */
+export const GENDERS = ['male', 'female', 'other'] as const;
 
 const userSchema = new Schema(
   {
@@ -23,6 +25,8 @@ const userSchema = new Schema(
     website: String,
     // Ngày sinh dạng "YYYY-MM-DD". Người khác chỉ thấy ngày + tháng (xem userToJson), năm sinh chỉ chính chủ thấy.
     birthDate: String,
+    // Giới tính: một trong GENDERS (kiểm tra ở server/validation/account.ts)
+    gender: String,
     // Tình trạng mối quan hệ: một trong RELATIONSHIP_STATUSES (kiểm tra ở server/validation/account.ts); chuỗi rỗng = không hiển thị
     relationship: String,
     // Khung quanh ảnh đại diện (none = không khung) và liên kết mạng xã hội hiển thị trên hồ sơ
@@ -42,7 +46,7 @@ const userSchema = new Schema(
     resetTokenHash: String,
     resetTokenExpires: Date,
     blockedUsers: [{ type: Schema.Types.ObjectId, ref: 'User' }],
-    // Câu hỏi lúc đăng ký: chủ đề quan tâm (id trong server/utils/topics.ts) và mục đích dùng mạng xã hội — dùng để gợi ý bài viết / bạn bè từ ngày đầu
+    // Câu hỏi làm quen sau khi đăng ký: chủ đề quan tâm (id trong server/utils/topics.ts) và mục đích dùng mạng xã hội — dùng để gợi ý bài viết / bạn bè từ ngày đầu
     interests: [String],
     purposes: [String],
     // Quản trị hệ thống: 'admin' vào được trang /admin. Tài khoản bị khoá (banned) không đăng nhập / dùng API / kết nối realtime được.

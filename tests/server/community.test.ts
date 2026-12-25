@@ -6,7 +6,7 @@ import request from 'supertest';
 import mongoose from 'mongoose';
 import type { Express } from 'express';
 import { setupSocketServer } from '../../server/socketServer';
-import { buildApp, connectTestDb, disconnectTestDb, signUp, as, befriend, bogusId, TestUser } from './helpers';
+import { buildApp, connectTestDb, disconnectTestDb, signUp, signUpWithProfile, as, befriend, bogusId, TestUser } from './helpers';
 import { PostModel } from '../../server/models/Post';
 import { resetTrendingCache } from '../../server/routes/trending';
 
@@ -54,7 +54,6 @@ const addMember = async (g: { id: string }, owner: TestUser, u: TestUser, role?:
 const mkPage = async (owner: TestUser, data: Record<string, unknown> = {}) => (await api(owner).post('/api/pages').send({ name: 'Trang thử', ...data })).body.page as { id: string; topics: string[] };
 const poll = (extra: Record<string, unknown> = {}) => ({ options: ['Cà phê', 'Trà', 'Nước cam'], ...extra });
 /** Người vừa đăng ký qua API (chỉ có token + user) → dạng TestUser tối thiểu để dùng với các helper. */
-const asUser = (reg: { token: string; user: { id: string } }) => ({ id: reg.user.id, token: reg.token }) as TestUser;
 const vote = (u: TestUser, postId: string, options: number[]) => api(u).post(`/api/posts/${postId}/vote`).send({ options });
 
 describe('Thăm dò ý kiến', () => {
@@ -278,14 +277,14 @@ describe('Chủ đề của nhóm / trang và gợi ý theo sở thích', () => 
   it('GET /groups/suggested: nhóm hợp sở thích + có bạn bè tham gia lên đầu, kèm lý do; không gồm nhóm đã tham gia / đang chờ duyệt', async () => {
     const owner = await signUp(app);
     const friend = await signUp(app);
-    const viewer = (await request(app).post('/api/auth/register').send({ name: 'Mê du lịch', username: `ml_${Date.now()}`, email: `ml_${Date.now()}@t.vn`, password: 'secret123', interests: ['du-lich'] })).body;
+    const viewer = await signUpWithProfile(app, { interests: ['du-lich'] });
     const match = await mkGroup(owner, { name: 'Phượt khắp Việt Nam', description: 'Du lịch, chuyến đi' });
     const withFriend = await mkGroup(owner, { name: 'Nhóm tám chuyện' });
     const joined = await mkGroup(owner, { name: 'Du lịch đã tham gia' });
     const waiting = await mkGroup(owner, { name: 'Du lịch đang chờ' });
-    await api(friend).post('/api/friends/requests').send({ targetUserId: viewer.user.id }).then(async (r) => api(viewer).post(`/api/friends/requests/${r.body.request.id}/accept`));
+    await api(friend).post('/api/friends/requests').send({ targetUserId: viewer.id }).then(async (r) => api(viewer).post(`/api/friends/requests/${r.body.request.id}/accept`));
     await addMember(withFriend, owner, friend);
-    await addMember(joined, owner, asUser(viewer));
+    await addMember(joined, owner, viewer);
     await api(viewer).post(`/api/groups/${waiting.id}/join`).send({});
 
     const res = (await api(viewer).get('/api/groups/suggested?limit=50')).body.groups as { id: string; reasons: string[]; myStatus: string | null }[];
@@ -303,12 +302,12 @@ describe('Chủ đề của nhóm / trang và gợi ý theo sở thích', () => 
   it('GET /pages/suggested: trang hợp sở thích + bạn bè đang theo dõi lên đầu; loại trang đã theo dõi / mình quản trị', async () => {
     const owner = await signUp(app);
     const friend = await signUp(app);
-    const viewer = (await request(app).post('/api/auth/register').send({ name: 'Mê sách', username: `ms_${Date.now()}`, email: `ms_${Date.now()}@t.vn`, password: 'secret123', interests: ['sach'] })).body;
+    const viewer = await signUpWithProfile(app, { interests: ['sach'] });
     const match = await mkPage(owner, { name: 'Nhà sách Trẻ', description: 'Sách hay, tác giả mới' });
     const withFriend = await mkPage(owner, { name: 'Tiệm hoa' });
     const followed = await mkPage(owner, { name: 'Sách đã theo dõi', description: 'Sách' });
-    const mine = await mkPage(asUser(viewer), { name: 'Trang của tôi' });
-    await api(friend).post('/api/friends/requests').send({ targetUserId: viewer.user.id }).then(async (r) => api(viewer).post(`/api/friends/requests/${r.body.request.id}/accept`));
+    const mine = await mkPage(viewer, { name: 'Trang của tôi' });
+    await api(friend).post('/api/friends/requests').send({ targetUserId: viewer.id }).then(async (r) => api(viewer).post(`/api/friends/requests/${r.body.request.id}/accept`));
     await api(friend).post(`/api/pages/${withFriend.id}/follow`);
     await api(viewer).post(`/api/pages/${followed.id}/follow`);
     const res = (await api(viewer).get('/api/pages/suggested?limit=50')).body.pages as { id: string; reasons: string[] }[];

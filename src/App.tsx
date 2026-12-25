@@ -27,6 +27,7 @@ import { PagePage } from './pages/PagePage';
 import { ReelsPage } from './pages/ReelsPage';
 import { SearchPage } from './pages/SearchPage';
 import { PostPage } from './pages/PostPage';
+import { WelcomePage } from './pages/auth/WelcomePage';
 import { AdminLayout } from './layout/AdminLayout';
 import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
 import { AdminUsersPage } from './pages/admin/AdminUsersPage';
@@ -77,9 +78,11 @@ interface GuestOnlyProps {
  * (Đặt lại mật khẩu KHÔNG dùng: người dùng hay bấm liên kết trong email khi đang đăng nhập.)
  */
 const GuestOnly: React.FC<GuestOnlyProps> = ({ children }) => {
-  const { currentUser, isLoading } = useAuth();
+  const { currentUser, isLoading, justRegistered } = useAuth();
   if (isLoading) return <div className="min-h-screen"><PageLoading /></div>;
-  return currentUser ? <Navigate to="/" replace /> : <>{children}</>;
+  if (!currentUser) return <>{children}</>;
+  // Vừa đăng ký xong → sang trang "Làm quen với bạn"; còn lại về bảng tin
+  return <Navigate to={justRegistered ? '/welcome' : '/'} replace />;
 };
 
 interface RequireAdminProps {
@@ -117,6 +120,8 @@ export const AppRoutes: React.FC = () => (
     <Route path="/register" element={<GuestOnly><RegisterPage /></GuestOnly>} />
     <Route path="/forgot-password" element={<GuestOnly><ForgotPasswordPage /></GuestOnly>} />
     <Route path="/reset-password" element={<ResetPasswordPage />} />
+    {/* Ngay sau khi đăng ký: hỏi chủ đề quan tâm, mục đích dùng, nơi sống (cần đăng nhập, không nằm trong MainLayout) */}
+    <Route path="/welcome" element={<RequireLogin><WelcomePage /></RequireLogin>} />
 
     {/* Các trang dưới đây cần đăng nhập, hiển thị bên trong MainLayout (navbar + sidebar) */}
     <Route element={<RequireLogin><MainLayout /></RequireLogin>}>

@@ -1,11 +1,21 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { RelationshipStatus, User } from '../types';
+import { Gender, RelationshipStatus, User } from '../types';
 import { api, ApiError, getToken, setToken, SESSION_ENDED_EVENT } from '../utils/api';
 import { disconnectSocket, reconnectSocket } from '../utils/socket';
 import { errorText } from '../utils/errorText';
 
 // Quản lý ĐĂNG NHẬP cho toàn ứng dụng: người đang đăng nhập (currentUser), đăng nhập, đăng ký, đăng xuất,
 // sửa hồ sơ, chặn / bỏ chặn. Component nào cần thì gọi: const { currentUser, logout } = useAuth();
+
+/** Thông tin điền ở form đăng ký. */
+export interface RegisterInput {
+  name: string;
+  username: string;
+  email: string;
+  password: string;
+  birthDate: string;
+  gender: Gender;
+}
 
 /** Lỗi 401 = server từ chối token (hết hạn / không hợp lệ / tài khoản bị khoá). Lỗi khác chỉ là trục trặc tạm thời. */
 function isTokenRejected(error: unknown) {
@@ -18,6 +28,8 @@ function useAuthState() {
   const [isLoading, setIsLoading] = useState(true);
   // Lúc mở app không hỏi được server (mất mạng, server bận) → App.tsx hiện màn hình "Thử lại" thay vì đăng xuất
   const [connectionFailed, setConnectionFailed] = useState(false);
+  // Vừa đăng ký xong → các trang tài khoản (GuestOnly trong App.tsx) đưa sang trang "Làm quen với bạn" thay vì bảng tin
+  const [justRegistered, setJustRegistered] = useState(false);
   // Tăng lên mỗi lần bấm "Thử lại" → useEffect bên dưới chạy lại bước kiểm tra token
   const [attempt, setAttempt] = useState(0);
 
@@ -77,11 +89,23 @@ function useAuthState() {
       setAttempt((count) => count + 1);
     },
     /** true = đã đăng nhập; chuỗi = câu báo lỗi (sai mật khẩu, tài khoản bị khoá, thử quá nhiều lần, mất mạng...). */
-    login: (email: string, password: string) => signIn('/auth/login', { email, password }),
-    /** Trả về giống login. extra: câu hỏi làm quen lúc đăng ký (chủ đề quan tâm, mục đích dùng, nơi sống) — không bắt buộc. */
-    register: (name: string, username: string, email: string, password: string, extra: { interests?: string[]; purposes?: string[]; location?: string } = {}) =>
-      signIn('/auth/register', { name, username, email, password, ...extra }),
+    login: (email: string, password: string) => {
+      setJustRegistered(false);
+      return signIn('/auth/login', { email, password });
+    },
+    /**
+     * Trả về giống login. Ngày sinh dạng "YYYY-MM-DD"; câu hỏi làm quen được hỏi sau, ở trang /welcome.
+     * Bật cờ justRegistered TRƯỚC khi lưu người dùng, để lần vẽ lại đầu tiên đã biết phải sang /welcome.
+     */
+    register: async (account: RegisterInput) => {
+      setJustRegistered(true);
+      const result = await signIn('/auth/register', account);
+      if (result !== true) setJustRegistered(false);
+      return result;
+    },
+    justRegistered,
     logout: () => {
+      setJustRegistered(false);
       api.post('/auth/logout').catch(() => {});
       setToken(null);
       setCurrentUser(null);

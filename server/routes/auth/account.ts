@@ -11,9 +11,9 @@ import { validate, registerSchema, loginSchema } from '../../validation';
 
 export const accountRouter = Router();
 
-/** Đăng ký tài khoản: tạo xong thì đăng nhập luôn (trả về token). */
+/** Đăng ký tài khoản: tạo xong thì đăng nhập luôn (trả về token). Câu hỏi làm quen được trả lời sau, ở trang /welcome. */
 accountRouter.post('/register', validate(registerSchema), async (req, res) => {
-  const { name, username, email, password, interests = [], purposes = [], location } = req.body;
+  const { name, username, email, password, birthDate, gender } = req.body;
 
   // Username không phân biệt hoa thường: đã có "hoang" thì không tạo được "Hoang" (tránh giả danh)
   const sameUsername = new RegExp(`^${escapeRegex(username)}$`, 'i');
@@ -27,9 +27,8 @@ accountRouter.post('/register', validate(registerSchema), async (req, res) => {
     passwordHash: await bcrypt.hash(password, 10), // không bao giờ lưu mật khẩu gốc
     avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(name)}`,
     bio: 'Thành viên mới của mạng xã hội 👋',
-    interests: [...new Set<string>(interests)], // Set bỏ các lựa chọn trùng nhau
-    purposes: [...new Set<string>(purposes)],
-    location,
+    birthDate,
+    gender,
     isOnline: true,
   });
   res.json({ token: createToken(user.id), user: meToJson(user) });

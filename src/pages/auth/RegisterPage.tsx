@@ -1,33 +1,38 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { Lock, Mail, ArrowRight, User as UserIcon, AtSign } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Lock, Mail, ArrowRight, User as UserIcon, AtSign, Cake } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import { ChipButton, FormField } from '../../components/ui';
-import { TopicPicker } from '../../components/common/TopicPicker';
-import { PURPOSES } from '../../utils/topics';
-import { toggleId } from '../../utils/toggleId';
+import { FormField } from '../../components/ui';
+import { Gender } from '../../types';
+import { GENDER_LABELS, latestBirthDateForSignUp } from '../../utils/profileInfo';
 import { AuthLayout, SubmitButton, ErrorBox } from '../../layout/AuthLayout';
 
-// Trang đăng ký (/register): tạo tài khoản mới; server trả token luôn nên đăng ký xong là vào thẳng bảng tin.
+// Trang đăng ký (/register): tạo tài khoản mới; server trả token luôn nên đăng ký xong là vào app ngay.
+// Đăng ký thành công thì GuestOnly (App.tsx) tự chuyển sang trang "Làm quen với bạn" (/welcome)
+// để chọn chủ đề quan tâm, mục đích dùng, nơi sống.
+
+const GENDERS = Object.keys(GENDER_LABELS) as Gender[];
 
 export const RegisterPage: React.FC = () => {
   const { register } = useAuth();
-  const navigate = useNavigate();
-  const [form, setForm] = useState({ name: '', username: '', email: '', password: '' });
-  const [interests, setInterests] = useState<string[]>([]);
-  const [purposes, setPurposes] = useState<string[]>([]);
-  const [location, setLocation] = useState('');
+  const [form, setForm] = useState({ name: '', username: '', email: '', password: '', birthDate: '' });
+  const [gender, setGender] = useState<Gender | ''>('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const setField = (key: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => setForm({ ...form, [key]: e.target.value });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (gender === '') {
+      setError('Vui lòng chọn giới tính.');
+      return;
+    }
     setLoading(true);
-    const result = await register(form.name, form.username, form.email, form.password, { interests, purposes, location: location.trim() || undefined });
-    setLoading(false);
-    if (result === true) navigate('/');
-    else setError(result);
+    const result = await register({ ...form, gender });
+    if (result !== true) {
+      setError(result);
+      setLoading(false);
+    }
   };
 
   return (
@@ -83,32 +88,30 @@ export const RegisterPage: React.FC = () => {
           value={form.password}
           onChange={setField('password')}
         />
-        <fieldset className="pt-2 border-t border-slate-100 space-y-4">
-          <legend className="field-label pt-3">Làm quen với bạn (không bắt buộc)</legend>
-          <div>
-            <p className="text-sm font-semibold text-slate-700 mb-2">
-              Bạn quan tâm đến chủ đề nào? <span className="font-normal text-slate-400">(chọn tối đa 8)</span>
-            </p>
-            <TopicPicker value={interests} onChange={setInterests} label="Chủ đề quan tâm" />
-          </div>
-          <div>
-            <p className="text-sm font-semibold text-slate-700 mb-2">Bạn dùng SocialNet để làm gì?</p>
-            <div role="group" aria-label="Mục đích sử dụng" className="flex flex-wrap gap-2">
-              {PURPOSES.map((p) => (
-                <ChipButton key={p.id} selected={purposes.includes(p.id)} onClick={() => setPurposes(toggleId(purposes, p.id))}>
-                  {p.label}
-                </ChipButton>
-              ))}
-            </div>
-          </div>
+        <div>
           <FormField
-            label="Bạn đang sống ở đâu?"
-            autoComplete="address-level1"
-            placeholder="Vd: Hà Nội"
-            value={location}
-            onChange={(e) => setLocation(e.target.value)}
-            maxLength={100}
+            label="Ngày sinh"
+            icon={Cake}
+            type="date"
+            required
+            min="1900-01-01"
+            max={latestBirthDateForSignUp()}
+            autoComplete="bday"
+            value={form.birthDate}
+            onChange={setField('birthDate')}
           />
+          <p className="text-xs text-slate-500 mt-1">Bạn cần đủ 13 tuổi. Người khác chỉ thấy ngày và tháng sinh, không thấy năm.</p>
+        </div>
+        <fieldset>
+          <legend className="field-label mb-1.5">Giới tính</legend>
+          <div className="grid grid-cols-3 gap-2">
+            {GENDERS.map((value) => (
+              <label key={value} className="input flex items-center justify-between gap-2 cursor-pointer">
+                <span>{GENDER_LABELS[value]}</span>
+                <input type="radio" name="gender" value={value} checked={gender === value} onChange={() => setGender(value)} />
+              </label>
+            ))}
+          </div>
         </fieldset>
         <SubmitButton loading={loading}>
           {loading ? 'Đang tạo tài khoản...' : <>Đăng ký tài khoản <ArrowRight className="w-4 h-4" /></>}

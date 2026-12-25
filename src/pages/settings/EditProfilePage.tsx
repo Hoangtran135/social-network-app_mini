@@ -50,6 +50,7 @@ export const EditProfilePage: React.FC = () => {
     website: currentUser?.website || '',
     birthDate: currentUser?.birthDate || '', // "YYYY-MM-DD", rỗng = chưa nhập
     relationship: (currentUser?.relationship || '') as RelationshipStatus | '',
+    gender: currentUser?.gender || '',
   });
 
   const avatarUpload = useFileUpload((files) => setAvatar(files[0].url));
@@ -68,7 +69,9 @@ export const EditProfilePage: React.FC = () => {
     try {
       const socialLinks: Record<string, string> = {};
       for (const platform of SOCIAL_PLATFORMS) socialLinks[platform.key] = links[platform.key].trim();
-      await updateProfile({ ...info, avatar, coverImage, interests, avatarFrame: frame, socialLinks });
+      // Chưa chọn giới tính ('') thì không gửi, để server giữ nguyên
+      const gender = info.gender || undefined;
+      await updateProfile({ ...info, gender, avatar, coverImage, interests, avatarFrame: frame, socialLinks });
       showToast('Đã lưu thông tin trang cá nhân!');
       navigate(profileLink);
     } catch (err) {

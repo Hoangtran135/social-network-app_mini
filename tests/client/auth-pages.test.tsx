@@ -6,6 +6,7 @@ vi.mock('../../src/utils/socket', async () => (await import('./fakeServer')).soc
 
 import { installBrowserStubs, renderApp, feedLoaded, screen, waitFor, fireEvent } from './harness';
 import { apiModule, calls } from './fakeServer';
+import { latestBirthDateForSignUp } from '../../src/utils/profileInfo';
 
 // Các trang chưa đăng nhập: đăng nhập, đăng ký, quên mật khẩu, đặt lại mật khẩu.
 
@@ -80,19 +81,53 @@ describe('Đăng nhập', () => {
 
 describe('Đăng ký', () => {
   const open = () => renderApp('/register', { loggedIn: false });
-  const fill = async (user: ReturnType<typeof open>['user'], v: { name?: string; username?: string; email?: string; password?: string }) => {
+  type Fields = { name?: string; username?: string; email?: string; password?: string; birthDate?: string; gender?: string };
+  const fill = async (user: ReturnType<typeof open>['user'], v: Fields) => {
     if (v.name) await user.type(screen.getByLabelText('Họ và tên'), v.name);
     if (v.username) await user.type(screen.getByLabelText('Tên người dùng (@username)'), v.username);
     if (v.email) await user.type(screen.getByLabelText('Email'), v.email);
     if (v.password) await user.type(screen.getByLabelText('Mật khẩu'), v.password);
+    if (v.birthDate) fireEvent.change(screen.getByLabelText('Ngày sinh'), { target: { value: v.birthDate } });
+    if (v.gender) await user.click(screen.getByRole('radio', { name: v.gender }));
   };
 
-  it('đăng ký thành công → vào bảng tin luôn', async () => {
+  it('đăng ký thành công → gửi đủ ngày sinh, giới tính rồi mở trang "Làm quen với bạn"', async () => {
     const { user, location } = open();
-    await fill(user, { name: 'Lê Văn Mới', username: 'levanmoi', email: 'moi@test.vn', password: 'matkhau1' });
+    await fill(user, { name: 'Lê Văn Mới', username: 'levanmoi', email: 'moi@test.vn', password: 'matkhau1', birthDate: '2000-05-15', gender: 'Nữ' });
     await user.click(screen.getByRole('button', { name: /^Đăng ký tài khoản/ }));
-    await waitFor(() => expect(location()).toBe('/'));
-    expect(calls.find((c) => c.path === '/auth/register')?.body).toEqual({ name: 'Lê Văn Mới', username: 'levanmoi', email: 'moi@test.vn', password: 'matkhau1', interests: [], purposes: [] }); // câu hỏi làm quen để trống
+    await waitFor(() => expect(location()).toBe('/welcome'));
+    expect(await screen.findByRole('heading', { name: 'Làm quen với bạn' })).toBeTruthy();
+    expect(calls.find((c) => c.path === '/auth/register')?.body).toEqual({
+      name: 'Lê Văn Mới',
+      username: 'levanmoi',
+      email: 'moi@test.vn',
+      password: 'matkhau1',
+      birthDate: '2000-05-15',
+      gender: 'female',
+    });
+  });
+
+  it('không còn câu hỏi làm quen trên form đăng ký (đã chuyển sang trang /welcome)', () => {
+    open();
+    expect(screen.queryByRole('group', { name: 'Chủ đề quan tâm' })).toBeNull();
+    expect(screen.queryByLabelText('Bạn đang sống ở đâu?')).toBeNull();
+  });
+
+  it('có 3 lựa chọn giới tính; ngày sinh bắt buộc và không chọn được ngày chưa đủ 13 tuổi', () => {
+    open();
+    expect(screen.getAllByRole('radio').map((r) => r.getAttribute('value'))).toEqual(['male', 'female', 'other']);
+    const birthDate = screen.getByLabelText('Ngày sinh') as HTMLInputElement;
+    expect(birthDate.required).toBe(true);
+    expect(birthDate.max).toBe(latestBirthDateForSignUp());
+  });
+
+  it('chưa chọn giới tính → báo lỗi, không gọi API', async () => {
+    const { user, location } = open();
+    await fill(user, { name: 'A', username: 'abc', email: 'moi@test.vn', password: 'matkhau1', birthDate: '2000-05-15' });
+    await user.click(screen.getByRole('button', { name: /^Đăng ký tài khoản/ }));
+    expect((await screen.findByRole('alert')).textContent).toContain('Vui lòng chọn giới tính.');
+    expect(calls.some((c) => c.path === '/auth/register')).toBe(false);
+    expect(location()).toBe('/register');
   });
 
   it('username tự chuyển chữ thường và bỏ khoảng trắng khi gõ', async () => {
@@ -103,7 +138,7 @@ describe('Đăng ký', () => {
 
   it('email đã tồn tại → báo lỗi, không chuyển trang', async () => {
     const { user, location } = open();
-    await fill(user, { name: 'A', username: 'abc', email: 'u1@test.vn', password: 'matkhau1' });
+    await fill(user, { name: 'A', username: 'abc', email: 'u1@test.vn', password: 'matkhau1', birthDate: '2000-05-15', gender: 'Nam' });
     await user.click(screen.getByRole('button', { name: /^Đăng ký tài khoản/ }));
     expect((await screen.findByRole('alert')).textContent).toContain('Email hoặc username đã được sử dụng.'); // đúng câu của server
     expect(location()).toBe('/register');
