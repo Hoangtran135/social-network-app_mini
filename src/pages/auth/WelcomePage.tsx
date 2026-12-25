@@ -8,6 +8,7 @@ import { PURPOSES } from '../../utils/topics';
 import { toggleId } from '../../utils/toggleId';
 import { errorText } from '../../utils/errorText';
 import { AuthLayout, SubmitButton, ErrorBox } from '../../layout/AuthLayout';
+import { FeedLocationState } from '../FeedPage';
 
 // Trang "Làm quen với bạn" (/welcome): mở ngay sau khi đăng ký xong.
 // Hỏi chủ đề quan tâm, mục đích dùng và nơi sống (đều không bắt buộc) để bảng tin "Dành cho bạn" có dữ liệu từ ngày đầu.
@@ -27,7 +28,9 @@ export const WelcomePage: React.FC = () => {
     setSaving(true);
     try {
       await updateProfile({ interests, purposes, location: location.trim() });
-      navigate('/');
+      // Mở thẳng tab "Dành cho bạn" để thấy ngay bài theo sở thích vừa chọn
+      const feedState: FeedLocationState = { feedFilter: 'foryou' };
+      navigate('/', { state: feedState });
     } catch (err) {
       setError(errorText(err, 'Không thể lưu, vui lòng thử lại.'));
       setSaving(false);

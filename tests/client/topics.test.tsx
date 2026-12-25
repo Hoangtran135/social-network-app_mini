@@ -47,12 +47,15 @@ describe('Trang "Làm quen với bạn" (/welcome) sau khi đăng ký', () => {
     await waitFor(() => expect(calls.find((c) => c.method === 'PATCH' && c.path === '/users/me')?.body).toEqual({ interests: ['lam-dep', 'du-lich'], purposes: ['make-friends'], location: 'Đà Nẵng' }));
   });
 
-  it('lưu xong → vào bảng tin; sở thích đã lưu vào tài khoản', async () => {
+  it('lưu xong → vào bảng tin, mở sẵn tab "Dành cho bạn"; sở thích đã lưu vào tài khoản', async () => {
     const { user, location } = await open();
     await user.click(chip('Du lịch'));
     await submit(user);
     await waitFor(() => expect(location()).toBe('/'));
     expect(db.me.interests).toEqual(['du-lich']);
+    const forYouTab = await screen.findByRole('button', { name: 'Dành cho bạn' });
+    expect(forYouTab.getAttribute('aria-pressed')).toBe('true');
+    expect(calls.some((c) => c.path.startsWith('/posts/recommended'))).toBe(true);
   });
 
   it('"Bỏ qua" → vào bảng tin, không gửi gì lên server', async () => {
@@ -60,6 +63,8 @@ describe('Trang "Làm quen với bạn" (/welcome) sau khi đăng ký', () => {
     await user.click(screen.getByRole('button', { name: 'Bỏ qua' }));
     await waitFor(() => expect(location()).toBe('/'));
     expect(calls.some((c) => c.path === '/users/me')).toBe(false);
+    const allTab = await screen.findByRole('button', { name: 'Tất cả bài viết' });
+    expect(allTab.getAttribute('aria-pressed')).toBe('true'); // bỏ qua thì vẫn mở tab mặc định
   });
 
   it('lưu lỗi → báo lỗi, ở lại trang, bấm lại thì lưu được', async () => {

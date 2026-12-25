@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { useOutletContext } from 'react-router-dom';
+import { useLocation, useOutletContext } from 'react-router-dom';
 import { MessageSquareDashed, Loader2 } from 'lucide-react';
 import { useSocial } from '../context/SocialContext';
 import { useAuth } from '../context/AuthContext';
@@ -21,6 +21,11 @@ import { EmptyState, ErrorState, PostSkeleton, TabButton } from '../components/u
 type Filter = 'foryou' | 'all' | 'friends' | 'following';
 type Sort = 'newest' | 'top';
 
+/** Trang khác có thể mở bảng tin ở một tab cụ thể: navigate('/', { state: { feedFilter: 'foryou' } }). */
+export interface FeedLocationState {
+  feedFilter?: Filter;
+}
+
 const EMPTY_TEXT: Record<Filter, string> = {
   foryou: 'Chưa có gợi ý nào.',
   all: 'Hãy là người đầu tiên chia sẻ khoảnh khắc của bạn!',
@@ -34,7 +39,9 @@ export const FeedPage: React.FC = () => {
   const openCreateStory = () => setIsCreatingStory(true);
   const { currentUser } = useAuth();
   const openCreatePost = useOutletContext<() => void>();
-  const [filter, setFilter] = useState<Filter>('all');
+  const openedWith = useLocation().state as FeedLocationState | null;
+  // Mặc định là "Tất cả bài viết"; vừa chọn sở thích ở trang chào mừng thì mở thẳng "Dành cho bạn"
+  const [filter, setFilter] = useState<Filter>(openedWith?.feedFilter ?? 'all');
   const [sort, setSort] = useState<Sort>('newest');
 
   // Cuộn vô hạn: một thẻ div rỗng ở cuối danh sách; khi nó sắp hiện trên màn hình (cách 400px) thì tải thêm bài
