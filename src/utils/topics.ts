@@ -32,7 +32,7 @@ export function topicLabel(id: string) {
   return topicById(id)?.label ?? id;
 }
 
-/** Mục đích dùng mạng xã hội (câu hỏi lúc đăng ký). */
+/** Mục đích dùng mạng xã hội (câu hỏi ở trang chào mừng /welcome sau khi đăng ký). */
 export const PURPOSES = [
   { id: 'make-friends', label: 'Kết bạn mới' },
   { id: 'follow-news', label: 'Theo dõi tin tức, xu hướng' },

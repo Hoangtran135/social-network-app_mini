@@ -9,7 +9,7 @@ import { addTo } from '../utils/counting';
 // Điểm âm nghĩa là người này né chủ đề đó.
 //
 // Điểm đến từ đâu:
-//   • chủ đề tự chọn lúc đăng ký / trong hồ sơ ............ +3
+//   • chủ đề tự chọn (trang chào mừng / hồ sơ) .......... +3
 //   • bài đã thả cảm xúc +1, đã bình luận +2, tự đăng +1,5 . bài càng cũ điểm càng giảm (nhưng không dưới 20%)
 //   • hành vi: xem +0,3 · dừng lại đọc tới +1,2 · bấm mở +1 · lưu +2 · chia sẻ +3 . giảm một nửa sau mỗi 14 ngày
 //   • không thích: ẩn bài −2 · "không quan tâm chủ đề này" −3 ................... cũng giảm dần như trên

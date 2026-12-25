@@ -1,5 +1,5 @@
 // Danh sách chủ đề (nhãn) của bài viết và bộ tự động gán nhãn theo nội dung.
-// Dùng cho: gán nhãn bài viết, sở thích khi đăng ký, gợi ý bài viết / bạn bè theo điểm chung. (Danh sách ở phía giao diện: src/utils/topics.ts — có test kiểm tra hai bên khớp nhau.)
+// Dùng cho: gán nhãn bài viết, sở thích người dùng tự chọn, gợi ý bài viết / bạn bè theo điểm chung. (Danh sách ở phía giao diện: src/utils/topics.ts — có test kiểm tra hai bên khớp nhau.)
 
 interface TopicDef {
   id: string;
