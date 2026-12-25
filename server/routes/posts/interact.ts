@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { PostModel } from '../../models/Post';
+import { SignalModel } from '../../models/Signal';
 import { createNotification } from '../../services/createNotification';
 import { validate, reactPostSchema, sharePostSchema, voteSchema } from '../../validation';
 import { postToJson, getId, Doc } from '../../format';
@@ -46,6 +47,11 @@ postInteractRouter.post('/:id/react', validate(reactPostSchema), async (req, res
   }
 
   const updated = await PostModel.findById(post._id).populate(POPULATE);
+  // Ghi vào sở thích: thả lần đầu → thêm hành vi "react" (giảm dần theo thời gian); bỏ cảm xúc → xoá hành vi đó
+  const stillReacted = updated.reactions.some((reaction: Doc) => getId(reaction.userId) === me);
+  if (!hadReaction) await recordSignal(me, post, 'react');
+  if (hadReaction && !stillReacted) await SignalModel.deleteMany({ user: me, post: post._id, type: 'react' });
+
   res.json({ post: postToJson(updated, me) });
   emitPostToViewers(updated, 'post:update');
 });

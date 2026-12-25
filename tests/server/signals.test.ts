@@ -127,6 +127,37 @@ describe('Hồ sơ sở thích từ cử chỉ', () => {
     expect((await getInterestProfile(fresh.id)).get('thu-cung')).toBeCloseTo(WEIGHTS.save, 1);
   });
 
+  it('thả cảm xúc → ghi hành vi "react" (một lần); đổi loại cảm xúc không ghi thêm; bỏ cảm xúc thì xoá', async () => {
+    const author = await signUp(app);
+    const viewer = await signUp(app);
+    const p = await post(author, 'Mèo nhà mình rất đáng yêu');
+    const reacts = async () => SignalModel.countDocuments({ user: viewer.id, post: p.id, type: 'react' });
+    await api(viewer).post(`/api/posts/${p.id}/react`).send({ type: 'like' });
+    expect(await reacts()).toBe(1);
+    expect((await getInterestProfile(viewer.id)).get('thu-cung')).toBeCloseTo(WEIGHTS.reaction, 1);
+    await api(viewer).post(`/api/posts/${p.id}/react`).send({ type: 'love' }); // đổi loại
+    expect(await reacts()).toBe(1);
+    await api(viewer).post(`/api/posts/${p.id}/react`).send({ type: 'love' }); // bấm lại đúng loại = bỏ
+    expect(await reacts()).toBe(0);
+    expect((await getInterestProfile(viewer.id)).get('thu-cung')).toBeUndefined();
+  });
+
+  it('thả cảm xúc vào bài của chính mình không tính là sở thích', async () => {
+    const me = await signUp(app);
+    const p = await post(me, 'Mèo nhà mình rất đáng yêu');
+    await api(me).post(`/api/posts/${p.id}/react`).send({ type: 'like' });
+    expect(await SignalModel.countDocuments({ user: me.id, type: 'react' })).toBe(0);
+  });
+
+  it('cảm xúc tính theo LÚC bấm: bấm 14 ngày trước chỉ còn một nửa điểm, dù bài mới hay cũ', async () => {
+    const author = await signUp(app);
+    const viewer = await signUp(app);
+    const p = await post(author, 'Mèo nhà mình rất đáng yêu');
+    await oldSignal(viewer.id, p.id, 'react', ['thu-cung'], 14);
+    expect((await getInterestProfile(viewer.id)).get('thu-cung')).toBeCloseTo(WEIGHTS.reaction / 2, 1);
+    expect(signalWeight('react')).toBe(WEIGHTS.reaction);
+  });
+
   it('dừng lại đọc lâu hơn → điểm cao hơn', async () => {
     const author = await signUp(app);
     const quick = await signUp(app);
@@ -167,7 +198,9 @@ describe('Xếp hạng nâng cao', () => {
     const viewer = await signUp(app);
     for (let i = 0; i < 6; i++) await post(spammer, `Bài số ${i} của người đăng dồn`);
     for (const [i, o] of others.entries()) await post(o, `Bài của người khác ${i}`);
-    const first5 = (await feed(viewer, '?limit=5')).map((p) => p.content);
+    // DB test dùng chung với các test khác → chỉ xét 9 bài của test này, giữ nguyên thứ tự trên bảng tin
+    const ours = (await feed(viewer, '?limit=100')).map((p) => p.content).filter((c) => c.startsWith('Bài số') || c.startsWith('Bài của người khác'));
+    const first5 = ours.slice(0, 5);
     expect(first5.filter((c) => c.startsWith('Bài số')).length).toBeLessThan(5);
     expect(first5.some((c) => c.startsWith('Bài của người khác'))).toBe(true);
   });

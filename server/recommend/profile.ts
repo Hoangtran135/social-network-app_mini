@@ -10,8 +10,9 @@ import { addTo } from '../utils/counting';
 //
 // Điểm đến từ đâu:
 //   • chủ đề tự chọn (trang chào mừng / hồ sơ) .......... +3
-//   • bài đã thả cảm xúc +1, đã bình luận +2, tự đăng +1,5 . bài càng cũ điểm càng giảm (nhưng không dưới 20%)
-//   • hành vi: xem +0,3 · dừng lại đọc tới +1,2 · bấm mở +1 · lưu +2 · chia sẻ +3 . giảm một nửa sau mỗi 14 ngày
+//   • bài đã bình luận +2, tự đăng +1,5 ............................ bài càng cũ điểm càng giảm (nhưng không dưới 20%)
+//   • hành vi: thả cảm xúc +1 · xem +0,3 · dừng lại đọc tới +1,2 · bấm mở +1 · lưu +2 · chia sẻ +3
+//     → tính từ LÚC làm hành động, giảm một nửa sau mỗi 14 ngày và tự xoá sau 45 ngày (sở thích đổi theo thói quen gần đây)
 //   • không thích: ẩn bài −2 · "không quan tâm chủ đề này" −3 ................... cũng giảm dần như trên
 
 export type InterestProfile = Map<string, number>;
@@ -32,7 +33,7 @@ export const WEIGHTS = {
 };
 
 /** Chỉ xét chừng này bản ghi gần nhất của mỗi loại, để luôn tính nhanh. */
-const LOOKBACK = { reactions: 200, comments: 100, ownPosts: 50, signals: 500 };
+const LOOKBACK = { comments: 100, ownPosts: 50, signals: 500 };
 
 export const DAY_MS = 24 * 3_600_000;
 const SIGNAL_HALF_LIFE = 14; // ngày
@@ -49,6 +50,8 @@ function decay(createdAt: Date, now: number, halfLife: number) {
 /** Điểm của một hành vi (chưa giảm theo thời gian). `ms` = thời gian dừng lại đọc. */
 export function signalWeight(type: string, ms = 0) {
   switch (type) {
+    case 'react':
+      return WEIGHTS.reaction;
     case 'view':
       return WEIGHTS.view;
     case 'dwell':
@@ -70,12 +73,7 @@ export function signalWeight(type: string, ms = 0) {
 export async function getInterestProfile(userId: string, declared: string[] = [], now = Date.now()): Promise<InterestProfile> {
   const me = new mongoose.Types.ObjectId(userId);
   const hasTopics = { 'topics.0': { $exists: true } };
-  const [reactedPosts, myComments, myPosts, signals] = await Promise.all([
-    PostModel.find({ 'reactions.userId': me, ...hasTopics })
-      .sort({ createdAt: -1 })
-      .limit(LOOKBACK.reactions)
-      .select('topics createdAt')
-      .lean(),
+  const [myComments, myPosts, signals] = await Promise.all([
     CommentModel.find({ author: me }).sort({ createdAt: -1 }).limit(LOOKBACK.comments).select('post').lean(),
     PostModel.find({ author: me, ...hasTopics })
       .sort({ createdAt: -1 })
@@ -100,7 +98,6 @@ export async function getInterestProfile(userId: string, declared: string[] = []
   };
 
   addTopics(declared, WEIGHTS.declared);
-  addPosts(reactedPosts, WEIGHTS.reaction);
   addPosts(commentedPosts, WEIGHTS.comment);
   addPosts(myPosts, WEIGHTS.ownPost);
   for (const signal of signals) {

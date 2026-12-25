@@ -1,10 +1,10 @@
 import mongoose, { Schema } from 'mongoose';
 
-// Model Tín hiệu hành vi: những gì một người LÀM với một bài viết (xem, dừng lại đọc, bấm, lưu, chia sẻ, ẩn, "không quan tâm"),
+// Model Tín hiệu hành vi: những gì một người LÀM với một bài viết (thả cảm xúc, xem, dừng lại đọc, bấm, lưu, chia sẻ, ẩn, "không quan tâm"),
 // kèm chủ đề của bài tại thời điểm đó. Thuật toán gợi ý (thư mục server/recommend/) dùng để hiểu sở thích thật của từng người, kể cả khi họ không bấm Thích.
 // Tự xoá sau 45 ngày (TTL) để hồ sơ sở thích luôn phản ánh thói quen gần đây.
 
-export const SIGNAL_TYPES = ['view', 'dwell', 'click', 'save', 'share', 'hide', 'not_interested'] as const;
+export const SIGNAL_TYPES = ['react', 'view', 'dwell', 'click', 'save', 'share', 'hide', 'not_interested'] as const;
 export type SignalType = (typeof SIGNAL_TYPES)[number];
 
 const signalSchema = new Schema(
