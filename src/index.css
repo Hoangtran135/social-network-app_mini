@@ -172,6 +172,7 @@
  *    Phần trống thừa chia ĐỀU cho lề trái, 2 khe giữa cột và lề phải (space-evenly) → luôn cân đối.
  *  - Trang rộng (hồ sơ, bạn bè, nhóm, trang — lớp .layout-grid--wide do MainLayout gắn theo đường dẫn)
  *    không có cột phải: nội dung trải sang chỗ của cột phải (giống trang cá nhân của Facebook).
+ *  - Trang tìm kiếm (lớp .layout-grid--full): không có menu trái lẫn cột phải, trang tự chia cột bộ lọc | kết quả.
  *  - 1024px – 1279px: menu trái + nội dung; dưới 1024px: một cột.
  */
 .layout-root {
@@ -205,6 +206,10 @@
   .layout-root .nav-container {
     padding-inline: calc(1rem + max(0px, (100% - 2rem - var(--sidebar-left) - var(--content) - var(--sidebar-right) - 3rem) / 4));
   }
+}
+/* Trang chiếm trọn bề ngang (tìm kiếm): một cột duy nhất ở mọi bề rộng. Hai lớp → thắng các quy tắc .layout-grid trong @media ở trên. */
+.layout-grid.layout-grid--full {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .bg-page {

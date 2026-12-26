@@ -20,6 +20,7 @@ beforeEach(() => installBrowserStubs());
 
 const asAdmin = () => void (db.me = { ...db.me, role: 'admin' });
 const WIDE_SECTIONS = ['profile', 'friends', 'groups', 'pages'];
+const FULL_SECTIONS = ['search']; // bỏ cả menu trái lẫn cột phải
 const WIDTHS = [390, 1280, 1920];
 const THEMES = ['light', 'dark'] as const;
 const CRASH_TEXT = 'Rất tiếc, đã có lỗi xảy ra';
@@ -83,10 +84,14 @@ describe(`Trang sau khi đăng nhập × giao diện × bề rộng (${MAIN_ROUT
   for (const route of MAIN_ROUTES) {
     const pathname = route.path.split('?')[0];
     const isWide = WIDE_SECTIONS.includes(pathname.split('/')[1]);
+    const isFull = FULL_SECTIONS.includes(pathname.split('/')[1]);
+    let layoutName = 'khung 3 cột';
+    if (isWide) layoutName = 'nội dung rộng';
+    if (isFull) layoutName = 'trọn bề ngang, không menu trái';
     for (const theme of THEMES) {
       for (const width of WIDTHS) {
-        const hasRightColumn = !isWide && (pathname === '/' || width >= 1280);
-        it(`${route.path} | ${theme === 'dark' ? 'tối' : 'sáng'} | ${width}px → ${isWide ? 'nội dung rộng' : 'khung 3 cột'}, ${hasRightColumn ? 'có' : 'không có'} cột phải`, async () => {
+        const hasRightColumn = !isWide && !isFull && (pathname === '/' || width >= 1280);
+        it(`${route.path} | ${theme === 'dark' ? 'tối' : 'sáng'} | ${width}px → ${layoutName}, ${hasRightColumn ? 'có' : 'không có'} cột phải`, async () => {
           window.innerWidth = width;
           localStorage.setItem('theme', theme);
           renderApp(route.path);
@@ -94,6 +99,8 @@ describe(`Trang sau khi đăng nhập × giao diện × bề rộng (${MAIN_ROUT
           expectCommon(theme, route.tab);
           const grid = document.querySelector('.layout-grid')!;
           expect(grid.classList.contains('layout-grid--wide')).toBe(isWide);
+          expect(grid.classList.contains('layout-grid--full')).toBe(isFull);
+          expect(screen.queryByRole('complementary', { name: 'Menu chính' }) === null).toBe(isFull);
           expect(document.querySelector('.layout-right') !== null).toBe(hasRightColumn);
         });
       }

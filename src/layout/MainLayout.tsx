@@ -21,17 +21,25 @@ import { useMediaQuery } from '../hooks/useMediaQuery';
 // Xét theo đường dẫn (không chờ trang tải xong) để bố cục không nhảy khi trang còn đang tải.
 const WIDE_SECTIONS = ['profile', 'friends', 'groups', 'pages'];
 
+// Các mục chiếm trọn bề ngang (tìm kiếm): bỏ cả menu trái lẫn cột phải, trang tự chia cột bộ lọc | kết quả (giống Facebook).
+const FULL_SECTIONS = ['search'];
+
 export const MainLayout: React.FC = () => {
   const [isCreatePostOpen, setIsCreatePostOpen] = useState(false);
   const { pathname } = useLocation();
   const isHome = pathname === '/';
   const section = pathname.split('/')[1]; // "/groups/123" → "groups"
   const isWidePage = WIDE_SECTIONS.includes(section);
+  const isFullPage = FULL_SECTIONS.includes(section);
   const openCreatePost = () => setIsCreatePostOpen(true);
   // Cột phải chỉ hiện từ màn ≥ 1280px (xl). Màn nhỏ hơn thì khỏi dựng cho đỡ gọi API thừa
   // (riêng bảng tin vẫn dựng sẵn, CSS sẽ ẩn/hiện theo màn hình).
   const isWideScreen = useMediaQuery('(min-width: 80rem)');
-  const showRightColumn = !isWidePage && (isHome || isWideScreen);
+  const showRightColumn = !isWidePage && !isFullPage && (isHome || isWideScreen);
+
+  let gridClass = 'layout-grid';
+  if (isWidePage) gridClass = 'layout-grid layout-grid--wide';
+  if (isFullPage) gridClass = 'layout-grid layout-grid--full';
 
   return (
     <div className="layout-root bg-page min-h-screen flex flex-col">
@@ -39,8 +47,8 @@ export const MainLayout: React.FC = () => {
 
       {/* pb-24 trên điện thoại chừa chỗ cho thanh điều hướng dưới */}
       <main className="app-container flex-1 py-4 sm:py-6 pb-24 lg:pb-6">
-        <div className={isWidePage ? 'layout-grid layout-grid--wide' : 'layout-grid'}>
-          <LeftSidebar />
+        <div className={gridClass}>
+          {!isFullPage && <LeftSidebar />}
           {/* [&>*]:mx-auto — mỗi trang tự giới hạn bề rộng (.page-narrow / .page-medium / .page-wide), ở đây căn giữa chúng */}
           <div className="layout-content min-w-0 [&>*]:mx-auto">
             <ErrorBoundary resetKey={pathname}>

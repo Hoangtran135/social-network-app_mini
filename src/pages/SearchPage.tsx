@@ -95,11 +95,13 @@ export const SearchPage: React.FC = () => {
   const show = (t: SearchTab) => isAll || tab === t;
   const filtered = (tab === 'posts' || tab === 'videos') && hasPostFilters(filters);
 
+  // MainLayout bỏ 2 thanh bên ở trang này. Dùng lại lưới .layout-grid: bộ lọc nằm đúng chỗ menu trái (thẳng hàng với logo),
+  // kết quả ở cột giữa như bảng tin, cột phải để trống.
   return (
-    <div className="page-wide grid gap-5 items-start grid-cols-[minmax(0,1fr)] lg:grid-cols-[17rem_minmax(0,1fr)]">
+    <div className="layout-grid w-full">
       <SearchFilters tab={tab} filters={filters} onTab={goTo} onFilters={setFilters} />
 
-      <div className="min-w-0 w-full max-w-2xl mx-auto lg:mx-0">
+      <div className="min-w-0 w-full max-w-2xl mx-auto">
         <h1 className="page-title mb-4 break-words">{query ? `Kết quả cho "${query}"` : 'Tìm kiếm'}</h1>
 
         {!query && (
