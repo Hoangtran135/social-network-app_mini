@@ -24,6 +24,12 @@ export interface PostFilters {
   videosOnly?: boolean; // chỉ bài có video và reel (tab Video)
 }
 
+/** Đoạn kết quả cần lấy: bỏ qua `skip` bài đầu, lấy `limit` bài. */
+interface PageRange {
+  skip: number;
+  limit: number;
+}
+
 /** Điều kiện "bài của ai" theo bộ lọc from. */
 function sourceFilter(from: PostFilters['from'], context: SearchContext) {
   if (from === 'me') return { author: context.me };
@@ -51,7 +57,7 @@ async function filterConditions(filters: PostFilters, context: SearchContext) {
 }
 
 /** Dùng cho .sort(): bài mới đăng đứng trước. */
-function newestFirst(a: Ranked<ReturnType<typeof postToJson>>, b: Ranked<ReturnType<typeof postToJson>>) {
+function newestFirst(a: Ranked<Doc>, b: Ranked<Doc>) {
   return new Date(b.item.createdAt).getTime() - new Date(a.item.createdAt).getTime();
 }
 
@@ -74,7 +80,7 @@ async function visiblePostsFilter(context: SearchContext) {
   };
 }
 
-function scorePost(post: Doc, context: SearchContext): Ranked<ReturnType<typeof postToJson>> {
+function scorePost(post: Doc, context: SearchContext): Ranked<Doc> {
   const authorId = getId(post.author);
   const reasons: string[] = [];
   let score = 0;
@@ -102,11 +108,14 @@ function scorePost(post: Doc, context: SearchContext): Ranked<ReturnType<typeof 
   const ageDays = (Date.now() - new Date(post.createdAt).getTime()) / DAY_MS;
   score += Math.max(0, 20 - ageDays);
   score += 0.5 * post.reactions.length + post.commentsCount;
-  return { item: postToJson(post, context.me), score, reasons };
+  return { item: post, score, reasons };
 }
 
-/** Tìm bài viết theo nội dung (kèm bộ lọc). Gõ "#dulich" thì tìm cả những bài gắn hashtag đó. */
-export async function findPosts(context: SearchContext, filters: PostFilters = {}) {
+/**
+ * Tìm bài viết theo nội dung (kèm bộ lọc). Gõ "#dulich" thì tìm cả những bài gắn hashtag đó.
+ * Chấm điểm và xếp hạng tối đa 300 ứng viên trước, rồi chỉ nạp tác giả, nhóm, người thả cảm xúc... cho các bài của trang đang xem.
+ */
+export async function findPosts(context: SearchContext, filters: PostFilters, { skip, limit }: PageRange) {
   const isHashtag = context.query.startsWith('#');
   const text = isHashtag ? context.query.slice(1) : context.query;
   if (!text.trim()) return []; // chỉ gõ "#" thì không có gì để tìm
@@ -118,9 +127,9 @@ export async function findPosts(context: SearchContext, filters: PostFilters = {
   const conditions = [{ $or: matchesQuery }, await visiblePostsFilter(context), ...(await filterConditions(filters, context))];
   const posts: Doc[] = await PostModel.find({ $and: conditions })
     .sort({ createdAt: -1 })
-    .limit(MAX_CANDIDATES)
-    .populate(POPULATE);
-  const ranked = posts.map((post) => scorePost(post, context));
-  if (filters.recent) return ranked.sort(newestFirst);
-  return ranked.sort(bestFirst);
+    .limit(MAX_CANDIDATES);
+  const ranked = posts.map((post) => scorePost(post, context)).sort(filters.recent ? newestFirst : bestFirst);
+  const onePage = ranked.slice(skip, skip + limit);
+  await PostModel.populate(onePage.map(({ item }) => item), POPULATE);
+  return onePage.map(({ item, reasons }) => ({ post: postToJson(item, context.me), reasons }));
 }

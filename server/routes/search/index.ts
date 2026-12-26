@@ -60,8 +60,8 @@ searchRouter.get('/', async (req, res) => {
     searchAll || type === 'people' ? findPeople(context) : [],
     searchAll || type === 'groups' ? findGroups(context) : [],
     searchAll || type === 'pages' ? findPages(context) : [],
-    searchAll || type === 'posts' ? findPosts(context, filters) : [],
-    type === 'videos' ? findPosts(context, { ...filters, videosOnly: true }) : [],
+    searchAll || type === 'posts' ? findPosts(context, filters, { skip, limit }) : [],
+    type === 'videos' ? findPosts(context, { ...filters, videosOnly: true }, { skip, limit }) : [],
     searchAll || type === 'events' ? findEvents(context) : [],
   ]);
 
@@ -70,8 +70,8 @@ searchRouter.get('/', async (req, res) => {
     people: onePage(people).map(({ item, reasons }) => ({ user: item, reasons })),
     groups: onePage(groups).map(({ item, reasons }) => ({ group: item, reasons })),
     pages: onePage(pages).map(({ item, reasons }) => ({ page: item, reasons })),
-    posts: onePage(posts).map(({ item, reasons }) => ({ post: item, reasons })),
-    videos: onePage(videos).map(({ item, reasons }) => ({ post: item, reasons })),
+    posts, // findPosts đã cắt trang sẵn
+    videos,
     events: onePage(events).map(({ item, reasons }) => ({ ...item, reasons })),
   });
 });
