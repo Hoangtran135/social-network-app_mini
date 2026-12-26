@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { useSocial } from '../../context/SocialContext';
 import { useAuth } from '../../context/AuthContext';
@@ -7,6 +7,7 @@ import { StoryViewer } from './StoryViewer';
 // Thanh story ngang ở đầu bảng tin: thẻ "Tạo tin" + mỗi story một thẻ.
 // Bấm vào một story để mở trình xem; viền xanh = chưa xem, viền xám = đã xem.
 // Chưa có story nào → không hiện thanh (nút "Tạo tin" nằm trong ô đăng bài, xem FeedPage) cho đầu bảng tin gọn.
+// Lướt ngang tới gần cuối thì tự tải thêm (mỗi lần một trang), không tải hết ngay từ đầu.
 // onCreate: mở hộp thoại tạo tin (hộp thoại do FeedPage giữ, dùng chung với nút trong ô đăng bài).
 
 interface StoryBarProps {
@@ -14,14 +15,30 @@ interface StoryBarProps {
 }
 
 export const StoryBar: React.FC<StoryBarProps> = ({ onCreate }) => {
-  const { stories } = useSocial();
+  const { stories, hasMoreStories, loadMoreStories } = useSocial();
   const { currentUser } = useAuth();
   const [viewingIndex, setViewingIndex] = useState<number | null>(null);
+
+  // Thẻ xám ở cuối thanh: khi nó sắp hiện ra (cách 300px) thì tải thêm. Tải xong danh sách dài ra → quan sát lại từ đầu.
+  const barRef = useRef<HTMLDivElement>(null);
+  const endRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!endRef.current) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting) loadMoreStories();
+      },
+      { root: barRef.current, rootMargin: '0px 300px' }
+    );
+    observer.observe(endRef.current);
+    return () => observer.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- loadMoreStories được tạo mới mỗi lần render, chỉ cần bản mới khi danh sách đổi
+  }, [stories.length, hasMoreStories]);
 
   if (stories.length === 0) return null;
 
   return (
-    <div className="mb-4 flex gap-2.5 overflow-x-auto no-scrollbar pb-1 -mx-3 px-3 sm:mx-0 sm:px-0">
+    <div ref={barRef} className="mb-4 flex gap-2.5 overflow-x-auto no-scrollbar pb-1 -mx-3 px-3 sm:mx-0 sm:px-0">
       <button onClick={onCreate} className="card w-28 h-44 shrink-0 flex flex-col items-center justify-center gap-3 hover:shadow-md transition">
         <span className="relative">
           <img src={currentUser?.avatar} alt="" className="size-14 rounded-full object-cover bg-slate-100 border border-slate-200" />
@@ -59,6 +76,8 @@ export const StoryBar: React.FC<StoryBarProps> = ({ onCreate }) => {
           </button>
         );
       })}
+
+      {hasMoreStories && <div ref={endRef} role="status" aria-label="Đang tải thêm tin" className="w-28 h-44 shrink-0 rounded-xl bg-slate-200 animate-pulse" />}
 
       {viewingIndex !== null && <StoryViewer startIndex={viewingIndex} onClose={() => setViewingIndex(null)} />}
     </div>

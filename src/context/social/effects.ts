@@ -3,6 +3,7 @@ import { Conversation, Story, User } from '../../types';
 import { api } from '../../utils/api';
 import { SocialStore } from './store';
 import { loadFriendsData } from './friends';
+import { STORIES_PER_PAGE } from './stories';
 import { loadFirstNotifications } from './notifications';
 
 // CÁC HIỆU ỨNG TẢI DỮ LIỆU của SocialContext.
@@ -23,6 +24,7 @@ export function useInitialLoad(store: SocialStore, myId?: string) {
         store.setNotifications,
       ];
       listSetters.forEach((set) => set([]));
+      store.setHasMoreStories(false);
       store.setComments({});
       store.setMessages({});
       store.setTyping({});
@@ -41,7 +43,10 @@ export function useInitialLoad(store: SocialStore, myId?: string) {
       }
     };
     load<{ users: User[] }>('/users/me/following', (d) => store.setFollowing(d.users));
-    load<{ stories: Story[] }>('/stories', (d) => store.setStories(d.stories));
+    load<{ stories: Story[]; hasMore: boolean }>(`/stories?limit=${STORIES_PER_PAGE}`, (d) => {
+      store.setStories(d.stories);
+      store.setHasMoreStories(d.hasMore);
+    });
     loadFriendsData(store);
     load<{ conversations: Conversation[] }>('/messages/conversations', (d) => store.setConversations(d.conversations));
     loadFirstNotifications(store);

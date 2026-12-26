@@ -14,17 +14,19 @@ import { StoryReplyPanel } from './viewer/StoryReplyPanel';
 // bấm nửa trái / phải để lùi / tiến. Story của mình: xem ai đã xem, xoá. Story người khác: thả cảm xúc hoặc trả lời
 // (gửi thành tin nhắn cho người đăng). Các phần con nằm trong thư mục viewer/.
 
+const LOAD_MORE_BEFORE_END = 3; // còn 3 story nữa là hết thì tải thêm
+
 interface StoryViewerProps {
   startIndex: number;
   onClose: () => void;
 }
 
 export const StoryViewer: React.FC<StoryViewerProps> = ({ startIndex, onClose }) => {
-  const { stories: allStories, viewStory, deleteStory } = useSocial();
+  const { stories: allStories, hasMoreStories, loadMoreStories, viewStory, deleteStory } = useSocial();
   const { currentUser } = useAuth();
   const confirm = useConfirm();
   // Danh sách story đang xem được chốt lúc mở: có story mới đăng trong lúc xem thì không làm nhảy sang story khác
-  const [viewingIds] = useState(() => allStories.map((story) => story.id));
+  const [viewingIds, setViewingIds] = useState(() => allStories.map((story) => story.id));
   const stories = viewingIds
     .map((id) => allStories.find((story) => story.id === id))
     .filter((story) => story !== undefined); // story vừa bị xoá thì bỏ qua
@@ -48,6 +50,18 @@ export const StoryViewer: React.FC<StoryViewerProps> = ({ startIndex, onClose })
     viewStory(story.id);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ chạy khi chuyển sang story khác
   }, [story?.id]);
+
+  // Xem gần hết thì tải thêm story, nối vào cuối danh sách đang xem
+  const nearEnd = player.index >= stories.length - LOAD_MORE_BEFORE_END;
+  useEffect(() => {
+    if (!nearEnd || !hasMoreStories) return;
+    const loadMore = async () => {
+      const more = await loadMoreStories();
+      setViewingIds((ids) => [...new Set([...ids, ...more.map((item) => item.id)])]);
+    };
+    loadMore();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- chỉ tải khi vừa tới gần cuối danh sách
+  }, [nearEnd, viewingIds.length]);
 
   if (!story) return null;
   const isMine = story.user.id === currentUser?.id;

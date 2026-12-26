@@ -404,7 +404,11 @@ route('POST', '/comments/([^/]+)/react', (m, b) => {
 });
 
 // ---------- Story ----------
-route('GET', '/stories', () => ({ stories: db.stories }));
+route('GET', '/stories', (_m, _b, q) => {
+  const skip = Number(q.get('skip') || 0);
+  const end = skip + Number(q.get('limit') || 20);
+  return { stories: db.stories.slice(skip, end), hasMore: end < db.stories.length };
+});
 route('POST', '/stories', (_m, b) => {
   const story: Story = { id: nextId('st'), user: db.me, type: b.type, privacy: b.privacy, mediaUrl: b.mediaUrl, textContent: b.textContent, backgroundGradient: b.backgroundGradient, createdAt: iso(0), expiresAt: iso(-1000), viewers: [] };
   db.stories.unshift(story);

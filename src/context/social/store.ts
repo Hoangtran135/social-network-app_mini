@@ -34,6 +34,7 @@ export function useSocialStore() {
   // ----- Bình luận, story -----
   const [comments, setComments] = useState<Record<string, Comment[]>>({}); // { postId: [bình luận] }
   const [stories, setStories] = useState<Story[]>([]);
+  const [hasMoreStories, setHasMoreStories] = useState(false);
 
   // ----- Bạn bè, theo dõi -----
   const [friends, setFriends] = useState<User[]>([]);
@@ -134,7 +135,7 @@ export function useSocialStore() {
   return {
     posts, setPosts,
     forYouPosts, setForYouPosts, forYouStatus, setForYouStatus, hasMoreForYou, setHasMoreForYou,
-    comments, setComments, stories, setStories,
+    comments, setComments, stories, setStories, hasMoreStories, setHasMoreStories,
     friends, setFriends, friendsStatus, setFriendsStatus, friendRequests, setFriendRequests, sentFriendRequests, setSentFriendRequests, following, setFollowing,
     conversations, setConversations, messages, setMessages, typing, setTyping, typingTimers, conversationsRef,
     notifications, setNotifications, notificationsStatus, setNotificationsStatus, hasMoreNotifications, setHasMoreNotifications, toast, setToast,

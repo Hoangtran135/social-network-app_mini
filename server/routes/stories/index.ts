@@ -4,28 +4,21 @@ import { requireAuth } from '../../jwtAuth';
 import { validate, createStorySchema, reactStorySchema } from '../../validation';
 import { createNotification } from '../../services/createNotification';
 import { storyToJson, getId, Doc } from '../../format';
-import {
-  canView,
-  canViewContent,
-  emitToAllowedViewers,
-  getFriendAndBlockedIds,
-} from '../../rules/privacyRules';
+import { canView, emitToAllowedViewers } from '../../rules/privacyRules';
 import { getCloseness } from '../../recommend/closeness';
 import { toggleStoryReaction } from '../../utils/atomicUpdates';
+import { pageParams } from '../../utils/pagination';
+import { findVisibleStories, notExpired, POPULATE_STORY } from './findStories';
 import { sortStories } from './sortStories';
 
 // API story (/api/stories): xem các story còn hạn, đăng (hết hạn sau 24 giờ), xoá, ghi nhận người đã xem, thả cảm xúc nhanh.
-// Thứ tự hiển thị: xem sortStories.ts.
+// Lấy story nào: xem findStories.ts. Thứ tự hiển thị: xem sortStories.ts.
 
 export const storiesRouter = Router();
 storiesRouter.use(requireAuth);
 
 const DAY_MS = 24 * 3_600_000;
 const STORY_NOT_FOUND = 'Không tìm thấy story.';
-const POPULATE_STORY = ['user', 'viewers.user', 'reactions.user'];
-function notExpired() {
-  return { expiresAt: { $gt: new Date() } };
-}
 
 /** Middleware: story phải còn hạn và mình được xem, nếu không thì 404. Story tìm được để ở res.locals.story. */
 const withVisibleStory: RequestHandler = async (req, res, next) => {
@@ -43,19 +36,14 @@ async function sendUpdatedStory(req: Request, res: Response) {
   res.json({ story: storyToJson(story, req.userId) });
 }
 
-/** Các story còn hạn mà mình được xem, đã xếp theo độ ưu tiên. */
+/** Các story còn hạn mà mình được xem, đã xếp theo độ ưu tiên. Trả từng trang (?limit=, ?skip=), hasMore = còn trang sau. */
 storiesRouter.get('/', async (req, res) => {
   const me = req.userId;
-  const [stories, { friendIds, blockedIds }, closeness] = await Promise.all([
-    StoryModel.find(notExpired()).sort({ createdAt: -1 }).populate(POPULATE_STORY),
-    getFriendAndBlockedIds(me),
-    getCloseness(me),
-  ]);
-  const visible = stories.filter((story: Doc) =>
-    canViewContent(getId(story.user), me, story.privacy, friendIds, blockedIds)
-  );
-  const sorted = sortStories(visible, me, closeness);
-  res.json({ stories: sorted.map((story) => storyToJson(story, me)) });
+  const { limit, skip } = pageParams(req.query, 20);
+  const [stories, closeness] = await Promise.all([findVisibleStories(me), getCloseness(me)]);
+  const onePage = sortStories(stories, me, closeness).slice(skip, skip + limit);
+  await StoryModel.populate(onePage, POPULATE_STORY); // chỉ nạp hồ sơ cho các story của trang này
+  res.json({ stories: onePage.map((story) => storyToJson(story, me)), hasMore: skip + limit < stories.length });
 });
 
 /** Đăng story. */
