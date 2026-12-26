@@ -26,3 +26,8 @@ Thumbs.db
 
 # Báo cáo độ phủ test
 coverage/
+
+# Tài liệu cá nhân: quyển đồ án (Word, PDF) và sơ đồ draw.io
+/*.docx
+/*.pdf
+/Diagram/
