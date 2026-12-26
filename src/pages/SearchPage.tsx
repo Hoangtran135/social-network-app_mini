@@ -82,16 +82,19 @@ export const SearchPage: React.FC = () => {
   const query = (params.get('q') || '').trim();
   const tab = SEARCH_TABS.find((t) => t.key === params.get('tab'))?.key ?? 'all';
   const filters = filtersFromParams(params);
-  const { results, failed, hasMore, loadingMore, loadMore, retry } = useSearchResults(query, tab, filters);
+  const { results, failed, refreshing, hasMore, loadingMore, loadMore, retry } = useSearchResults(query, tab, filters);
 
   const goTo = (nextTab: SearchTab) => setParams(paramsFor(query, nextTab, EMPTY_POST_FILTERS));
-  const setFilters = (next: PostFilterValues) => setParams(paramsFor(query, tab, next));
+  // Đổi bộ lọc thì THAY mục lịch sử hiện tại (replace): bấm Quay lại không phải lùi qua từng lần bật / tắt bộ lọc
+  const setFilters = (next: PostFilterValues) => setParams(paramsFor(query, tab, next), { replace: true });
   const isAll = tab === 'all';
   const seeAll = (target: SearchTab) => (isAll ? () => goTo(target) : undefined);
 
   const total = results
     ? results.people.length + results.groups.length + results.pages.length + results.posts.length + results.videos.length + results.events.length
     : 0;
+  // Chưa có gì để hiện: chưa có kết quả, hoặc đang tải bộ lọc mới mà kết quả cũ trống (đừng vội báo "Không tìm thấy")
+  const waiting = !results || (refreshing && total === 0);
   const show = (t: SearchTab) => isAll || tab === t;
   const filtered = (tab === 'posts' || tab === 'videos') && hasPostFilters(filters);
 
@@ -112,8 +115,8 @@ export const SearchPage: React.FC = () => {
           />
         )}
         {query && failed && <ErrorState title="Không tải được kết quả" onRetry={retry} />}
-        {query && !failed && !results && <ListSkeleton count={4} />}
-        {results && total === 0 && (
+        {query && !failed && waiting && <ListSkeleton count={4} />}
+        {!waiting && total === 0 && (
           <EmptyState
             icon={Search}
             title={`Không tìm thấy kết quả cho "${query}"`}
@@ -122,7 +125,8 @@ export const SearchPage: React.FC = () => {
         )}
 
         {results && total > 0 && (
-          <>
+          // Đang tải bộ lọc mới: làm mờ kết quả cũ thay vì xoá đi (đỡ nháy, đỡ nhảy trang)
+          <div aria-busy={refreshing} className={refreshing ? 'opacity-60 pointer-events-none transition-opacity' : 'transition-opacity'}>
             {show('people') && results.people.length > 0 && (
               <Section title="Mọi người" onSeeAll={seeAll('people')}>
                 {results.people.map((r) => (
@@ -170,7 +174,7 @@ export const SearchPage: React.FC = () => {
                 Xem thêm kết quả
               </LoadMoreButton>
             )}
-          </>
+          </div>
         )}
       </div>
     </div>

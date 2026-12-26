@@ -1,11 +1,15 @@
 // @vitest-environment jsdom
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
 vi.mock('../../src/utils/api', async () => (await import('./fakeServer')).apiModule);
 vi.mock('../../src/utils/socket', async () => (await import('./fakeServer')).socketModule);
 
-import { installBrowserStubs, renderApp, screen, waitFor, within, fireEvent } from './harness';
-import { db, calls } from './fakeServer';
+import React from 'react';
+import { render } from '@testing-library/react';
+import { MemoryRouter, useNavigate } from 'react-router-dom';
+import { AppProviders, AppRoutes } from '../../src/App';
+import { installBrowserStubs, renderApp, screen, waitFor, within, fireEvent, act, userEvent } from './harness';
+import { db, calls, apiModule, resetDb, setLoggedIn } from './fakeServer';
 import { postHref, snippet } from '../../src/utils/searchFormat';
 import type { GroupEvent, Post } from '../../src/types';
 
@@ -288,6 +292,132 @@ describe('Trang /search — bố cục kiểu Facebook', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Tuỳ chọn bài viết' }));
     await user.click(await screen.findByText(/Ẩn bài viết/));
     await waitFor(() => expect(screen.queryByText('Bài của người lạ', { selector: 'p, div, span' })).toBeNull());
+  });
+});
+
+describe('Trang /search — đổi bộ lọc mượt và ít gọi API', () => {
+  const filterSwitch = (name: string) => screen.findByRole('switch', { name });
+  const resultText = (text: string) => screen.queryByText(text, { selector: 'p, div, span' });
+  const searchCalls = () => calls.filter((c) => c.path.startsWith('/search?')).map((c) => c.path);
+  /** Giữ lại câu trả lời của các request tìm kiếm có chứa `part`, tới khi gọi hàm trả về. */
+  const holdSearch = (part: string) => {
+    const realGet = apiModule.api.get;
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    vi.spyOn(apiModule.api, 'get').mockImplementation(async (path: string) => {
+      const data = await realGet(path);
+      if (path.startsWith('/search?') && path.includes(part)) await gate;
+      return data;
+    });
+    return () => act(async () => release());
+  };
+  afterEach(() => vi.restoreAllMocks());
+
+  it('đang tải bộ lọc mới: kết quả cũ vẫn trên màn hình (làm mờ), tải xong thì thay', async () => {
+    const { user } = renderApp('/search?q=Bài của&tab=posts');
+    await waitFor(() => expect(resultText('Bài của người lạ')).toBeTruthy());
+    const release = holdSearch('from=friends');
+    await user.selectOptions(screen.getByLabelText('Bài viết từ'), 'friends');
+    await waitFor(() => expect(document.querySelector('[aria-busy="true"]')).toBeTruthy());
+    expect(resultText('Bài của người lạ')).toBeTruthy();
+    await release();
+    await waitFor(() => expect(resultText('Bài của người lạ')).toBeNull());
+    expect(resultText('Bài của bạn một')).toBeTruthy();
+    expect(document.querySelector('[aria-busy="true"]')).toBeNull();
+  });
+
+  it('kết quả cũ trống mà đang tải bộ lọc mới → chưa báo "Không tìm thấy"', async () => {
+    const { user } = renderApp('/search?q=Bài của người lạ&tab=posts&from=friends');
+    expect(await screen.findByText(/^Không tìm thấy kết quả/)).toBeTruthy();
+    const release = holdSearch('type=posts');
+    await user.click(screen.getByRole('button', { name: 'Xoá bộ lọc' }));
+    await waitFor(() => expect(screen.queryByText(/^Không tìm thấy kết quả/)).toBeNull());
+    await release();
+    await waitFor(() => expect(resultText('Bài của người lạ')).toBeTruthy());
+  });
+
+  it('quay lại bộ lọc vừa xem → dùng kết quả đã nhớ; quá 1 phút thì tải lại', async () => {
+    const { user } = renderApp('/search?q=Bài của&tab=posts');
+    await waitFor(() => expect(resultText('Bài của người lạ')).toBeTruthy());
+    const source = screen.getByLabelText('Bài viết từ');
+    await user.selectOptions(source, 'friends');
+    await waitFor(() => expect(resultText('Bài của người lạ')).toBeNull());
+    const before = searchCalls().length;
+    await user.selectOptions(source, '');
+    await waitFor(() => expect(resultText('Bài của người lạ')).toBeTruthy());
+    expect(searchCalls()).toHaveLength(before);
+
+    const later = Date.now() + 61_000;
+    vi.spyOn(Date, 'now').mockReturnValue(later);
+    await user.selectOptions(source, 'friends');
+    await waitFor(() => expect(searchCalls()).toHaveLength(before + 1));
+  });
+
+  it('đổi bộ lọc liên tục: câu trả lời về muộn của lựa chọn cũ bị bỏ', async () => {
+    const { user } = renderApp('/search?q=Bài của&tab=posts');
+    await waitFor(() => expect(resultText('Bài của người lạ')).toBeTruthy());
+    const release = holdSearch('from=friends');
+    const source = screen.getByLabelText('Bài viết từ');
+    await user.selectOptions(source, 'friends');
+    await user.selectOptions(source, '');
+    await release();
+    expect(resultText('Bài của người lạ')).toBeTruthy();
+    expect(document.querySelector('[aria-busy="true"]')).toBeNull();
+  });
+
+  it('đang "Xem thêm" mà đổi bộ lọc → trang sau của bộ lọc cũ không bị nối vào kết quả mới', async () => {
+    const strangerPosts = () => {
+      const stranger = db.users.find((u) => u.id === 's1')!;
+      for (let i = 0; i < 25; i++) {
+        db.posts.push({ id: `many${i}`, author: stranger, content: `Leo núi ${i}.`, privacy: 'public', createdAt: new Date().toISOString(), reactions: [], commentsCount: 0, sharesCount: 0 });
+      }
+    };
+    const { user } = renderApp('/search?q=Leo núi&tab=posts', { seed: strangerPosts });
+    const more = await screen.findByRole('button', { name: 'Xem thêm kết quả' });
+    const release = holdSearch('skip=20');
+    await user.click(more);
+    await user.selectOptions(screen.getByLabelText('Bài viết từ'), 'friends');
+    expect(await screen.findByText(/^Không tìm thấy kết quả/)).toBeTruthy();
+    await release();
+    expect(resultText('Leo núi 24.')).toBeNull();
+    expect(screen.getByText(/^Không tìm thấy kết quả/)).toBeTruthy();
+  });
+
+  it('bộ lọc mới tải lỗi → chỉ còn màn hình lỗi, không lẫn kết quả cũ; "Thử lại" tải được', async () => {
+    const { user } = renderApp('/search?q=Bài của&tab=posts');
+    await waitFor(() => expect(resultText('Bài của người lạ')).toBeTruthy());
+    db.failNext.add('GET /search');
+    await user.click(await filterSwitch('Bài viết mới đây'));
+    expect(await screen.findByText('Không tải được kết quả')).toBeTruthy();
+    expect(resultText('Bài của người lạ')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Thử lại' }));
+    await waitFor(() => expect(resultText('Bài của người lạ')).toBeTruthy());
+  });
+
+  it('bật / tắt bộ lọc không thêm mục lịch sử: Quay lại một lần là về trang trước trang tìm kiếm', async () => {
+    const goBack = { current: () => {} };
+    const BackProbe = () => {
+      const navigate = useNavigate();
+      goBack.current = () => navigate(-1);
+      return null;
+    };
+    resetDb();
+    setLoggedIn();
+    render(
+      <MemoryRouter initialEntries={['/saved', '/search?q=Bài của&tab=posts']} initialIndex={1}>
+        <AppProviders>
+          <AppRoutes />
+          <BackProbe />
+        </AppProviders>
+      </MemoryRouter>
+    );
+    const user = userEvent.setup();
+    await waitFor(() => expect(resultText('Bài của người lạ')).toBeTruthy());
+    await user.click(await filterSwitch('Bài viết mới đây'));
+    await user.click(await filterSwitch('Bài viết bạn đã xem'));
+    await waitFor(() => expect(searchCalls().some((path) => path.includes('recent=1&seen=1'))).toBe(true));
+    act(() => goBack.current());
+    expect(await screen.findByRole('heading', { level: 1, name: 'Bài viết đã lưu' })).toBeTruthy();
   });
 });
 
